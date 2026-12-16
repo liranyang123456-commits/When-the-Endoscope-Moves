@@ -1,0 +1,101 @@
+{
+ "dose_i": {
+  "0": 89.18,
+  "3": 87.06,
+  "6": 83.31,
+  "12": 75.35,
+  "24": 59.06
+ },
+ "proportionality": {
+  "12": {
+   "observed_loss": 3.66,
+   "share_times_dose_loss": 3.49,
+   "corrupted_share": 0.252
+  },
+  "24": {
+   "observed_loss": 7.48,
+   "share_times_dose_loss": 7.59,
+   "corrupted_share": 0.252
+  }
+ },
+ "within_video_sharpness_ratio": 0.8975677834565898,
+ "equivalent_blur_px": 0.27368548863970843,
+ "bands": [
+  {
+   "band_px": [
+    1,
+    2
+   ],
+   "excess_share": 0.016,
+   "cost_lo": 0.71,
+   "cost_hi": 1.41
+  },
+  {
+   "band_px": [
+    2,
+    3
+   ],
+   "excess_share": 0.045,
+   "cost_lo": 1.41,
+   "cost_hi": 2.12
+  },
+  {
+   "band_px": [
+    3,
+    4
+   ],
+   "excess_share": 0.028,
+   "cost_lo": 2.12,
+   "cost_hi": 3.37
+  },
+  {
+   "band_px": [
+    4,
+    6
+   ],
+   "excess_share": 0.034,
+   "cost_lo": 3.37,
+   "cost_hi": 5.87
+  },
+  {
+   "band_px": [
+    6,
+    8
+   ],
+   "excess_share": 0.01,
+   "cost_lo": 5.87,
+   "cost_hi": 8.53
+  },
+  {
+   "band_px": [
+    8,
+    12
+   ],
+   "excess_share": 0.016,
+   "cost_lo": 8.53,
+   "cost_hi": 13.84
+  },
+  {
+   "band_px": [
+    12,
+    24
+   ],
+   "excess_share": 0.011,
+   "cost_lo": 13.84,
+   "cost_hi": 30.12
+  },
+  {
+   "band_px": [
+    24,
+    24
+   ],
+   "excess_share": 0.002,
+   "cost_lo": 30.12,
+   "cost_hi": 30.12
+  }
+ ],
+ "budget_ap_points": [
+  0.66,
+  1.11
+ ]
+}

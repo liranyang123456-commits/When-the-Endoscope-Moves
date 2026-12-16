@@ -1,0 +1,3 @@
+# Paste the download URLs you receive by email after form approval, one per line.
+# Then run:
+#   bash scripts/download/download_from_list.sh scripts/download/cholect50.txt data/raw/cholect50

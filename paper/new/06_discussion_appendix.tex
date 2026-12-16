@@ -1,0 +1,286 @@
+%==============================================================================
+\section{Discussion}\label{sec:discussion}
+%==============================================================================
+
+\subsection{Design principles for information fusion in surgical video}
+
+Three actionable principles emerge for multimodal and temporal information
+fusion in laparoscopic video recognition.
+
+\emph{1.\ Align the fusion mechanism with the geometric identifiability regime.}
+Feature-level ego-motion decoupling presupposes that an estimated warp
+faithfully represents physical camera movement.
+Propositions~\ref{prop:nonunique} and~\ref{prop:dominant}, validated across
+CholecT50, StereoMIS, and Simulator~v3, reveal two distinct failure modes across
+1-s benchmark intervals: feature-correspondence breakdown during rapid camera
+sweeps, and coherent organ drift (6.3--12.9\,px/s) during calm dissection.
+Chaining classical 20-Hz sparse homographies resolves correspondence breakdown
+on fast camera excursions ($\ge 30$\,px over 1\,s, raising skill from 0.05 to
+0.77 without deep optical flow), yet cannot overcome low-speed unidentifiability
+when camera velocity falls below tissue velocity. Camera-motion compensation
+should therefore never be fitted directly across 1-fps frame pairs; when raw
+video-rate streams are available, warps should be integrated at $\ge 20$\,Hz
+and applied selectively above the velocity-dominance threshold.
+
+\emph{2.\ Audit state-transition coupling before applying quality-discounted
+filtering.} Down-weighting noisy observations using signal-quality proxies is
+effective when corruption is statistically independent of label changes, as
+confirmed by our synthetic blur-burst experiments (Sec.~\ref{sec:e6}). In
+clinical laparoscopy, however, camera motion is tightly coupled to surgical
+workflow transitions: step transition hazard $\Pr(y_t\neq y_{t-1})$ increases
+$5.32\times$ from Q1 to Q5 ($\delta^2(m)$ rises $5.54\times$, whereas
+single-frame MSE $\sigma^2(m)$ rises only $1.48\times$--$1.62\times$;
+Table~\ref{tab:prop3}). By Proposition~\ref{prop:hazard}, the optimal causal
+filter gain increases rather than decreases with motion, and down-weighting
+fast-moving frames induces an 18--20~AP collapse on transition frames across
+both ResNet-50 and ConvNeXt-T (Fig.~\ref{fig:sota}c). Constant-gain temporal
+score filtering avoids transition lag while recovering $+3.49$ (ResNet-50) and
+$+2.37$ (ConvNeXt-T) overall instrument AP ($+5.4$ and $+4.0$ points in Q5).
+
+\emph{3.\ Fuse complementary visual architectures in score space.} Upgrading
+the visual encoder from ResNet-50 to ConvNeXt-T elevates single-frame
+instrument AP by 3.36 points (verb AP by 5.46 points) yet leaves the
+8.5--10.0~AP high-motion drop intact because 3-D camera repositioning alters
+perspective and truncates tool shafts at the aperture rim rather than merely
+blurring or translating pixels. Combining heterogeneous visual representations
+with validation-tuned temporal score filtering compounds architectural diversity
+with temporal continuity, achieving state-of-the-art 94.9\% online causal and
+95.5\% offline zero-phase instrument AP (90.1\% and 91.4\% on Q5) with zero
+test-set leakage and negligible computational overhead.
+
+\subsection{Eleven methodological safeguards for endoscopic motion-fusion benchmarks}\label{sec:pitfalls}
+
+Rigorous evaluation of motion decoupling and temporal fusion in surgical video
+requires guarding against eleven recurring experimental confounders:
+\begin{enumerate}
+  \item \textbf{Unmasked circular aperture.} The black endoscopic surround has
+        zero optical flow and static boundary corners; leaving it unmasked
+        inflates static-pixel statistics, fabricates RANSAC inliers, and allows
+        injected-warp pretext networks to read displacement off the rim (0.28
+        of identity error without learning scene motion).
+  \item \textbf{Conditioning metrics on RANSAC quality gates.} Restricting
+        evaluation to pairs accepted by sparse RANSAC discards 61.3\% of
+        CholecT50 pairs, predominantly high-motion or low-coherence segments,
+        biasing descriptive and recognition statistics.
+  \item \textbf{Origin-evaluated homography translation.} Reading translation
+        at image coordinates $(0,0)$ entangles rotation and zoom into apparent
+        shift; corner or interior pixel displacement must be used.
+  \item \textbf{Uncalibrated synthetic camera trajectories.} Redrawing random
+        phases independently per frame produces step displacements several
+        times smaller than nominal path amplitude; simulators must calibrate
+        per-step displacement distributions directly.
+  \item \textbf{Unverified or shortcut-prone pretext tasks.} Regressing warps
+        from globally pooled features fails to converge (0.99 of identity
+        error), whereas translating the aperture rim creates a trivial cue.
+        Pretext learnability must be verified against the identity baseline
+        inside a fixed interior window (Table~\ref{tab:pretext}).
+  \item \textbf{Test-fold model or hyperparameter selection.} Choosing training
+        epochs, mixing weights, or smoothing rates on test folds inflates AP
+        and injects selection noise into paired contrasts.
+  \item \textbf{Omitting the zero-motion baseline and mandatory gate fallback.}
+        Without the identity predictor, shrinkage estimators appear skilful
+        even when worse than zero motion; moreover, oracle-stillness RANSAC
+        fails on spatial support (46\% overall pass rate; 18\% at $\alpha=0.2$)
+        and falls below blind RANSAC under mandatory fallback.
+  \item \textbf{Metric aggregation and evaluation-library drift.} Pooled global
+        AP on CholecT50 is 5.3 verb and 8.4 triplet points lower than official
+        video-wise AP on identical predictions, and \texttt{ivtmetrics}~0.1.5
+        relies on deprecated \texttt{-0.0} sentinels incompatible with
+        \texttt{scikit-learn}$\ge$1.6.
+  \item \textbf{Classical dense-flow saturation at 1\,fps.} At $320\times 240$
+        working resolution, Farneback flow saturates near 20\,px,
+        under-reporting 1-fps CholecT50 median displacement by $2.3\times$ (11
+        vs.\ 25.7\,px) and artificially flattening motion-quintile curves.
+  \item \textbf{Desynchronized kinematic ground truth.} StereoMIS video lags
+        robot kinematics by $\sim$3 frames ($\sim$50\,ms), inflating unaligned
+        residual error from 0.22 to 0.31 of camera motion, while sequence
+        P2\_6 is desynchronized across all offsets.
+  \item \textbf{Training temporal networks on overfitted in-fold backbone
+        features.} Because single-frame backbones reach 0.965--0.999 AP on
+        their own training videos, temporal models trained on in-fold features
+        under-learn test-time error smoothing and trail a one-parameter
+        validation-tuned causal EMA (91.8\% vs.\ 92.9\%).
+\end{enumerate}
+
+\subsection{Benchmark positioning, scope, and future directions}\label{sec:limitations}
+
+\emph{State-of-the-art positioning and architectural scope.} On our primary
+task of surgical instrument recognition under the official CholecT50 5-fold
+protocol, leak-free multi-backbone temporal score fusion surpasses published
+online recognizers (94.9\% vs.\ 89.4\% Rendezvous) and, under matched offline
+zero-phase \texttt{bi-EMA}, surpasses non-causal diffusion on SDSwin features
+for both instrument AP (95.5\% vs.\ 95.3\%) and verb AP (71.2\% vs.\ 70.9\%).
+At the same time, because our models employ independent linear classification
+heads without bipartite graph message passing or iterative triplet denoising,
+specialized relational decoders retain an advantage on 100-class composite
+triplet AP (40.3--42.5\% vs.\ our 36.8\% with factorized consistency). Coupling
+heterogeneous multi-backbone score filtering with relational triplet decoders
+is a direct next step.
+
+\emph{1-fps benchmark frames versus raw video-rate integration.} Our
+recognition audit operates on the 1-fps frames distributed by CholecT50. While
+Experiment~E2 demonstrates on StereoMIS that chaining 20-Hz classical
+homographies recovers 77\% of fast camera motion without deep optical flow,
+testing whether 25-fps chained warps improve action-triplet verbs on clinical
+cholecystectomy requires synchronized full-rate raw videos paired with triplet
+labels.
+
+\emph{Simulation geometry and multi-center camera policies.} Simulator~v3
+models layered tissue deformation and controllable foreground parallax
+($0.5\times$--$2.0\times$) under homographic camera warps rather than full 3-D
+organ meshes. Furthermore, because CholecT50 originates from a single clinical
+center with uniform camera-handling statistics (ICC 0.04), camera-policy
+shortcut removal (mechanism M2) is established in controlled simulation; extending
+motion-stratified evaluation to multi-center surgical cohorts~\cite{multibypass140}
+will further clarify cross-hospital camera-policy shift.
+
+%==============================================================================
+\section{Conclusion}\label{sec:conclusion}
+%==============================================================================
+
+Camera ego-motion is a pervasive, cross-architecture failure condition for
+surgical instrument recognition in laparoscopic video. Under the official
+CholecT50 five-fold benchmark, recognition accuracy drops by 8.5--10.0
+instrument AP points from the calmest to the fastest motion quintile across
+distinct visual backbones, persisting within individual surgeries, across
+image-sharpness bands, and outside label-transition windows, with exposure blur
+accounting for only 7\% of the loss. Formal identifiability bounds and physical
+validation against StereoMIS robotic kinematics show why standard 1-fps
+ego-motion decoupling fails: strictly static pixels vanish, soft tissue drifts
+coherently at 6--13\,px/s, and direct 1-s warps recover the camera only above
+50\,px, whereas chaining 20-Hz classical homographies lifts fast-camera skill
+from 0.05 to 0.77 without deep optical flow yet cannot overcome low-speed
+tissue drift. Consistent with these limits, six controlled routes for fusing
+1-fps camera-motion estimates fail to outperform matched baselines, and
+motion-discounted temporal filtering degrades transition accuracy because
+instrument entry and exit hazard surges more than five-fold during camera
+repositioning. Replacing geometric compensation with leak-free
+cross-architecture temporal score fusion recovers high-motion recognition
+cleanly, achieving 94.9\% online causal instrument AP (90.1\% on the fastest
+quintile) and state-of-the-art 95.5\% offline zero-phase instrument AP (71.2\%
+verb AP) on CholecT50.
+
+\paragraph{Data and code availability}
+The calibrated surgical motion simulator, measurement and fusion scripts,
+statistical audit pipelines, and JSON result summaries reproducing every table
+and figure in this manuscript are publicly available at
+\url{https://github.com/liranyang123456-commits/When-the-Endoscope-Moves}.
+CholecT50~\cite{rendezvous2022,cholectriplet2021} and
+StereoMIS~\cite{hayoz2023stereomis} are publicly available from their
+respective authors under CC~BY-NC-SA~4.0.
+
+\paragraph{CRediT authorship contribution statement}
+\textbf{Author One:} Conceptualization, Methodology, Software, Formal analysis,
+Investigation, Visualization, Writing -- original draft. \textbf{Author Two:}
+Supervision, Validation, Methodology, Writing -- review \& editing.
+
+\paragraph{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or
+personal relationships that could have appeared to influence the work reported
+in this paper.
+
+%==============================================================================
+\appendix
+\section{Simulator secondary controls and checkpoint-selection sensitivity}\label{app:controls}
+%==============================================================================
+
+\subsection{Secondary simulator axes and foreground depth parallax}\label{sec:e3-robust}
+
+Across the four RAFT-calibrated camera magnitude levels $L1$--$L4$ (median
+corner displacement 10.2, 17.2, 34.6, and 56.9\,px on the 3{,}072-pair
+exact-rigidity grid), blind RANSAC skill declines from 0.66 to 0.57, 0.52, and
+0.37, while learned UNet regression declines from 0.63 to 0.62, 0.51, and 0.41.
+Across background deformation patterns, respiratory drift and arterial
+pulsation reduce blind consensus skill (0.38 and 0.35) relative to localized
+manipulation bulge (0.67), whereas learned regression remains stable (0.49,
+0.49, and 0.48). Across spatial layouts of $\Rset$ (central, annular,
+scattered, band), blind RANSAC spans 0.42--0.51 and learned regression spans
+0.46--0.52, with central stillness experiencing the sharpest oracle-gate
+drop-off under foreground tool occlusion (pass rate 0.23 at $\alpha=0.4$ vs.\
+0.57--0.75 for peripheral layouts).
+
+To verify that unmodeled depth parallax on foreground instruments does not
+alter the estimator hierarchy, we re-rendered the full 3{,}072-pair grid with
+instruments translating at $0.5\times$ and $2.0\times$ the background camera
+warp. Overall skill remains unchanged: blind RANSAC scores 0.445 and 0.460
+(vs.\ 0.467 at unit parallax), oracle-stillness RANSAC with blind fallback
+scores 0.442 and 0.458 (vs.\ 0.461), and learned ego regression scores 0.489
+and 0.484 (vs.\ 0.487), preserving the $\alpha\approx 0.4$ crossover in all
+cases.
+
+\subsection{Sensitivity to validation checkpoint-selection metric}\label{app:selection}
+
+In our multi-head single-frame training protocol, checkpoints are selected on
+validation verb AP. Re-evaluating all 15 official ResNet-50 runs at the
+checkpoint maximizing validation \emph{instrument} AP changes fold-mean test
+instrument AP by only $-0.04$ percentage points ($88.96\%$ vs.\ $89.00\%$; per
+seed: $88.71\%$ vs.\ $89.18\%$, $88.85\%$ vs.\ $88.64\%$, and $89.13\%$ vs.\
+$89.18\%$). In the 150 causal TCN runs (Table~\ref{tab:temporal}), checkpoints
+are selected directly on validation instrument AP (differing from the
+verb-selected epoch in 72.7\% of runs, with mean validation instrument AP
+difference $+0.40$ points).
+
+%==============================================================================
+\section{Per-instrument motion degradation and temporal recovery}\label{app:per-inst}
+%==============================================================================
+
+Table~\ref{tab:per-inst} details pooled single-frame ($S_0$) and causal-EMA
+($S_1$) AP and ROC-AUC in the calmest (Q1, $<12.3$\,px) and fastest (Q5,
+$>58.3$\,px) RAFT motion quintiles across each of the six CholecT50 instrument
+categories for ResNet-50 (15 runs) and ConvNeXt-T (5 folds). Thin-shafted,
+small-area instruments (\texttt{scissors}, \texttt{bipolar}, \texttt{irrigator})
+experience the steepest high-motion accuracy losses across architectures and
+benefit most strongly from causal temporal filtering.
+
+\begin{table}[t]
+\centering\small
+\caption{Per-instrument pooled AP and ROC-AUC in the lowest (Q1) and highest
+(Q5) RAFT motion quintiles on CholecT50 for ResNet-50 (15 runs) and ConvNeXt-T
+(5 folds), comparing single-frame ($S_0$) and constant causal EMA ($S_1$).}
+\label{tab:per-inst}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{4}{c}{ResNet-50 (15 runs)} & \multicolumn{4}{c}{ConvNeXt-T (5 folds)}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Instrument (Q1$\to$Q5 prev.) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$)\\
+\midrule
+\texttt{grasper} (72.6$\to$65.0\%) & .978 & .947 & .955 & .945$\to$.907 (.923) & .984 & .953 & .963 & .958$\to$.920 (.934)\\
+\texttt{hook} (62.8$\to$36.0\%) & .980 & .947 & .956 & .982$\to$.975 (.983) & .987 & .957 & .963 & .986$\to$.980 (.986)\\
+\texttt{bipolar} (8.8$\to$5.4\%) & .913 & .757 & .849 & .980$\to$.937 (.979) & .950 & .847 & .905 & .987$\to$.965 (.988)\\
+\texttt{clipper} (3.5$\to$2.8\%) & .936 & .805 & .887 & .993$\to$.969 (.993) & .967 & .871 & .917 & .997$\to$.989 (.996)\\
+\texttt{irrigator} (3.5$\to$6.0\%) & .793 & .746 & .813 & .968$\to$.939 (.970) & .900 & .809 & .863 & .985$\to$.960 (.980)\\
+\texttt{scissors} (2.6$\to$1.7\%) & .757 & .553 & .669 & .962$\to$.907 (.969) & .832 & .671 & .770 & .972$\to$.936 (.984)\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%==============================================================================
+\section{Out-of-fold temporal score-network analysis}\label{app:oof}
+%==============================================================================
+
+To test whether the 127-frame causal TCN trails one-parameter causal EMA due to
+in-fold backbone memorization (Sec.~\ref{sec:pitfalls}, item~11), we trained
+the identical TCN architecture on 131-dimensional out-of-fold (OOF)
+single-frame logits across the five official folds. Because OOF generators on
+training videos overlap outer test videos unless nested $5\times 4$
+cross-validation is performed, this experiment serves purely as a diagnostic
+upper bound rather than a leak-free benchmark entry. Trained on OOF logits
+alone, the TCN achieves $90.31\pm 2.18\%$ video-wise instrument AP, remaining
+below both the feature-level TCN (91.8\%) and constant causal EMA (92.9\%).
+With low-dimensional logit inputs, appending raw 16-d pooled RAFT flow lifts
+instrument AP by $+0.86$ points (to 91.17\%, 4/5 folds, $p=0.04$; $+0.31$ over
+within-video shuffle, 36/50 videos, $p=0.001$), whereas subtracting the fitted
+camera warp \emph{erases} 0.41 points of that gain (to 90.76\%, 1/5 folds;
+17/50 videos, $p=0.003$). Raw flow magnitude thus acts merely as an
+absence-of-instrument prior during rapid camera repositioning
+(Fig.~\ref{fig:motioninst}c), which camera-warp subtraction removes, and every
+learned TCN variant remains at least 1.7~AP below parameter-free causal score
+filtering.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+
+\end{document}

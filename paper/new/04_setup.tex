@@ -1,0 +1,134 @@
+%==============================================================================
+\section{Experimental setup}\label{sec:setup}
+%==============================================================================
+
+\subsection{Implementation environment}\label{sec:env}
+
+All training, optical-flow extraction, simulator rendering, and statistical
+audits were executed on a dedicated compute node equipped with a single NVIDIA
+A100-PCIE-40GB GPU (driver 595.71.05), 11 CPU cores, and 91\,GiB host memory.
+The software stack comprises Ubuntu Linux, Python 3.10.12, PyTorch 2.6.0 with
+CUDA 12.4, \texttt{torchvision} 0.21.0 (official ImageNet-1K pretrained weights
+and RAFT-large optical flow), OpenCV 4.11.0, NumPy 2.2.6, and SciPy 1.15.2.
+RAFT dense flow runs at 113 frame pairs/s at the $320\times 240$ working
+resolution, completing all 100{,}801 CholecT50 pairs in approximately 15
+minutes. Every training run, bootstrap draw, and simulation seed is fixed and
+recorded in the released repository, enabling exact regeneration of all tables
+and figures directly from saved JSON summaries.
+
+\subsection{Datasets and experimental splits}\label{sec:datasets}
+
+Table~\ref{tab:datasets} summarizes the three complementary data sources.
+CholecT50 provides clinical scale and the standardized instrument-recognition
+benchmark but lacks camera pose ground truth; StereoMIS provides physical
+camera poses from robotic forward kinematics across high frame rates but is
+porcine and smaller; Simulator~v3 provides exact pixel-level stillness and
+controlled camera-policy shifts under known geometry. Every major conclusion is
+cross-checked across at least two of these three sources.
+
+\begin{table}[t]
+\centering\small
+\caption{Summary of datasets, sample sizes, and roles across Experiments~E1--E9.}
+\label{tab:datasets}
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.5cm}}
+\toprule
+Dataset & Content and annotations & Scale and models & Experimental role\\
+\midrule
+CholecT50~\cite{rendezvous2022} &
+50 laparoscopic cholecystectomy videos annotated at 1\,fps: 6 instruments,
+10 verbs, 15 targets, 100 triplets; official 5-fold cross-validation &
+100{,}863 frames; 100{,}801 consecutive pairs (97{,}766 usable view);
+25 official models (ResNet-50: 5 folds $\times$ 3 seeds; ConvNeXt-T: 5 folds;
+Swin-T: 5 folds) &
+Apparent motion and coherent share (E1); high-motion recognition drop and blur
+audit (E5, E6); six-route fusion audit (E7); hazard analysis and multi-backbone
+fusion (E8, E9)\\
+\midrule
+StereoMIS~\cite{hayoz2023stereomis} &
+In-vivo porcine stereo video from a da~Vinci Xi with forward-kinematics camera
+poses and binary instrument masks every second frame &
+11 sequences (3 animals), 26--60\,fps, $1280\times 1024$; 10 time-aligned
+sequences, 789 starts, 3{,}156 multi-spacing pairs + 789 20-Hz 1-s chains &
+Physical camera ground truth, coherent tissue drift, 20-Hz homography chaining,
+and velocity-dominance test (E2)\\
+\midrule
+Simulator~v3 (ours) &
+Procedural 2.5-D scenes combining held-out CholecT50 textures, articulated
+instruments, background deformation, homographic camera, and exact still masks &
+3{,}072-pair grid $\times$ 3 rigidity levels (exact, 1\,px, 2\,px jitter) at
+$320\times 240$; 12{,}000 train / 3{,}000 test pairs per camera policy &
+Still-set identifiability and quasi-static tissue test (E3); camera-policy
+shortcut analysis (E4); simulator encoders for R2/R3\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\emph{CholecT50 split protocol.} All main recognition and SOTA benchmark
+experiments follow the official 5-fold cross-validation split of
+CholecT50~\cite{nwoye2022splits}: each fold holds out 10 unseen test videos,
+uses 35 training videos, and reserves the final 5 training-split videos for
+validation (checkpoint selection, EMA gain $a$, motion scale $m_0$, fusion
+weights $\mathbf{w}$, and factor exponent $\gamma$). Test videos are never
+accessed during training or hyperparameter tuning. Published results evaluated
+on alternative fixed splits (e.g., the Rendezvous or CholecTriplet challenge
+splits) are explicitly segregated in Table~\ref{tab:sota}.
+
+\emph{StereoMIS and Simulator~v3 splits.} On StereoMIS, ten synchronized
+sequences from three animals are evaluated at 480-px image height matching
+CholecT50. In Simulator~v3, all evaluation textures come from held-out
+CholecT50 frames outside training folds, and policy pools are generated once
+and shared across all classifiers so every comparison in Sec.~\ref{sec:e4} is
+strictly paired on identical images.
+
+\subsection{Evaluation metrics and definitions}\label{sec:metrics}
+
+Table~\ref{tab:metrics} defines every quantitative metric reported in this
+study. Distinguishing \emph{video-wise AP} from \emph{global AP} is essential
+for benchmark fidelity: video-wise AP computes precision--recall area inside
+each test video first, averages across videos where the class actually occurs
+(treating absent classes as undefined rather than zero), and then averages over
+classes. It is the official CholecT50 metric~\cite{nwoye2022splits} used for
+all published comparisons and motion-quintile summaries. Global AP pools all
+test frames of a fold together and is used solely for paired route-minus-control
+contrasts evaluated on identical frame sets (Table~\ref{tab:audit}).
+
+\begin{table}[t]
+\centering\small
+\caption{Definitions and roles of all evaluation metrics used in Experiments~E1--E9.}
+\label{tab:metrics}
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{p{2.6cm}p{6.6cm}p{4.3cm}}
+\toprule
+Metric & Mathematical definition and interpretation & Experimental role\\
+\midrule
+Video-wise AP (\%) & Area under the precision--recall curve per class $c$ and
+video $v$, averaged over videos where $c$ appears and then across classes &
+Official CholecT50 metric for SOTA benchmarks, E5, E8, and E9\\
+Global AP & Precision--recall area computed on all pooled test frames of a fold
+& Strictly for paired within-protocol route-minus-control audits (E7)\\
+ROC-AUC & Area under the receiver operating characteristic curve; invariant to
+class prevalence shifts across motion quintiles &
+Separates genuine recognition loss from prevalence shifts (E5, E6, E9)\\
+Coherent share $c_\tau$ & Fraction of interior lattice points whose dense flow
+agrees with one RANSAC homography within $\tau$\,px &
+Quantifies single-warp scene explainability on real video (E1, E2)\\
+Still ratio $\alpha$ & Fraction $|\Rset|/|\Om|$ of background pixels with zero
+intrinsic scene motion $S(x)=0$ (exact in simulation) &
+Controls identifiability regime in Prop.~\ref{prop:nonunique} and E3\\
+Estimator skill & $1-\mathrm{err}(\hat{H})/\mathrm{err}(\mathrm{id})$: fraction
+of camera displacement removed relative to predicting zero motion (identity = 0)
+& Primary camera-recovery metric on StereoMIS (E2) and Simulator~v3 (E3)\\
+Ego error (px) & Mean endpoint (or corner) displacement error between estimated
+and true camera warp &
+Grades warp accuracy in policy-shift dose--response analysis (E4)\\
+Step hazard $\delta^2(m)$ & Empirical probability $\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$
+that an instrument state flips between consecutive 1-fps frames &
+Empirical verification of Proposition~\ref{prop:hazard} (E8)\\
+\bottomrule
+\end{tabular}}
+\end{table}

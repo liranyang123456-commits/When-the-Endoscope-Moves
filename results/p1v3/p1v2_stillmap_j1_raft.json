@@ -1,0 +1,2092 @@
+{
+ "n": 3072,
+ "taus": [
+  1.0,
+  2.0,
+  3.0,
+  4.0
+ ],
+ "blind_ok_rate": 0.79296875,
+ "by_alpha": {
+  "all": {
+   "n": 3072,
+   "trivial (all still)": {
+    "iou": 0.3136825222439236,
+    "iou_pair_mean": 0.3136825222439236,
+    "precision": 0.3136825222439236,
+    "recall": 1.0
+   },
+   "oracle warp @1px": {
+    "iou": 0.3769059893024107,
+    "iou_pair_mean": 0.2808876141356908,
+    "precision": 0.4529545558535591,
+    "recall": 0.6918239157727151
+   },
+   "oracle warp @2px": {
+    "iou": 0.3819735630347116,
+    "iou_pair_mean": 0.3130180473195104,
+    "precision": 0.4067209875193786,
+    "recall": 0.8625937668159787
+   },
+   "oracle warp @3px": {
+    "iou": 0.3655477759686958,
+    "iou_pair_mean": 0.31492971155341437,
+    "precision": 0.37891304813910254,
+    "recall": 0.9119988419472582
+   },
+   "oracle warp @4px": {
+    "iou": 0.3540770116173967,
+    "iou_pair_mean": 0.3150723034180261,
+    "precision": 0.36265832797047753,
+    "recall": 0.9373582160993653
+   },
+   "blind RANSAC @1px": {
+    "iou": 0.3067293834892971,
+    "iou_pair_mean": 0.20178523978845217,
+    "precision": 0.46336661364859205,
+    "recall": 0.47571828078082135
+   },
+   "blind RANSAC @2px": {
+    "iou": 0.3674847239601829,
+    "iou_pair_mean": 0.2641648139464015,
+    "precision": 0.4336359636427715,
+    "recall": 0.706653973992079
+   },
+   "blind RANSAC @3px": {
+    "iou": 0.370605933693894,
+    "iou_pair_mean": 0.27867302899437085,
+    "precision": 0.41089952763281934,
+    "recall": 0.7907645807304261
+   },
+   "blind RANSAC @4px": {
+    "iou": 0.36636747271591885,
+    "iou_pair_mean": 0.2828800969755974,
+    "precision": 0.39609273980025217,
+    "recall": 0.8299866315334097
+   },
+   "learned warp ego_s0 @1px": {
+    "iou": 0.06958209084773581,
+    "iou_pair_mean": 0.039250193474899824,
+    "precision": 0.44283868855716035,
+    "recall": 0.07625813247483428
+   },
+   "learned warp ego_s0 @2px": {
+    "iou": 0.17697750765568107,
+    "iou_pair_mean": 0.10059798189439483,
+    "precision": 0.4239291132728192,
+    "recall": 0.23301601016293164
+   },
+   "learned warp ego_s0 @3px": {
+    "iou": 0.24478712275640307,
+    "iou_pair_mean": 0.14820766849438324,
+    "precision": 0.40767397364216645,
+    "recall": 0.37990432039178135
+   },
+   "learned warp ego_s0 @4px": {
+    "iou": 0.27794458363983804,
+    "iou_pair_mean": 0.17956219501033802,
+    "precision": 0.3927716068245117,
+    "recall": 0.48736966636882095
+   },
+   "learned warp ego_s1 @1px": {
+    "iou": 0.07237618086922992,
+    "iou_pair_mean": 0.04050833423756824,
+    "precision": 0.44562234556819424,
+    "recall": 0.07953774151501793
+   },
+   "learned warp ego_s1 @2px": {
+    "iou": 0.17755816305847563,
+    "iou_pair_mean": 0.09895298730468544,
+    "precision": 0.42676163360444663,
+    "recall": 0.23316932000154797
+   },
+   "learned warp ego_s1 @3px": {
+    "iou": 0.24042954811373327,
+    "iou_pair_mean": 0.14348103845977897,
+    "precision": 0.4077525153013094,
+    "recall": 0.3694461328734993
+   },
+   "learned warp ego_s1 @4px": {
+    "iou": 0.2744176373491721,
+    "iou_pair_mean": 0.17423397129097862,
+    "precision": 0.39535844907907414,
+    "recall": 0.4728735225450049
+   },
+   "learned warp full_s0 @1px": {
+    "iou": 0.07678320266319215,
+    "iou_pair_mean": 0.04238884386733649,
+    "precision": 0.45872055664575445,
+    "recall": 0.08443303573262376
+   },
+   "learned warp full_s0 @2px": {
+    "iou": 0.1832392421855538,
+    "iou_pair_mean": 0.10221304101511826,
+    "precision": 0.4312041056434755,
+    "recall": 0.24164751892631983
+   },
+   "learned warp full_s0 @3px": {
+    "iou": 0.24592877824424864,
+    "iou_pair_mean": 0.14668780041524002,
+    "precision": 0.41157916022597074,
+    "recall": 0.3792832979889251
+   },
+   "learned warp full_s0 @4px": {
+    "iou": 0.2769335653396093,
+    "iou_pair_mean": 0.17636656364001582,
+    "precision": 0.3955712842075589,
+    "recall": 0.4800802740368099
+   },
+   "learned warp full_s1 @1px": {
+    "iou": 0.06916213388924904,
+    "iou_pair_mean": 0.03890974923651367,
+    "precision": 0.4467047376465815,
+    "recall": 0.07564202852616952
+   },
+   "learned warp full_s1 @2px": {
+    "iou": 0.1799552482973055,
+    "iou_pair_mean": 0.10038265418535859,
+    "precision": 0.434249729488909,
+    "recall": 0.23506653263248423
+   },
+   "learned warp full_s1 @3px": {
+    "iou": 0.2433941076549524,
+    "iou_pair_mean": 0.1447270186573907,
+    "precision": 0.41220119643719116,
+    "recall": 0.3727778045620338
+   },
+   "learned warp full_s1 @4px": {
+    "iou": 0.2773744614155788,
+    "iou_pair_mean": 0.17570115891242621,
+    "precision": 0.398201621924098,
+    "recall": 0.47756770063023235
+   },
+   "learned warp full_s2 @1px": {
+    "iou": 0.07480783220521549,
+    "iou_pair_mean": 0.0421691856501313,
+    "precision": 0.44074623735110785,
+    "recall": 0.0826534741474157
+   },
+   "learned warp full_s2 @2px": {
+    "iou": 0.18122857282162272,
+    "iou_pair_mean": 0.10262699086613573,
+    "precision": 0.42119484670079826,
+    "recall": 0.24133046780228548
+   },
+   "learned warp full_s2 @3px": {
+    "iou": 0.245286199807409,
+    "iou_pair_mean": 0.14768541423323958,
+    "precision": 0.40670163669112336,
+    "recall": 0.38196145034512413
+   },
+   "learned warp full_s2 @4px": {
+    "iou": 0.2768610739058427,
+    "iou_pair_mean": 0.1775723593405056,
+    "precision": 0.3936328730185177,
+    "recall": 0.4827462653798982
+   },
+   "learned warp guided_s0 @1px": {
+    "iou": 0.07805410145834057,
+    "iou_pair_mean": 0.044005496037689974,
+    "precision": 0.4389268677073942,
+    "recall": 0.08670513186105443
+   },
+   "learned warp guided_s0 @2px": {
+    "iou": 0.18815406345965993,
+    "iou_pair_mean": 0.10699989507930502,
+    "precision": 0.4242544695706278,
+    "recall": 0.25267088277280614
+   },
+   "learned warp guided_s0 @3px": {
+    "iou": 0.24877430217299087,
+    "iou_pair_mean": 0.15126285377925777,
+    "precision": 0.4046013639392901,
+    "recall": 0.3924432302288411
+   },
+   "learned warp guided_s0 @4px": {
+    "iou": 0.27837792956133445,
+    "iou_pair_mean": 0.18046572914677536,
+    "precision": 0.39056398518724966,
+    "recall": 0.49216501057089307
+   },
+   "learned mask full_s0": {
+    "iou": 0.36957545773720124,
+    "iou_pair_mean": 0.35784637755624377,
+    "precision": 0.3760491738898313,
+    "recall": 0.9554925026543438
+   },
+   "learned mask full_s1": {
+    "iou": 0.3699801814853202,
+    "iou_pair_mean": 0.35800203621508436,
+    "precision": 0.37770294010470873,
+    "recall": 0.9476300158233698
+   },
+   "learned mask full_s2": {
+    "iou": 0.3706308229067273,
+    "iou_pair_mean": 0.3576564059013852,
+    "precision": 0.37958487805543084,
+    "recall": 0.9401626538206012
+   },
+   "learned mask guided_s0": {
+    "iou": 0.3707651777444626,
+    "iou_pair_mean": 0.3584094649005603,
+    "precision": 0.37777426101196454,
+    "recall": 0.952343354260365
+   },
+   "learned mask still_s0": {
+    "iou": 0.3692752234583212,
+    "iou_pair_mean": 0.3582228671001418,
+    "precision": 0.37486882131206223,
+    "recall": 0.9611618723809231
+   }
+  },
+  "1": {
+   "n": 384,
+   "trivial (all still)": {
+    "iou": 0.736004163953993,
+    "iou_pair_mean": 0.736004163953993,
+    "precision": 0.736004163953993,
+    "recall": 1.0
+   },
+   "oracle warp @1px": {
+    "iou": 0.6881396804664263,
+    "iou_pair_mean": 0.6721150681576905,
+    "precision": 0.808491989744626,
+    "recall": 0.8221502368554247
+   },
+   "oracle warp @2px": {
+    "iou": 0.749085453798638,
+    "iou_pair_mean": 0.7365467049209702,
+    "precision": 0.7735392438221876,
+    "recall": 0.9595069411894029
+   },
+   "oracle warp @3px": {
+    "iou": 0.7497044052731344,
+    "iou_pair_mean": 0.7393534933360181,
+    "precision": 0.7611928962675457,
+    "recall": 0.9802656875542889
+   },
+   "oracle warp @4px": {
+    "iou": 0.7481130703796065,
+    "iou_pair_mean": 0.739152747793347,
+    "precision": 0.7556559239049755,
+    "recall": 0.9868329650267031
+   },
+   "blind RANSAC @1px": {
+    "iou": 0.5382421550779315,
+    "iou_pair_mean": 0.5080042741885281,
+    "precision": 0.8351145966700758,
+    "recall": 0.6022429832311833
+   },
+   "blind RANSAC @2px": {
+    "iou": 0.7011727489826053,
+    "iou_pair_mean": 0.6659633708781045,
+    "precision": 0.8057932012023196,
+    "recall": 0.8437616185208218
+   },
+   "blind RANSAC @3px": {
+    "iou": 0.7316789773853715,
+    "iou_pair_mean": 0.6968848273670535,
+    "precision": 0.7896513997653984,
+    "recall": 0.908811652046661
+   },
+   "blind RANSAC @4px": {
+    "iou": 0.736345003329797,
+    "iou_pair_mean": 0.7024261830390831,
+    "precision": 0.7799337677349104,
+    "recall": 0.9294553592185185
+   },
+   "learned warp ego_s0 @1px": {
+    "iou": 0.08035770470547579,
+    "iou_pair_mean": 0.06641998913535198,
+    "precision": 0.894075076715617,
+    "recall": 0.08113008937858841
+   },
+   "learned warp ego_s0 @2px": {
+    "iou": 0.23183740054260404,
+    "iou_pair_mean": 0.1914764037417458,
+    "precision": 0.881509993703551,
+    "recall": 0.23929451351044792
+   },
+   "learned warp ego_s0 @3px": {
+    "iou": 0.3649066560038844,
+    "iou_pair_mean": 0.30260903566295255,
+    "precision": 0.8733572708664182,
+    "recall": 0.38529408431336254
+   },
+   "learned warp ego_s0 @4px": {
+    "iou": 0.4523709617097149,
+    "iou_pair_mean": 0.37766752808388987,
+    "precision": 0.8638636274130268,
+    "recall": 0.4870956155831529
+   },
+   "learned warp ego_s1 @1px": {
+    "iou": 0.08683708466072418,
+    "iou_pair_mean": 0.07111929533339141,
+    "precision": 0.9006866333667468,
+    "recall": 0.08767658884697557
+   },
+   "learned warp ego_s1 @2px": {
+    "iou": 0.23209293012040075,
+    "iou_pair_mean": 0.1904377037330001,
+    "precision": 0.8853809302280388,
+    "recall": 0.23928244291830797
+   },
+   "learned warp ego_s1 @3px": {
+    "iou": 0.3514295042595748,
+    "iou_pair_mean": 0.29170714935446895,
+    "precision": 0.8703984994350498,
+    "recall": 0.3708343442070326
+   },
+   "learned warp ego_s1 @4px": {
+    "iou": 0.4412315244322614,
+    "iou_pair_mean": 0.37015311920451893,
+    "precision": 0.8580334203841837,
+    "recall": 0.47598012056402283
+   },
+   "learned warp full_s0 @1px": {
+    "iou": 0.08900333560599885,
+    "iou_pair_mean": 0.07368643949210188,
+    "precision": 0.9052872056299555,
+    "recall": 0.08983989695584273
+   },
+   "learned warp full_s0 @2px": {
+    "iou": 0.24199187759592863,
+    "iou_pair_mean": 0.19896198477350657,
+    "precision": 0.8912890042068438,
+    "recall": 0.24935171245306406
+   },
+   "learned warp full_s0 @3px": {
+    "iou": 0.36286836558945534,
+    "iou_pair_mean": 0.29954540001174174,
+    "precision": 0.8767434377527994,
+    "recall": 0.3823747056411037
+   },
+   "learned warp full_s0 @4px": {
+    "iou": 0.44140970340887314,
+    "iou_pair_mean": 0.36768223466225863,
+    "precision": 0.8632550356661067,
+    "recall": 0.47459430601604763
+   },
+   "learned warp full_s1 @1px": {
+    "iou": 0.07815796586955269,
+    "iou_pair_mean": 0.064945504558774,
+    "precision": 0.8923081572161793,
+    "recall": 0.0789022358514462
+   },
+   "learned warp full_s1 @2px": {
+    "iou": 0.22971138975603284,
+    "iou_pair_mean": 0.18943276604435014,
+    "precision": 0.8842766523133833,
+    "recall": 0.23683096093984027
+   },
+   "learned warp full_s1 @3px": {
+    "iou": 0.35231831429546534,
+    "iou_pair_mean": 0.29223796089834414,
+    "precision": 0.8740678311449367,
+    "recall": 0.3711585455692035
+   },
+   "learned warp full_s1 @4px": {
+    "iou": 0.4440005085496808,
+    "iou_pair_mean": 0.3711566029516142,
+    "precision": 0.8639775647744345,
+    "recall": 0.47736975900187445
+   },
+   "learned warp full_s2 @1px": {
+    "iou": 0.08148650656731049,
+    "iou_pair_mean": 0.06682255110443026,
+    "precision": 0.8936565175818122,
+    "recall": 0.08228439734067348
+   },
+   "learned warp full_s2 @2px": {
+    "iou": 0.22571835016301886,
+    "iou_pair_mean": 0.18503603453239562,
+    "precision": 0.8856934951732698,
+    "recall": 0.23249103021398212
+   },
+   "learned warp full_s2 @3px": {
+    "iou": 0.3552463759037877,
+    "iou_pair_mean": 0.29306472340583717,
+    "precision": 0.8754299463761512,
+    "recall": 0.3741602069802484
+   },
+   "learned warp full_s2 @4px": {
+    "iou": 0.4390246303217757,
+    "iou_pair_mean": 0.365141914240443,
+    "precision": 0.8606652704858437,
+    "recall": 0.47261555818241946
+   },
+   "learned warp guided_s0 @1px": {
+    "iou": 0.08203322173688779,
+    "iou_pair_mean": 0.06828310601107593,
+    "precision": 0.8964978111319575,
+    "recall": 0.08281757658813749
+   },
+   "learned warp guided_s0 @2px": {
+    "iou": 0.2510209915168593,
+    "iou_pair_mean": 0.20589293803776917,
+    "precision": 0.8890787790903069,
+    "recall": 0.2591364477242465
+   },
+   "learned warp guided_s0 @3px": {
+    "iou": 0.3723034269826505,
+    "iou_pair_mean": 0.3074957445127418,
+    "precision": 0.8762431971064724,
+    "recall": 0.39296660417294194
+   },
+   "learned warp guided_s0 @4px": {
+    "iou": 0.4565560434168294,
+    "iou_pair_mean": 0.3810668445768512,
+    "precision": 0.8649693724234675,
+    "recall": 0.49159343149704
+   },
+   "learned mask full_s0": {
+    "iou": 0.8512061093800327,
+    "iou_pair_mean": 0.8298131044920055,
+    "precision": 0.8862273586605384,
+    "recall": 0.9556346768025241
+   },
+   "learned mask full_s1": {
+    "iou": 0.8484325922962412,
+    "iou_pair_mean": 0.8277565375571162,
+    "precision": 0.890444976450967,
+    "recall": 0.947319559159861
+   },
+   "learned mask full_s2": {
+    "iou": 0.8468348981598935,
+    "iou_pair_mean": 0.8255204139096729,
+    "precision": 0.8961459099172666,
+    "recall": 0.9389865199128374
+   },
+   "learned mask guided_s0": {
+    "iou": 0.852775309904825,
+    "iou_pair_mean": 0.8311482996981919,
+    "precision": 0.8894236116077958,
+    "recall": 0.9539088585522864
+   },
+   "learned mask still_s0": {
+    "iou": 0.8523487145731037,
+    "iou_pair_mean": 0.8322159251562383,
+    "precision": 0.8831358745244298,
+    "recall": 0.9607069515461553
+   }
+  },
+  "0.8": {
+   "n": 384,
+   "trivial (all still)": {
+    "iou": 0.5947068956163194,
+    "iou_pair_mean": 0.5947068956163194,
+    "precision": 0.5947068956163194,
+    "recall": 1.0
+   },
+   "oracle warp @1px": {
+    "iou": 0.5571868809220086,
+    "iou_pair_mean": 0.5400335462138813,
+    "precision": 0.6645272119703766,
+    "recall": 0.7752534692011116
+   },
+   "oracle warp @2px": {
+    "iou": 0.601402272344505,
+    "iou_pair_mean": 0.5897092420474767,
+    "precision": 0.6315843854314447,
+    "recall": 0.9263883931575004
+   },
+   "oracle warp @3px": {
+    "iou": 0.6014758350650344,
+    "iou_pair_mean": 0.5919590265417923,
+    "precision": 0.6181598310043996,
+    "recall": 0.957054488893653
+   },
+   "oracle warp @4px": {
+    "iou": 0.6009003937872673,
+    "iou_pair_mean": 0.592666648621268,
+    "precision": 0.6120249479765145,
+    "recall": 0.9706391380849805
+   },
+   "blind RANSAC @1px": {
+    "iou": 0.43582009348745404,
+    "iou_pair_mean": 0.402176062089606,
+    "precision": 0.6914512416880443,
+    "recall": 0.5410402870921429
+   },
+   "blind RANSAC @2px": {
+    "iou": 0.5621603474778333,
+    "iou_pair_mean": 0.5258168378127613,
+    "precision": 0.6606169608675933,
+    "recall": 0.7904417223247895
+   },
+   "blind RANSAC @3px": {
+    "iou": 0.5857368384435904,
+    "iou_pair_mean": 0.5516566747705769,
+    "precision": 0.642801992303064,
+    "recall": 0.8683854830083553
+   },
+   "blind RANSAC @4px": {
+    "iou": 0.591341330439992,
+    "iou_pair_mean": 0.5586919721838157,
+    "precision": 0.6324694512209205,
+    "recall": 0.9009279521421868
+   },
+   "learned warp ego_s0 @1px": {
+    "iou": 0.0859929039309455,
+    "iou_pair_mean": 0.06768227481512375,
+    "precision": 0.736680314286634,
+    "recall": 0.08871992209193198
+   },
+   "learned warp ego_s0 @2px": {
+    "iou": 0.2374809992836416,
+    "iou_pair_mean": 0.18343465298456893,
+    "precision": 0.7243769565522789,
+    "recall": 0.26107162365111963
+   },
+   "learned warp ego_s0 @3px": {
+    "iou": 0.35281338633285214,
+    "iou_pair_mean": 0.2747874787453581,
+    "precision": 0.7145400590528237,
+    "recall": 0.410701583134819
+   },
+   "learned warp ego_s0 @4px": {
+    "iou": 0.42646439548730436,
+    "iou_pair_mean": 0.3383356342872345,
+    "precision": 0.7048799846845125,
+    "recall": 0.5191621689733856
+   },
+   "learned warp ego_s1 @1px": {
+    "iou": 0.0860893972173803,
+    "iou_pair_mean": 0.06810915607387648,
+    "precision": 0.7591112658602973,
+    "recall": 0.08850730559188807
+   },
+   "learned warp ego_s1 @2px": {
+    "iou": 0.23938178186135892,
+    "iou_pair_mean": 0.1842461059444148,
+    "precision": 0.7301537982547612,
+    "recall": 0.26261518865224287
+   },
+   "learned warp ego_s1 @3px": {
+    "iou": 0.3491088175511293,
+    "iou_pair_mean": 0.2693084621103204,
+    "precision": 0.7141484812463684,
+    "recall": 0.4058165921834215
+   },
+   "learned warp ego_s1 @4px": {
+    "iou": 0.4173907897225367,
+    "iou_pair_mean": 0.3274381016198555,
+    "precision": 0.7054812627405342,
+    "recall": 0.5054681041039717
+   },
+   "learned warp full_s0 @1px": {
+    "iou": 0.08889365863044281,
+    "iou_pair_mean": 0.06881997889436532,
+    "precision": 0.7321493395122727,
+    "recall": 0.09188174440178304
+   },
+   "learned warp full_s0 @2px": {
+    "iou": 0.23437101974909744,
+    "iou_pair_mean": 0.1780018847929038,
+    "precision": 0.7215431704646892,
+    "recall": 0.25767745694929245
+   },
+   "learned warp full_s0 @3px": {
+    "iou": 0.3460794900184059,
+    "iou_pair_mean": 0.26832269740695197,
+    "precision": 0.711898213487304,
+    "recall": 0.4024445480887322
+   },
+   "learned warp full_s0 @4px": {
+    "iou": 0.4206127942950432,
+    "iou_pair_mean": 0.3321349698187545,
+    "precision": 0.7034012920294312,
+    "recall": 0.5112945032163306
+   },
+   "learned warp full_s1 @1px": {
+    "iou": 0.08646607630408658,
+    "iou_pair_mean": 0.06835396946092957,
+    "precision": 0.7508478521399731,
+    "recall": 0.08902023078212538
+   },
+   "learned warp full_s1 @2px": {
+    "iou": 0.24529165955866872,
+    "iou_pair_mean": 0.1881406537821301,
+    "precision": 0.7320933842014526,
+    "recall": 0.2694812362660232
+   },
+   "learned warp full_s1 @3px": {
+    "iou": 0.35058360651742143,
+    "iou_pair_mean": 0.2709311191463659,
+    "precision": 0.7173012778956546,
+    "recall": 0.40678975882937196
+   },
+   "learned warp full_s1 @4px": {
+    "iou": 0.4192884767027199,
+    "iou_pair_mean": 0.330647650379553,
+    "precision": 0.7063234051712072,
+    "recall": 0.50781766182288
+   },
+   "learned warp full_s2 @1px": {
+    "iou": 0.09275168224949519,
+    "iou_pair_mean": 0.07251077242327396,
+    "precision": 0.7390133985302569,
+    "recall": 0.09589272132014948
+   },
+   "learned warp full_s2 @2px": {
+    "iou": 0.24930272156267766,
+    "iou_pair_mean": 0.1902658665745527,
+    "precision": 0.7290980475699894,
+    "recall": 0.27475320179124696
+   },
+   "learned warp full_s2 @3px": {
+    "iou": 0.35821381450393625,
+    "iou_pair_mean": 0.27680846956938066,
+    "precision": 0.7146687481739774,
+    "recall": 0.4179939470722326
+   },
+   "learned warp full_s2 @4px": {
+    "iou": 0.42226751847457933,
+    "iou_pair_mean": 0.33304902567483774,
+    "precision": 0.7054442360063363,
+    "recall": 0.5126573812534851
+   },
+   "learned warp guided_s0 @1px": {
+    "iou": 0.09568847078757617,
+    "iou_pair_mean": 0.07454653287200454,
+    "precision": 0.7427556666224491,
+    "recall": 0.09896833388259738
+   },
+   "learned warp guided_s0 @2px": {
+    "iou": 0.2406485200438564,
+    "iou_pair_mean": 0.18265548442057986,
+    "precision": 0.7244478770451172,
+    "recall": 0.26489529963018754
+   },
+   "learned warp guided_s0 @3px": {
+    "iou": 0.35227989401319204,
+    "iou_pair_mean": 0.27214561049084074,
+    "precision": 0.7149089359054535,
+    "recall": 0.4098575030418585
+   },
+   "learned warp guided_s0 @4px": {
+    "iou": 0.4216731668564249,
+    "iou_pair_mean": 0.33281493819189506,
+    "precision": 0.7039940688109092,
+    "recall": 0.5125475664561978
+   },
+   "learned mask full_s0": {
+    "iou": 0.6909046197501532,
+    "iou_pair_mean": 0.6744631421549091,
+    "precision": 0.7142089954402822,
+    "recall": 0.9549024381621816
+   },
+   "learned mask full_s1": {
+    "iou": 0.6903580632872959,
+    "iou_pair_mean": 0.6741327847527686,
+    "precision": 0.7180946340489058,
+    "recall": 0.9470149304791369
+   },
+   "learned mask full_s2": {
+    "iou": 0.6894924541015474,
+    "iou_pair_mean": 0.672965418305642,
+    "precision": 0.7210817895872711,
+    "recall": 0.9402588116967013
+   },
+   "learned mask guided_s0": {
+    "iou": 0.6928717403496304,
+    "iou_pair_mean": 0.6754699984240323,
+    "precision": 0.7180267354800173,
+    "recall": 0.9518707857288657
+   },
+   "learned mask still_s0": {
+    "iou": 0.6917401281597239,
+    "iou_pair_mean": 0.6753202093820146,
+    "precision": 0.7125255470274249,
+    "recall": 0.9595352998126421
+   }
+  },
+  "0.6": {
+   "n": 384,
+   "trivial (all still)": {
+    "iou": 0.4506587388780382,
+    "iou_pair_mean": 0.45065873887803826,
+    "precision": 0.4506587388780382,
+    "recall": 1.0
+   },
+   "oracle warp @1px": {
+    "iou": 0.42283600255026343,
+    "iou_pair_mean": 0.40582602343163904,
+    "precision": 0.5248186073951596,
+    "recall": 0.685136647192307
+   },
+   "oracle warp @2px": {
+    "iou": 0.4592145593153417,
+    "iou_pair_mean": 0.44837882963360975,
+    "precision": 0.4934915235573299,
+    "recall": 0.8686180101873019
+   },
+   "oracle warp @3px": {
+    "iou": 0.4592306432415183,
+    "iou_pair_mean": 0.4504881205100011,
+    "precision": 0.4785534455616332,
+    "recall": 0.919181620931755
+   },
+   "oracle warp @4px": {
+    "iou": 0.45861321729305204,
+    "iou_pair_mean": 0.45108761656557067,
+    "precision": 0.47136698542974426,
+    "recall": 0.9442893917873616
+   },
+   "blind RANSAC @1px": {
+    "iou": 0.3134847345202785,
+    "iou_pair_mean": 0.2777631382251345,
+    "precision": 0.5331017694494402,
+    "recall": 0.43212717807432954
+   },
+   "blind RANSAC @2px": {
+    "iou": 0.4087462308533937,
+    "iou_pair_mean": 0.37087956720618215,
+    "precision": 0.5102732557419359,
+    "recall": 0.6725983368379757
+   },
+   "blind RANSAC @3px": {
+    "iou": 0.4333936951001037,
+    "iou_pair_mean": 0.3968460619363749,
+    "precision": 0.49724456280747353,
+    "recall": 0.771433464301894
+   },
+   "blind RANSAC @4px": {
+    "iou": 0.44128034480911704,
+    "iou_pair_mean": 0.40610152995366017,
+    "precision": 0.48856032594793575,
+    "recall": 0.8201407068690664
+   },
+   "learned warp ego_s0 @1px": {
+    "iou": 0.06636949484653275,
+    "iou_pair_mean": 0.051152708614248234,
+    "precision": 0.5461808574246837,
+    "recall": 0.07024312990657137
+   },
+   "learned warp ego_s0 @2px": {
+    "iou": 0.19015346759147755,
+    "iou_pair_mean": 0.13832314088258277,
+    "precision": 0.5446856882245289,
+    "recall": 0.22609145337029918
+   },
+   "learned warp ego_s0 @3px": {
+    "iou": 0.28476305942247976,
+    "iou_pair_mean": 0.21000017195351015,
+    "precision": 0.53596075070958,
+    "recall": 0.37794563577036083
+   },
+   "learned warp ego_s0 @4px": {
+    "iou": 0.33841056925304597,
+    "iou_pair_mean": 0.2564104603010339,
+    "precision": 0.5253050938719502,
+    "recall": 0.4874874599967029
+   },
+   "learned warp ego_s1 @1px": {
+    "iou": 0.06777152316512562,
+    "iou_pair_mean": 0.05188108504331224,
+    "precision": 0.5604378966022481,
+    "recall": 0.07157611542167781
+   },
+   "learned warp ego_s1 @2px": {
+    "iou": 0.18358412321479908,
+    "iou_pair_mean": 0.13175405091832107,
+    "precision": 0.5491361166929133,
+    "recall": 0.2161670466508062
+   },
+   "learned warp ego_s1 @3px": {
+    "iou": 0.2733863905184947,
+    "iou_pair_mean": 0.1994508904496872,
+    "precision": 0.5387490367836495,
+    "recall": 0.35692936899809463
+   },
+   "learned warp ego_s1 @4px": {
+    "iou": 0.32989260376272156,
+    "iou_pair_mean": 0.248298604991384,
+    "precision": 0.5282500650157482,
+    "recall": 0.4676728816225946
+   },
+   "learned warp full_s0 @1px": {
+    "iou": 0.0852389922013574,
+    "iou_pair_mean": 0.06445933343243383,
+    "precision": 0.5624698672303813,
+    "recall": 0.09129212690569864
+   },
+   "learned warp full_s0 @2px": {
+    "iou": 0.21216177202585249,
+    "iou_pair_mean": 0.1545458948805545,
+    "precision": 0.5535661108408012,
+    "recall": 0.2559563934058901
+   },
+   "learned warp full_s0 @3px": {
+    "iou": 0.29894366853119597,
+    "iou_pair_mean": 0.21920154879627451,
+    "precision": 0.542587336290263,
+    "recall": 0.39966579052489276
+   },
+   "learned warp full_s0 @4px": {
+    "iou": 0.34500795929709693,
+    "iou_pair_mean": 0.25976102799438344,
+    "precision": 0.5288696848456185,
+    "recall": 0.498092580193006
+   },
+   "learned warp full_s1 @1px": {
+    "iou": 0.06602697282728764,
+    "iou_pair_mean": 0.051467465894707055,
+    "precision": 0.5443178688418918,
+    "recall": 0.06989017014977728
+   },
+   "learned warp full_s1 @2px": {
+    "iou": 0.20237528158801055,
+    "iou_pair_mean": 0.14835523910845952,
+    "precision": 0.5568861640953522,
+    "recall": 0.24121868704839342
+   },
+   "learned warp full_s1 @3px": {
+    "iou": 0.2884909544942609,
+    "iou_pair_mean": 0.21123605043640922,
+    "precision": 0.5382666808512302,
+    "recall": 0.3833623754530221
+   },
+   "learned warp full_s1 @4px": {
+    "iou": 0.34053850961771126,
+    "iou_pair_mean": 0.2558546247384527,
+    "precision": 0.5290282606175957,
+    "recall": 0.4886947162955222
+   },
+   "learned warp full_s2 @1px": {
+    "iou": 0.0780005311284458,
+    "iou_pair_mean": 0.06040790852017051,
+    "precision": 0.5629308735260898,
+    "recall": 0.08302883563083223
+   },
+   "learned warp full_s2 @2px": {
+    "iou": 0.21223759491028657,
+    "iou_pair_mean": 0.15587077736631308,
+    "precision": 0.5553984479196632,
+    "recall": 0.25567656877670286
+   },
+   "learned warp full_s2 @3px": {
+    "iou": 0.2968000689760642,
+    "iou_pair_mean": 0.22049405316847462,
+    "precision": 0.5379363999761836,
+    "recall": 0.3983562804828453
+   },
+   "learned warp full_s2 @4px": {
+    "iou": 0.34977635390797385,
+    "iou_pair_mean": 0.2670792423887975,
+    "precision": 0.5280518559363682,
+    "recall": 0.5088498395127876
+   },
+   "learned warp guided_s0 @1px": {
+    "iou": 0.08141154345553216,
+    "iou_pair_mean": 0.061262822589884525,
+    "precision": 0.5571115552238087,
+    "recall": 0.08704509781334245
+   },
+   "learned warp guided_s0 @2px": {
+    "iou": 0.21337884187529985,
+    "iou_pair_mean": 0.1553283492038758,
+    "precision": 0.552114004768444,
+    "recall": 0.25804586099194254
+   },
+   "learned warp guided_s0 @3px": {
+    "iou": 0.3020415145641435,
+    "iou_pair_mean": 0.22338434219425465,
+    "precision": 0.539581089691209,
+    "recall": 0.40691534766987497
+   },
+   "learned warp guided_s0 @4px": {
+    "iou": 0.347592501258962,
+    "iou_pair_mean": 0.2646504739083915,
+    "precision": 0.5285732499916119,
+    "recall": 0.5037664966927047
+   },
+   "learned mask full_s0": {
+    "iou": 0.5248581759126193,
+    "iou_pair_mean": 0.51618024430557,
+    "precision": 0.5374994543862927,
+    "recall": 0.9571121917687316
+   },
+   "learned mask full_s1": {
+    "iou": 0.5250613892706637,
+    "iou_pair_mean": 0.5172064233179076,
+    "precision": 0.5399688768195939,
+    "recall": 0.9500459991360725
+   },
+   "learned mask full_s2": {
+    "iou": 0.5251800171866604,
+    "iou_pair_mean": 0.5165012453324328,
+    "precision": 0.5425680176631666,
+    "recall": 0.942487423504381
+   },
+   "learned mask guided_s0": {
+    "iou": 0.5257036745389937,
+    "iou_pair_mean": 0.5166177074984727,
+    "precision": 0.5397287093846642,
+    "recall": 0.9528985700803441
+   },
+   "learned mask still_s0": {
+    "iou": 0.5259538605143416,
+    "iou_pair_mean": 0.5173984328527804,
+    "precision": 0.5361767911621308,
+    "recall": 0.9650171811118451
+   }
+  },
+  "0.4": {
+   "n": 384,
+   "trivial (all still)": {
+    "iou": 0.29679195827907984,
+    "iou_pair_mean": 0.29679195827907984,
+    "precision": 0.29679195827907984,
+    "recall": 1.0
+   },
+   "oracle warp @1px": {
+    "iou": 0.27808662209349716,
+    "iou_pair_mean": 0.25593572009579657,
+    "precision": 0.359993012580048,
+    "recall": 0.550003536031129
+   },
+   "oracle warp @2px": {
+    "iou": 0.308340907881638,
+    "iou_pair_mean": 0.29584932144155734,
+    "precision": 0.3402688753634729,
+    "recall": 0.766688210369517
+   },
+   "oracle warp @3px": {
+    "iou": 0.30839856628063633,
+    "iou_pair_mean": 0.29846945403033315,
+    "precision": 0.32629357506597345,
+    "recall": 0.84901718328329
+   },
+   "oracle warp @4px": {
+    "iou": 0.30740112809352726,
+    "iou_pair_mean": 0.2993980276807991,
+    "precision": 0.31896355791319453,
+    "recall": 0.8945151073074054
+   },
+   "blind RANSAC @1px": {
+    "iou": 0.2159851218960979,
+    "iou_pair_mean": 0.1730547940784537,
+    "precision": 0.35540802879207667,
+    "recall": 0.3550781919878676
+   },
+   "blind RANSAC @2px": {
+    "iou": 0.27579193260728496,
+    "iou_pair_mean": 0.23127410392508543,
+    "precision": 0.3463487675413041,
+    "recall": 0.5751559709627293
+   },
+   "blind RANSAC @3px": {
+    "iou": 0.2907400541599269,
+    "iou_pair_mean": 0.247106766191725,
+    "precision": 0.3373731787853121,
+    "recall": 0.6777722798237948
+   },
+   "blind RANSAC @4px": {
+    "iou": 0.2963310117765307,
+    "iou_pair_mean": 0.2534651740532498,
+    "precision": 0.3317558246523951,
+    "recall": 0.7351105955144845
+   },
+   "learned warp ego_s0 @1px": {
+    "iou": 0.0602036856154929,
+    "iou_pair_mean": 0.04251252269966568,
+    "precision": 0.373214602900946,
+    "recall": 0.06697540007707291
+   },
+   "learned warp ego_s0 @2px": {
+    "iou": 0.155631398571055,
+    "iou_pair_mean": 0.10417042494451352,
+    "precision": 0.37103263523153257,
+    "recall": 0.21140496285110819
+   },
+   "learned warp ego_s0 @3px": {
+    "iou": 0.21759032440794732,
+    "iou_pair_mean": 0.1485565401543739,
+    "precision": 0.3628908911860394,
+    "recall": 0.35209490136301147
+   },
+   "learned warp ego_s0 @4px": {
+    "iou": 0.24873216535096565,
+    "iou_pair_mean": 0.1769442405999927,
+    "precision": 0.35064625931303706,
+    "recall": 0.4611457586306294
+   },
+   "learned warp ego_s1 @1px": {
+    "iou": 0.057000745950060945,
+    "iou_pair_mean": 0.03952489752330081,
+    "precision": 0.36351210246561827,
+    "recall": 0.0633204349124064
+   },
+   "learned warp ego_s1 @2px": {
+    "iou": 0.1553380816604368,
+    "iou_pair_mean": 0.10063711599942997,
+    "precision": 0.3679826356938648,
+    "recall": 0.21186207627750406
+   },
+   "learned warp ego_s1 @3px": {
+    "iou": 0.21045243650522164,
+    "iou_pair_mean": 0.14104685374352469,
+    "precision": 0.35706253416693123,
+    "recall": 0.3388638612020381
+   },
+   "learned warp ego_s1 @4px": {
+    "iou": 0.24076583886876007,
+    "iou_pair_mean": 0.16800943290069448,
+    "precision": 0.3488372877228491,
+    "recall": 0.4373023978404047
+   },
+   "learned warp full_s0 @1px": {
+    "iou": 0.06306832341050889,
+    "iou_pair_mean": 0.04341960661861543,
+    "precision": 0.3803389822126141,
+    "recall": 0.0702909291033185
+   },
+   "learned warp full_s0 @2px": {
+    "iou": 0.15887021274062588,
+    "iou_pair_mean": 0.10265059266315572,
+    "precision": 0.3738079253911867,
+    "recall": 0.216484165949654
+   },
+   "learned warp full_s0 @3px": {
+    "iou": 0.21544504646397405,
+    "iou_pair_mean": 0.14424134425434074,
+    "precision": 0.36532622467291226,
+    "recall": 0.3443199743714862
+   },
+   "learned warp full_s0 @4px": {
+    "iou": 0.2469523603705127,
+    "iou_pair_mean": 0.17245889087155394,
+    "precision": 0.35657402125952503,
+    "recall": 0.44545469190200887
+   },
+   "learned warp full_s1 @1px": {
+    "iou": 0.05672094039247342,
+    "iou_pair_mean": 0.03934354564808282,
+    "precision": 0.38662196360399664,
+    "recall": 0.06232988919712214
+   },
+   "learned warp full_s1 @2px": {
+    "iou": 0.1466671868502596,
+    "iou_pair_mean": 0.09606204765384724,
+    "precision": 0.36717193542168636,
+    "recall": 0.19628480234385737
+   },
+   "learned warp full_s1 @3px": {
+    "iou": 0.21117068674385717,
+    "iou_pair_mean": 0.14081561435166834,
+    "precision": 0.3616507913753653,
+    "recall": 0.33665415593337455
+   },
+   "learned warp full_s1 @4px": {
+    "iou": 0.24527942917850043,
+    "iou_pair_mean": 0.16986389627206022,
+    "precision": 0.3553750392916595,
+    "recall": 0.441880729841395
+   },
+   "learned warp full_s2 @1px": {
+    "iou": 0.06369166611593599,
+    "iou_pair_mean": 0.04395003774065772,
+    "precision": 0.40196533414270375,
+    "recall": 0.07035879348104385
+   },
+   "learned warp full_s2 @2px": {
+    "iou": 0.15469517739033153,
+    "iou_pair_mean": 0.10210093529399282,
+    "precision": 0.3707693767884441,
+    "recall": 0.2097653640552553
+   },
+   "learned warp full_s2 @3px": {
+    "iou": 0.21686106268595984,
+    "iou_pair_mean": 0.14800062371733366,
+    "precision": 0.3633640833875284,
+    "recall": 0.34974981008827966
+   },
+   "learned warp full_s2 @4px": {
+    "iou": 0.24775794616558885,
+    "iou_pair_mean": 0.17585902641464377,
+    "precision": 0.3549009351242117,
+    "recall": 0.4507530261057352
+   },
+   "learned warp guided_s0 @1px": {
+    "iou": 0.07349774080486465,
+    "iou_pair_mean": 0.050491375789782134,
+    "precision": 0.388339393499431,
+    "recall": 0.08312003848847066
+   },
+   "learned warp guided_s0 @2px": {
+    "iou": 0.17149672761460458,
+    "iou_pair_mean": 0.11354647155102023,
+    "precision": 0.37594132458600527,
+    "recall": 0.2397491942818892
+   },
+   "learned warp guided_s0 @3px": {
+    "iou": 0.22405916679282675,
+    "iou_pair_mean": 0.1539057731760716,
+    "precision": 0.3603731563983393,
+    "recall": 0.37199538750731054
+   },
+   "learned warp guided_s0 @4px": {
+    "iou": 0.25215990164450003,
+    "iou_pair_mean": 0.18119580999609472,
+    "precision": 0.3511675655675593,
+    "recall": 0.4721225361032206
+   },
+   "learned mask full_s0": {
+    "iou": 0.34868184817037134,
+    "iou_pair_mean": 0.3419631441664818,
+    "precision": 0.35443161835641823,
+    "recall": 0.9555431201001834
+   },
+   "learned mask full_s1": {
+    "iou": 0.3493311980210537,
+    "iou_pair_mean": 0.3431464022756854,
+    "precision": 0.3560215301542005,
+    "recall": 0.9489520494756448
+   },
+   "learned mask full_s2": {
+    "iou": 0.3505018213590159,
+    "iou_pair_mean": 0.3440036217231716,
+    "precision": 0.3580298799480233,
+    "recall": 0.9434057932186121
+   },
+   "learned mask guided_s0": {
+    "iou": 0.34956360522540947,
+    "iou_pair_mean": 0.3426894664043407,
+    "precision": 0.35584712895495174,
+    "recall": 0.9519147751375538
+   },
+   "learned mask still_s0": {
+    "iou": 0.3483712644376998,
+    "iou_pair_mean": 0.3416497913240732,
+    "precision": 0.35327709284590997,
+    "recall": 0.96166645206747
+   }
+  },
+  "0.3": {
+   "n": 384,
+   "trivial (all still)": {
+    "iou": 0.21841810438368056,
+    "iou_pair_mean": 0.21841810438368056,
+    "precision": 0.21841810438368056,
+    "recall": 1.0
+   },
+   "oracle warp @1px": {
+    "iou": 0.21537541874953225,
+    "iou_pair_mean": 0.18909447606289875,
+    "precision": 0.27451461444029235,
+    "recall": 0.4999344864138484
+   },
+   "oracle warp @2px": {
+    "iou": 0.23337028209765692,
+    "iou_pair_mean": 0.21790397653814775,
+    "precision": 0.25772150151264883,
+    "recall": 0.7118054240281478
+   },
+   "oracle warp @3px": {
+    "iou": 0.23195599779384543,
+    "iou_pair_mean": 0.22036329234246446,
+    "precision": 0.2457197806907663,
+    "recall": 0.8054862815792563
+   },
+   "oracle warp @4px": {
+    "iou": 0.2298150486118079,
+    "iou_pair_mean": 0.22054074040281213,
+    "precision": 0.238736600568247,
+    "recall": 0.8601348586303749
+   },
+   "blind RANSAC @1px": {
+    "iou": 0.1695730669794806,
+    "iou_pair_mean": 0.12484814855718912,
+    "precision": 0.26732884290459774,
+    "recall": 0.3168114382374548
+   },
+   "blind RANSAC @2px": {
+    "iou": 0.21079677862304716,
+    "iou_pair_mean": 0.16306645470868483,
+    "precision": 0.2638005515757215,
+    "recall": 0.5119900729839979
+   },
+   "blind RANSAC @3px": {
+    "iou": 0.22107177747468112,
+    "iou_pair_mean": 0.17362821151904492,
+    "precision": 0.2570300084589509,
+    "recall": 0.6124368383826403
+   },
+   "blind RANSAC @4px": {
+    "iou": 0.22415490411974853,
+    "iou_pair_mean": 0.17695413797354767,
+    "precision": 0.25170411582718694,
+    "recall": 0.6719157228259891
+   },
+   "learned warp ego_s0 @1px": {
+    "iou": 0.05526579722988044,
+    "iou_pair_mean": 0.037644294786922654,
+    "precision": 0.29601491850650263,
+    "recall": 0.0636287509632981
+   },
+   "learned warp ego_s0 @2px": {
+    "iou": 0.135110882092846,
+    "iou_pair_mean": 0.08568698448857055,
+    "precision": 0.2791364986501657,
+    "recall": 0.20751832051730273
+   },
+   "learned warp ego_s0 @3px": {
+    "iou": 0.18336749705825195,
+    "iou_pair_mean": 0.11957404205899398,
+    "precision": 0.27227210896507414,
+    "recall": 0.359617425496149
+   },
+   "learned warp ego_s0 @4px": {
+    "iou": 0.20643477175061506,
+    "iou_pair_mean": 0.14069684335124857,
+    "precision": 0.2654461964451632,
+    "recall": 0.4814860468481134
+   },
+   "learned warp ego_s1 @1px": {
+    "iou": 0.06642142485273944,
+    "iou_pair_mean": 0.04297394374513905,
+    "precision": 0.3069995821782239,
+    "recall": 0.07813690538658294
+   },
+   "learned warp ego_s1 @2px": {
+    "iou": 0.14713130190636817,
+    "iou_pair_mean": 0.09067633093402581,
+    "precision": 0.28643315943138853,
+    "recall": 0.23226460285415682
+   },
+   "learned warp ego_s1 @3px": {
+    "iou": 0.18828372968394191,
+    "iou_pair_mean": 0.12204763471192116,
+    "precision": 0.2760429676302592,
+    "recall": 0.371953385375753
+   },
+   "learned warp ego_s1 @4px": {
+    "iou": 0.20663882734338287,
+    "iou_pair_mean": 0.1404419033645653,
+    "precision": 0.2677361672039156,
+    "recall": 0.4752080754964905
+   },
+   "learned warp full_s0 @1px": {
+    "iou": 0.05879773577833414,
+    "iou_pair_mean": 0.038264813163511956,
+    "precision": 0.2850863936083169,
+    "recall": 0.0689667110254708
+   },
+   "learned warp full_s0 @2px": {
+    "iou": 0.14138037376077942,
+    "iou_pair_mean": 0.08714925238664846,
+    "precision": 0.27856274961015304,
+    "recall": 0.2230518712356856
+   },
+   "learned warp full_s0 @3px": {
+    "iou": 0.18393277281916867,
+    "iou_pair_mean": 0.11800143711847505,
+    "precision": 0.2710512372566994,
+    "recall": 0.36397656290266794
+   },
+   "learned warp full_s0 @4px": {
+    "iou": 0.2035266325988097,
+    "iou_pair_mean": 0.13662720564783695,
+    "precision": 0.26406793153913505,
+    "recall": 0.4702656808786645
+   },
+   "learned warp full_s1 @1px": {
+    "iou": 0.06303319719006709,
+    "iou_pair_mean": 0.039791989411669636,
+    "precision": 0.3107351141475258,
+    "recall": 0.07327896430161586
+   },
+   "learned warp full_s1 @2px": {
+    "iou": 0.14143044896318757,
+    "iou_pair_mean": 0.08802507102707541,
+    "precision": 0.28598059369099,
+    "recall": 0.218633119570678
+   },
+   "learned warp full_s1 @3px": {
+    "iou": 0.1867482594289197,
+    "iou_pair_mean": 0.1208078885612361,
+    "precision": 0.2771948499534559,
+    "recall": 0.36400279938622154
+   },
+   "learned warp full_s1 @4px": {
+    "iou": 0.20478910399395617,
+    "iou_pair_mean": 0.1376962488761215,
+    "precision": 0.26634303250106584,
+    "recall": 0.46981096691222357
+   },
+   "learned warp full_s2 @1px": {
+    "iou": 0.06609974232616839,
+    "iou_pair_mean": 0.04146629924227473,
+    "precision": 0.2971353110286728,
+    "recall": 0.07835036790070252
+   },
+   "learned warp full_s2 @2px": {
+    "iou": 0.1397045168601082,
+    "iou_pair_mean": 0.08610797077508116,
+    "precision": 0.27676832059339523,
+    "recall": 0.22003001826307647
+   },
+   "learned warp full_s2 @3px": {
+    "iou": 0.18231823962711743,
+    "iou_pair_mean": 0.11664219759286389,
+    "precision": 0.26923988725859266,
+    "recall": 0.36091248316362934
+   },
+   "learned warp full_s2 @4px": {
+    "iou": 0.20207426708448825,
+    "iou_pair_mean": 0.13603666114967095,
+    "precision": 0.26295705862293306,
+    "recall": 0.4660324475441099
+   },
+   "learned warp guided_s0 @1px": {
+    "iou": 0.06918277716476713,
+    "iou_pair_mean": 0.04474710018588454,
+    "precision": 0.3021817237053066,
+    "recall": 0.0823370714371321
+   },
+   "learned warp guided_s0 @2px": {
+    "iou": 0.14816095833450862,
+    "iou_pair_mean": 0.09364301478126073,
+    "precision": 0.2840314404591736,
+    "recall": 0.23648044869665222
+   },
+   "learned warp guided_s0 @3px": {
+    "iou": 0.1880545469750396,
+    "iou_pair_mean": 0.12229051718275352,
+    "precision": 0.27067535905483064,
+    "recall": 0.38122200536155737
+   },
+   "learned warp guided_s0 @4px": {
+    "iou": 0.2039664750286036,
+    "iou_pair_mean": 0.13915736199905712,
+    "precision": 0.26078330091426216,
+    "recall": 0.4835203834190392
+   },
+   "learned mask full_s0": {
+    "iou": 0.25867337819494024,
+    "iou_pair_mean": 0.25366558414728796,
+    "precision": 0.26179083263084457,
+    "recall": 0.955990394652601
+   },
+   "learned mask full_s1": {
+    "iou": 0.25938556382461414,
+    "iou_pair_mean": 0.25454170444408597,
+    "precision": 0.26318536563904776,
+    "recall": 0.9472735170487464
+   },
+   "learned mask full_s2": {
+    "iou": 0.2594715291943083,
+    "iou_pair_mean": 0.2543027807333708,
+    "precision": 0.26389121911711044,
+    "recall": 0.9393665550348278
+   },
+   "learned mask guided_s0": {
+    "iou": 0.25940408803241705,
+    "iou_pair_mean": 0.25404808190575684,
+    "precision": 0.26286460536940326,
+    "recall": 0.9517015834416429
+   },
+   "learned mask still_s0": {
+    "iou": 0.2582580730814898,
+    "iou_pair_mean": 0.2528909697963664,
+    "precision": 0.26104261820482383,
+    "recall": 0.9603346284944978
+   }
+  },
+  "0.2": {
+   "n": 384,
+   "trivial (all still)": {
+    "iou": 0.14251393636067708,
+    "iou_pair_mean": 0.14251393636067708,
+    "precision": 0.14251393636067708,
+    "recall": 1.0
+   },
+   "oracle warp @1px": {
+    "iou": 0.14457314544954394,
+    "iou_pair_mean": 0.12219334613388998,
+    "precision": 0.17753415008912915,
+    "recall": 0.4377910336821633
+   },
+   "oracle warp @2px": {
+    "iou": 0.15672851534433505,
+    "iou_pair_mean": 0.14470770593493942,
+    "precision": 0.17126092092190426,
+    "recall": 0.6487540647461388
+   },
+   "oracle warp @3px": {
+    "iou": 0.15519997628322618,
+    "iou_pair_mean": 0.14677210798133603,
+    "precision": 0.16355608301655414,
+    "recall": 0.7523383220233043
+   },
+   "oracle warp @4px": {
+    "iou": 0.1526775714343255,
+    "iou_pair_mean": 0.14572277567423003,
+    "precision": 0.15818136579645334,
+    "recall": 0.8144029834588298
+   },
+   "blind RANSAC @1px": {
+    "iou": 0.12127406795641758,
+    "iou_pair_mean": 0.08330117202727441,
+    "precision": 0.17334444795142226,
+    "recall": 0.28761045628656545
+   },
+   "blind RANSAC @2px": {
+    "iou": 0.14233907313120728,
+    "iou_pair_mean": 0.1037650805424805,
+    "precision": 0.17036591895162662,
+    "recall": 0.46387369504012343
+   },
+   "blind RANSAC @3px": {
+    "iou": 0.14684847756233876,
+    "iou_pair_mean": 0.10950286931509179,
+    "precision": 0.16625542733673684,
+    "recall": 0.5571343834160499
+   },
+   "blind RANSAC @4px": {
+    "iou": 0.14802305683666334,
+    "iou_pair_mean": 0.11144371729220476,
+    "precision": 0.1632963478619677,
+    "recall": 0.6127944301408526
+   },
+   "learned warp ego_s0 @1px": {
+    "iou": 0.051669303461554794,
+    "iou_pair_mean": 0.028377046188004035,
+    "precision": 0.187353070328105,
+    "recall": 0.06659414543314901
+   },
+   "learned warp ego_s0 @2px": {
+    "iou": 0.10883108869354981,
+    "iou_pair_mean": 0.062431742472528425,
+    "precision": 0.1882759934595227,
+    "recall": 0.2050357050489102
+   },
+   "learned warp ego_s0 @3px": {
+    "iou": 0.13560163511055692,
+    "iou_pair_mean": 0.08371701496595774,
+    "precision": 0.18376140817706127,
+    "recall": 0.3409823248527745
+   },
+   "learned warp ego_s0 @4px": {
+    "iou": 0.14372375911689952,
+    "iou_pair_mean": 0.09382302803422515,
+    "precision": 0.17629597772858016,
+    "recall": 0.43753858936207723
+   },
+   "learned warp ego_s1 @1px": {
+    "iou": 0.05331119014457393,
+    "iou_pair_mean": 0.03001018500023195,
+    "precision": 0.18732222203656265,
+    "recall": 0.06935104678737836
+   },
+   "learned warp ego_s1 @2px": {
+    "iou": 0.10616331241748427,
+    "iou_pair_mean": 0.05880476036958623,
+    "precision": 0.18407512293268438,
+    "recall": 0.20052596928744795
+   },
+   "learned warp ego_s1 @3px": {
+    "iou": 0.1331243342566882,
+    "iou_pair_mean": 0.0789690288933319,
+    "precision": 0.18182687686795493,
+    "recall": 0.33200116014939185
+   },
+   "learned warp ego_s1 @4px": {
+    "iou": 0.14209179735984254,
+    "iou_pair_mean": 0.08977881107157469,
+    "precision": 0.17543760529385677,
+    "recall": 0.42777606071226415
+   },
+   "learned warp full_s0 @1px": {
+    "iou": 0.054185671540439906,
+    "iou_pair_mean": 0.029807981907992304,
+    "precision": 0.20188848795575184,
+    "recall": 0.06895679585582075
+   },
+   "learned warp full_s0 @2px": {
+    "iou": 0.10620347037094058,
+    "iou_pair_mean": 0.06068273370056521,
+    "precision": 0.1877587346169011,
+    "recall": 0.19646734986046563
+   },
+   "learned warp full_s0 @3px": {
+    "iou": 0.1315944009895805,
+    "iou_pair_mean": 0.08033050016899566,
+    "precision": 0.1798298383598318,
+    "recall": 0.32913195557265484
+   },
+   "learned warp full_s0 @4px": {
+    "iou": 0.14285671717467557,
+    "iou_pair_mean": 0.09307065934495645,
+    "precision": 0.17565395169060513,
+    "recall": 0.4334616492822706
+   },
+   "learned warp full_s1 @1px": {
+    "iou": 0.046692922359009466,
+    "iou_pair_mean": 0.028310851116877405,
+    "precision": 0.18896964843930458,
+    "recall": 0.05839529639842138
+   },
+   "learned warp full_s1 @2px": {
+    "iou": 0.10482756383009789,
+    "iou_pair_mean": 0.058948619673998004,
+    "precision": 0.18740911737087676,
+    "recall": 0.1921762722801147
+   },
+   "learned warp full_s1 @3px": {
+    "iou": 0.1330487888691595,
+    "iou_pair_mean": 0.07937987377268596,
+    "precision": 0.18349951976899645,
+    "recall": 0.326111665092756
+   },
+   "learned warp full_s1 @4px": {
+    "iou": 0.144581083941508,
+    "iou_pair_mean": 0.09179021043389353,
+    "precision": 0.1784385190115683,
+    "recall": 0.43245805819638644
+   },
+   "learned warp full_s2 @1px": {
+    "iou": 0.05158615012035027,
+    "iou_pair_mean": 0.031051573300138163,
+    "precision": 0.1870506438066987,
+    "recall": 0.06649421459956169
+   },
+   "learned warp full_s2 @2px": {
+    "iou": 0.11122035537768704,
+    "iou_pair_mean": 0.064331195101913,
+    "precision": 0.18517601559908412,
+    "recall": 0.2178225689980768
+   },
+   "learned warp full_s2 @3px": {
+    "iou": 0.13367909916042556,
+    "iou_pair_mean": 0.08175968245320829,
+    "precision": 0.17906683278176194,
+    "recall": 0.34529267480817444
+   },
+   "learned warp full_s2 @4px": {
+    "iou": 0.14307451895545711,
+    "iou_pair_mean": 0.09313605668010215,
+    "precision": 0.17447786924100603,
+    "recall": 0.44287394415341574
+   },
+   "learned warp guided_s0 @1px": {
+    "iou": 0.06063645619911942,
+    "iou_pair_mean": 0.03364986623940167,
+    "precision": 0.19420130667068158,
+    "recall": 0.0810213026364847
+   },
+   "learned warp guided_s0 @2px": {
+    "iou": 0.11508483409161036,
+    "iou_pair_mean": 0.06836367251537233,
+    "precision": 0.18839467127943418,
+    "recall": 0.2282460687329032
+   },
+   "learned warp guided_s0 @3px": {
+    "iou": 0.13641198300492446,
+    "iou_pair_mean": 0.08504413978401211,
+    "precision": 0.18097121328105695,
+    "recall": 0.3565070557116777
+   },
+   "learned warp guided_s0 @4px": {
+    "iou": 0.14331446606624645,
+    "iou_pair_mean": 0.09426447163625883,
+    "precision": 0.17377370911161158,
+    "recall": 0.4498319853377674
+   },
+   "learned mask full_s0": {
+    "iou": 0.17011909870436234,
+    "iou_pair_mean": 0.16578633171388468,
+    "precision": 0.17145293970748096,
+    "recall": 0.9562693154999623
+   },
+   "learned mask full_s1": {
+    "iou": 0.17030320378458405,
+    "iou_pair_mean": 0.1661775759822323,
+    "precision": 0.17191319622764079,
+    "recall": 0.9478753634091832
+   },
+   "learned mask full_s2": {
+    "iou": 0.1710390556545752,
+    "iou_pair_mean": 0.16672831580220726,
+    "precision": 0.17293666932860413,
+    "recall": 0.9397133936106604
+   },
+   "learned mask guided_s0": {
+    "iou": 0.17039200346163555,
+    "iou_pair_mean": 0.16611389128110954,
+    "precision": 0.17189246954102055,
+    "recall": 0.9512670634872482
+   },
+   "learned mask still_s0": {
+    "iou": 0.16974787325128768,
+    "iou_pair_mean": 0.16545413438477308,
+    "precision": 0.17090854973485076,
+    "recall": 0.9615313876800033
+   }
+  },
+  "0.1": {
+   "n": 384,
+   "trivial (all still)": {
+    "iou": 0.0703663804796007,
+    "iou_pair_mean": 0.0703663804796007,
+    "precision": 0.0703663804796007,
+    "recall": 1.0
+   },
+   "oracle warp @1px": {
+    "iou": 0.07323703907300401,
+    "iou_pair_mean": 0.06190273298972999,
+    "precision": 0.08343548328076407,
+    "recall": 0.3746743067739854
+   },
+   "oracle warp @2px": {
+    "iou": 0.07787454333345564,
+    "iou_pair_mean": 0.0710485980393821,
+    "precision": 0.08259314872290814,
+    "recall": 0.5768260144015798
+   },
+   "oracle warp @3px": {
+    "iou": 0.07724781767680708,
+    "iou_pair_mean": 0.07203219768536967,
+    "precision": 0.08001458393069417,
+    "recall": 0.6907852730522377
+   },
+   "oracle warp @4px": {
+    "iou": 0.07615850913895766,
+    "iou_pair_mean": 0.07200987060618168,
+    "precision": 0.07799714439433209,
+    "recall": 0.7636345412393762
+   },
+   "blind RANSAC @1px": {
+    "iou": 0.06735561777829217,
+    "iou_pair_mean": 0.04513432914143139,
+    "precision": 0.08307815776995292,
+    "recall": 0.26248693492496344
+   },
+   "blind RANSAC @2px": {
+    "iou": 0.0740977349079742,
+    "iou_pair_mean": 0.05255309649791334,
+    "precision": 0.08205591568897473,
+    "recall": 0.43311091182538075
+   },
+   "blind RANSAC @3px": {
+    "iou": 0.07482534976050342,
+    "iou_pair_mean": 0.053758820855099816,
+    "precision": 0.0802096813364604,
+    "recall": 0.5271115064700131
+   },
+   "blind RANSAC @4px": {
+    "iou": 0.07453309724669495,
+    "iou_pair_mean": 0.05395806130921823,
+    "precision": 0.07871607269723706,
+    "recall": 0.5837805616741415
+   },
+   "learned warp ego_s0 @1px": {
+    "iou": 0.03551245868687181,
+    "iou_pair_mean": 0.020212711559882277,
+    "precision": 0.08743308939756751,
+    "recall": 0.05642763141092209
+   },
+   "learned warp ego_s0 @2px": {
+    "iou": 0.06759681658515046,
+    "iou_pair_mean": 0.039260505640648535,
+    "precision": 0.09231979184049345,
+    "recall": 0.20154453401593783
+   },
+   "learned warp ego_s0 @3px": {
+    "iou": 0.0735496106859484,
+    "iou_pair_mean": 0.04641706441391958,
+    "precision": 0.08613153468451781,
+    "recall": 0.33488323232245354
+   },
+   "learned warp ego_s0 @4px": {
+    "iou": 0.0772913779373106,
+    "iou_pair_mean": 0.05261982542507979,
+    "precision": 0.08533380157123141,
+    "recall": 0.4505787183721579
+   },
+   "learned warp ego_s1 @1px": {
+    "iou": 0.03862791106003288,
+    "iou_pair_mean": 0.02044811118129405,
+    "precision": 0.09084229324654144,
+    "recall": 0.06297257743752496
+   },
+   "learned warp ego_s1 @2px": {
+    "iou": 0.06300462664570769,
+    "iou_pair_mean": 0.035067830538705595,
+    "precision": 0.08655009281992934,
+    "recall": 0.1880460044844108
+   },
+   "learned warp ego_s1 @3px": {
+    "iou": 0.07342890957615464,
+    "iou_pair_mean": 0.04531828841497739,
+    "precision": 0.08666042732062008,
+    "recall": 0.3247468061945201
+   },
+   "learned warp ego_s1 @4px": {
+    "iou": 0.0767637938190692,
+    "iou_pair_mean": 0.049751797175235944,
+    "precision": 0.08536832762291606,
+    "recall": 0.43233363322569657
+   },
+   "learned warp full_s0 @1px": {
+    "iou": 0.03852893948635301,
+    "iou_pair_mean": 0.020652597429671182,
+    "precision": 0.09720752913914886,
+    "recall": 0.05999790862422651
+   },
+   "learned warp full_s0 @2px": {
+    "iou": 0.06376565435419672,
+    "iou_pair_mean": 0.03571198492361181,
+    "precision": 0.08771970174176007,
+    "recall": 0.18930516690287005
+   },
+   "learned warp full_s0 @3px": {
+    "iou": 0.07230510853817536,
+    "iou_pair_mean": 0.0438594755651406,
+    "precision": 0.0856323430757309,
+    "recall": 0.3172135164556096
+   },
+   "learned warp full_s0 @4px": {
+    "iou": 0.07596678309317541,
+    "iou_pair_mean": 0.04919752078038278,
+    "precision": 0.0845034691856583,
+    "recall": 0.42921873622113454
+   },
+   "learned warp full_s1 @1px": {
+    "iou": 0.039221571538097647,
+    "iou_pair_mean": 0.019064667801068903,
+    "precision": 0.09255990335391588,
+    "recall": 0.06372527996245161
+   },
+   "learned warp full_s1 @2px": {
+    "iou": 0.06370985592319565,
+    "iou_pair_mean": 0.034096836193008295,
+    "precision": 0.08794008061939379,
+    "recall": 0.1878012075044731
+   },
+   "learned warp full_s1 @3px": {
+    "iou": 0.07089643038471903,
+    "iou_pair_mean": 0.042407642092416105,
+    "precision": 0.08428513478687887,
+    "recall": 0.3085853866804421
+   },
+   "learned warp full_s1 @4px": {
+    "iou": 0.07565537722586181,
+    "iou_pair_mean": 0.04860003764771451,
+    "precision": 0.0845355588691022,
+    "recall": 0.41867463638251745
+   },
+   "learned warp full_s2 @1px": {
+    "iou": 0.040570017778223624,
+    "iou_pair_mean": 0.021144342870105037,
+    "precision": 0.08775555840857159,
+    "recall": 0.07015842894309868
+   },
+   "learned warp full_s2 @2px": {
+    "iou": 0.06623041634636076,
+    "iou_pair_mean": 0.03730314728483746,
+    "precision": 0.0888776734874623,
+    "recall": 0.2062968722366975
+   },
+   "learned warp full_s2 @3px": {
+    "iou": 0.07286382332947963,
+    "iou_pair_mean": 0.044713563958818564,
+    "precision": 0.08554861180358873,
+    "recall": 0.3294923980418169
+   },
+   "learned warp full_s2 @4px": {
+    "iou": 0.0763964704652442,
+    "iou_pair_mean": 0.050276948175549806,
+    "precision": 0.08476259146094293,
+    "recall": 0.4363091747305908
+   },
+   "learned warp guided_s0 @1px": {
+    "iou": 0.03703293676177582,
+    "iou_pair_mean": 0.019063164613486488,
+    "precision": 0.08470622771071433,
+    "recall": 0.06173799109382326
+   },
+   "learned warp guided_s0 @2px": {
+    "iou": 0.06435072182026635,
+    "iou_pair_mean": 0.036569230124561994,
+    "precision": 0.08637244012624697,
+    "recall": 0.20152863184991826
+   },
+   "learned warp guided_s0 @3px": {
+    "iou": 0.07362762586957533,
+    "iou_pair_mean": 0.045836702893387954,
+    "precision": 0.08584437989998034,
+    "recall": 0.3409626785801197
+   },
+   "learned warp guided_s0 @4px": {
+    "iou": 0.07668263317315765,
+    "iou_pair_mean": 0.050575932865654406,
+    "precision": 0.0846595267755917,
+    "recall": 0.4486834693129156
+   },
+   "learned mask full_s0": {
+    "iou": 0.0827084049220728,
+    "iou_pair_mean": 0.08089946946981101,
+    "precision": 0.0831062471747505,
+    "recall": 0.9452869112162796
+   },
+   "learned mask full_s1": {
+    "iou": 0.0828082706168869,
+    "iou_pair_mean": 0.0810548613908789,
+    "precision": 0.08328269057348078,
+    "recall": 0.9356362239776714
+   },
+   "learned mask full_s2": {
+    "iou": 0.08304816066762326,
+    "iou_pair_mean": 0.08122945140458394,
+    "precision": 0.08359921858282977,
+    "recall": 0.9264650111387445
+   },
+   "learned mask guided_s0": {
+    "iou": 0.0831195659759722,
+    "iou_pair_mean": 0.08118827399257879,
+    "precision": 0.08354410209517071,
+    "recall": 0.9423864525110724
+   },
+   "learned mask still_s0": {
+    "iou": 0.08262000390681104,
+    "iou_pair_mean": 0.08085347390488855,
+    "precision": 0.08294541888605703,
+    "recall": 0.9546672616325549
+   }
+  },
+  "0": {
+   "n": 384,
+   "trivial (all still)": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "oracle warp @1px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "oracle warp @2px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "oracle warp @3px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "oracle warp @4px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "blind RANSAC @1px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "blind RANSAC @2px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "blind RANSAC @3px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "blind RANSAC @4px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp ego_s0 @1px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp ego_s0 @2px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp ego_s0 @3px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp ego_s0 @4px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp ego_s1 @1px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp ego_s1 @2px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp ego_s1 @3px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp ego_s1 @4px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp full_s0 @1px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp full_s0 @2px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp full_s0 @3px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp full_s0 @4px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp full_s1 @1px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp full_s1 @2px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp full_s1 @3px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp full_s1 @4px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp full_s2 @1px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp full_s2 @2px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp full_s2 @3px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp full_s2 @4px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp guided_s0 @1px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp guided_s0 @2px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp guided_s0 @3px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned warp guided_s0 @4px": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned mask full_s0": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned mask full_s1": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned mask full_s2": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned mask guided_s0": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "learned mask still_s0": {
+    "iou": 0.0,
+    "iou_pair_mean": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "flow": "raft"
+}
