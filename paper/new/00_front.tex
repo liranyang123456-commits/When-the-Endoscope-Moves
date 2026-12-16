@@ -60,8 +60,9 @@ corruption--transition hazard trade-off showing when quality-discounted
 filtering increases error. Measuring all 100{,}801 consecutive frame pairs of
 CholecT50, robotic forward kinematics on StereoMIS, and exact-stillness scenes
 in a calibrated simulator, we establish that camera motion reduces instrument
-average precision by 8.5 to 10.0 points on fast-moving frames across visual
-architectures, with exposure blur explaining only 7\% of the drop. Across
+average precision by 8.5 to 10.0 points on fast-moving frames across classical
+convolutional, modern ConvNet, and Vision Transformer architectures, with
+exposure blur explaining only 7\% of the drop. Across
 one-second intervals, strictly static pixels vanish and soft tissue drifts
 coherently at 6 to 13 pixels per second; direct one-second warps recover the
 camera only above 50 pixels, whereas chaining 20-Hz classical homographies
@@ -70,10 +71,10 @@ low-speed tissue drift. Consequently, six controlled one-frame-per-second
 camera-motion fusion routes fail to beat matched baselines, and
 motion-discounted filtering backfires because tool transition hazard surges
 five-fold during camera motion. Conversely, leak-free cross-architecture
-temporal score fusion recovers high-motion accuracy cleanly, achieving 94.9\%
-online causal and 95.5\% offline zero-phase instrument average precision on the
-official CholecT50 benchmark, surpassing state-of-the-art diffusion
-recognizers.
+temporal score fusion recovers high-motion accuracy cleanly, achieving 95.2\%
+online causal and 95.9\% offline zero-phase instrument average precision
+(71.9\% verb average precision) on the official CholecT50 benchmark, surpassing
+state-of-the-art diffusion recognizers.
 \end{abstract}
 
 \begin{keyword}
@@ -86,7 +87,7 @@ surgical instrument recognition \sep camera ego-motion \sep identifiability
 \item Chaining 20-Hz classical warps lifts fast-camera 1-s skill from 0.05 to 0.77
 \item Six 1-fps camera-motion fusion routes fail to beat matched CholecT50 controls
 \item Five-fold transition hazard surge under motion breaks quality-discounted EMA
-\item Leak-free multi-backbone fusion reaches 94.9\% online and 95.5\% offline AP
+\item Leak-free 3-backbone fusion reaches 95.2\% online and 95.9\% offline AP
 \end{highlights}
 
 \end{frontmatter}
@@ -223,15 +224,16 @@ makes five main contributions:
         augmentation against identical-capacity controls shows that none
         improves instrument AP, whereas strong ego-motion specialization causes
         monotonic negative transfer ($-0.118$ AP).
-  \item \textbf{Hazard-validated multi-backbone temporal score fusion reaching
-        state-of-the-art accuracy} (Secs.~\ref{sec:e8}--\ref{sec:e8-backbone}).
+  \item \textbf{Hazard-validated multi-backbone score fusion surpassing
+        state-of-the-art accuracy} (Secs.~\ref{sec:e8} and~\ref{sec:e8-backbone}).
         We verify Proposition~\ref{prop:hazard} empirically, showing that
         instrument transition hazard increases $5.3\times$ (2.6\% to 14.1\%)
         from Q1 to Q5 so the optimal filter gain rises rather than falls with
-        motion. Combining heterogeneous visual backbones with validation-tuned
-        temporal score filtering recovers high-motion accuracy cleanly,
-        achieving 94.9\% online causal and 95.5\% offline zero-phase instrument
-        AP under the official CholecT50 five-fold split.
+        motion. Fusing three visual backbone families (ResNet-50, ConvNeXt-T,
+        and Swin-T) with validation-tuned temporal filtering recovers
+        high-motion accuracy cleanly, achieving 95.2\% online causal and 95.9\%
+        offline zero-phase instrument AP (71.9\% verb AP) on official five-fold
+        CholecT50.
 \end{enumerate}
 
 The remainder of this paper is organized as follows. Section~\ref{sec:related}

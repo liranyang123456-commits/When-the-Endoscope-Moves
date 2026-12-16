@@ -66,24 +66,25 @@ def main():
     # 4. E5/E6/E7/E8/E9
     r50_m1 = load("official_rn50/m1_confound_raft_15runs.json")
     cnx_m1 = load("official_convnext/m1_confound_raft.json")
+    swn_m1 = load("official_swin/m1_confound_raft.json")
     print("\n=== E5/E9: Motion Quintiles (Pooled AP / AUC) ===")
-    for name, d in [("ResNet-50 (15 runs)", r50_m1), ("ConvNeXt-T (5 folds)", cnx_m1)]:
+    for name, d in [("ResNet-50 (15 runs)", r50_m1), ("ConvNeXt-T (5 folds)", cnx_m1), ("Swin-T (5 folds)", swn_m1)]:
         aps = [round(q["inst"]["ap"] * 100, 1) for q in d["by_quintile"]]
         aucs = [round(q["inst"]["auc"], 3) for q in d["by_quintile"]]
         wv = d["within_video"]["inst"]
         print(f"  {name:22s}: AP={aps}, AUC={aucs}, within_vid={wv['videos_worse']}/{wv['n_videos']} (d={wv['mean_diff_top_minus_bottom']:.4f}, p={wv['p_perm']:.2e})")
 
-    fh = load("fusion_and_hazard/summary.json")
-    print("\n=== E8/E9: Fusion & Hazard Summary ===")
+    fh = load("fusion_and_hazard/multibackbone_summary.json")
+    print("\n=== E8/E9: Multi-Backbone Fusion & Hazard Summary ===")
     for mname, mv in fh["fusion_summary"].items():
-        print(f"  {mname:18s}: I={mv['i']['mean']*100:.2f}+-{mv['i']['sd']*100:.2f}  "
+        print(f"  {mname:28s}: I={mv['i']['mean']*100:.2f}+-{mv['i']['sd']*100:.2f}  "
               f"V={mv['v']['mean']*100:.2f}+-{mv['v']['sd']*100:.2f}  "
               f"T={mv['t']['mean']*100:.2f}+-{mv['t']['sd']*100:.2f}  "
               f"IVT={mv['ivt']['mean']*100:.2f}+-{mv['ivt']['sd']*100:.2f}")
     print("  Contrasts:")
     for ck, cv in fh["contrasts"].items():
-        f, v = cv["fold_i"], cv["video_i"]
-        print(f"    {ck:34s}: fold {f['diff']*100:+.2f} ({f['wins']}/5, t={f['t']:.2f}, p={f['p']:.4g}) | "
+        f, v = cv["fold"], cv["video"]
+        print(f"    {ck:34s}: fold {f['diff']*100:+.2f} +- {f['ci95_half']*100:.2f} ({f['wins']}/5, t={f['t']:.2f}, p={f['p']:.4g}) | "
               f"video {v['diff']*100:+.2f} ({v['wins']}/{v['n_videos']}, p={v['p_perm']:.4g})")
 
     au = load("audit/summary.json")

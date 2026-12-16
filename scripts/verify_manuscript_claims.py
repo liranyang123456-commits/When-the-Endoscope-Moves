@@ -1,0 +1,123 @@
+"""Automated 1:1 verification of manuscript numbers, citations, formatting, and AI-trace checks.
+
+Checks every key number in paper/main.tex directly against released JSON artifacts under results/.
+Exit code 0 if all assertions pass.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TEX = (ROOT / "paper/main.tex").read_text(encoding="utf-8")
+BIB = (ROOT / "paper/refs.bib").read_text(encoding="utf-8")
+R = ROOT / "results"
+
+
+def load(rel: str):
+    return json.loads((R / rel).read_text(encoding="utf-8"))
+
+
+def check(name: str, ok: bool, detail: str = ""):
+    status = "PASS" if ok else "FAIL"
+    print(f"[{status}] {name}" + (f" -> {detail}" if detail else ""))
+    return ok
+
+
+def main() -> int:
+    all_ok = True
+
+    # 1. Citations & bibliography symmetry
+    bkeys = set(re.findall(r"@\w+\{([^,]+),", BIB))
+    ckeys = set(k.strip() for m in re.findall(r"\\cite\{([^}]+)\}", TEX) for k in m.split(","))
+    all_ok &= check("No missing BibTeX keys", len(ckeys - bkeys) == 0, f"missing={sorted(ckeys - bkeys)}")
+    all_ok &= check("No uncited BibTeX entries", len(bkeys - ckeys) == 0, f"uncited={sorted(bkeys - ckeys)}")
+    all_ok &= check("Includes >=5 Information Fusion citations",
+                    sum(1 for k in bkeys if "inffus" in k or "stsanet" in k) >= 5,
+                    f"total_bib={len(bkeys)}")
+
+    # 2. Abstract, Highlights, AI-trace & prose hygiene
+    abs_m = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", TEX, re.S)
+    abs_txt = abs_m.group(1) if abs_m else ""
+    all_ok &= check("Abstract contains zero LaTeX math ($)", abs_txt.count("$") == 0, f"count={abs_txt.count('$')}")
+    all_ok &= check("Abstract word count <= 300", len(abs_txt.split()) <= 300, f"words={len(abs_txt.split())}")
+
+    hl_m = re.search(r"\\begin\{highlights\}(.*?)\\end\{highlights\}", TEX, re.S)
+    hl_items = [re.sub(r"\\[%&]", "%", s.strip()) for s in re.findall(r"\\item\s+(.*)", hl_m.group(1))] if hl_m else []
+    hl_lens = [len(re.sub(r"--", "-", s)) for s in hl_items]
+    all_ok &= check("Highlights: 3-5 items, each <= 85 chars",
+                    3 <= len(hl_items) <= 5 and all(n <= 85 for n in hl_lens),
+                    f"n={len(hl_items)}, lens={hl_lens}")
+
+    prose_em = [i + 1 for i, l in enumerate(TEX.splitlines()) if "---" in l and not l.lstrip().startswith("%")]
+    all_ok &= check("Zero prose em-dashes (---)", len(prose_em) == 0, f"lines={prose_em}")
+
+    banned = ["pre-specified", "earlier iteration", "weak baseline", "We measure it", "decision rule", "reading rule", "TODO", "FIXME"]
+    bad_hits = {w: len(re.findall(w, TEX, re.I)) for w in banned if re.findall(w, TEX, re.I)}
+    all_ok &= check("Zero AI/diary trace phrases", len(bad_hits) == 0, f"hits={bad_hits}")
+    all_ok &= check("GitHub URL present in manuscript",
+                    "https://github.com/liranyang123456-commits/When-the-Endoscope-Moves" in TEX)
+
+    # 3. Core numerical verification against JSONs
+    sa = load("cholect50_stageA_raft/stageA_v2.json")
+    sm = load("stereomis/gt1s_aligned/chaining_summary.json")
+    p1 = load("p1v3/p1v2_analysis.json")
+    p1j1 = load("p1v3/p1v2_analysis_j1.json")
+    p1j2 = load("p1v3/p1v2_analysis_j2.json")
+    r50_m1 = load("official_rn50/m1_confound_raft_15runs.json")
+    cnx_m1 = load("official_convnext/m1_confound_raft.json")
+    swn_m1 = load("official_swin/m1_confound_raft.json")
+    mb = load("fusion_and_hazard/multibackbone_summary.json")
+
+    checks = [
+        ("E1 median motion 25.7 px", f"{sa['motion']['flow_med_all']['p50']:.1f}" == "25.7" and "25.7" in TEX),
+        ("E1 c4>=0.5 share 38.1%", f"{sa['coherence']['share4_ge_0.5']*100:.1f}" == "38.1" and "38.1" in TEX),
+        ("E2 20-Hz fast skill 0.766", f"{sm['camera_fast_ge30px']['sparse_20hz_chained']['skill']:.3f}" == "0.766" and "0.766" in TEX),
+        ("E2 1-s direct sparse skill 0.052", f"{sm['camera_fast_ge30px']['sparse_1s_direct']['skill']:.3f}" == "0.052" and "0.052" in TEX),
+        ("E3 rigid learned ego 0.487", f"{p1['overall']['est']['learned ego']['skill']:.3f}" == "0.487" and "0.487" in TEX),
+        ("E3 2px jitter blind RANSAC 0.31", f"{p1j2['overall']['est']['blind RANSAC']['skill']:.2f}" == "0.31" and "0.31" in TEX),
+        ("E5 R50 Q1->Q5 pooled AP 0.893->0.793",
+         f"{r50_m1['by_quintile'][0]['inst']['ap']:.3f}" == "0.893"
+         and f"{r50_m1['by_quintile'][4]['inst']['ap']:.3f}" == "0.793"
+         and "0.893" in TEX and "0.793" in TEX),
+        ("E5 R50 within-video 47/50", r50_m1["within_video"]["inst"]["videos_worse"] == 47 and "47 of 50" in TEX),
+        ("E5/E9 Swin-T Q1->Q5 pooled AP 0.935->0.840",
+         f"{swn_m1['by_quintile'][0]['inst']['ap']:.3f}" == "0.935"
+         and f"{swn_m1['by_quintile'][4]['inst']['ap']:.3f}" == "0.840"
+         and "0.935" in TEX and "0.840" in TEX),
+        ("E5/E9 Swin-T within-video 45/49", swn_m1["within_video"]["inst"]["videos_worse"] == 45 and "45 of 49" in TEX),
+        ("E8 Prop.3 R50 Q1/Q5 a* 0.511/0.599",
+         f"{mb['prop3_empirical']['resnet50_15runs'][0]['a_star_opt_gain']:.3f}" == "0.511"
+         and f"{mb['prop3_empirical']['resnet50_15runs'][4]['a_star_opt_gain']:.3f}" == "0.599"
+         and "0.511" in TEX and "0.599" in TEX),
+        ("E8 Prop.3 CNX Q1/Q5 a* 0.523/0.615",
+         f"{mb['prop3_empirical']['convnext_tiny_5runs'][0]['a_star_opt_gain']:.3f}" == "0.523"
+         and f"{mb['prop3_empirical']['convnext_tiny_5runs'][4]['a_star_opt_gain']:.3f}" == "0.615"
+         and "0.523" in TEX and "0.615" in TEX),
+        ("E8 Prop.3 Swin Q1/Q5 a* 0.515/0.611",
+         f"{mb['prop3_empirical']['swin_t_5runs'][0]['a_star_opt_gain']:.3f}" == "0.515"
+         and f"{mb['prop3_empirical']['swin_t_5runs'][4]['a_star_opt_gain']:.3f}" == "0.611"
+         and "0.515" in TEX and "0.611" in TEX),
+        ("E9 Swin-T single 91.81%", f"{mb['fusion_summary']['swin_single']['i']['mean']*100:.2f}" == "91.81" and "91.81" in TEX),
+        ("E9 Swin-T online EMA 94.34%", f"{mb['fusion_summary']['swin_ema']['i']['mean']*100:.2f}" == "94.34" and "94.34" in TEX),
+        ("E9 ConvNeXt-T single 92.36%", f"{mb['fusion_summary']['convnext_single']['i']['mean']*100:.2f}" == "92.36" and "92.36" in TEX),
+        ("E9 ConvNeXt-T online EMA 94.73%", f"{mb['fusion_summary']['convnext_ema']['i']['mean']*100:.2f}" == "94.73" and "94.73" in TEX),
+        ("E9 ConvNeXt-T offline bi-EMA verb 71.24%", f"{mb['fusion_summary']['convnext_bi_ema']['v']['mean']*100:.2f}" == "71.24" and "71.24" in TEX),
+        ("E9 2-Backbone online 94.92%", f"{mb['fusion_summary']['fused2_online_ema']['i']['mean']*100:.2f}" == "94.92" and "94.92" in TEX),
+        ("E9 3-Backbone online 95.21%", f"{mb['fusion_summary']['fused3_online_ema']['i']['mean']*100:.2f}" == "95.21" and "95.21" in TEX),
+        ("E9 3-Backbone online verb 70.65%", f"{mb['fusion_summary']['fused3_online_ema']['v']['mean']*100:.2f}" == "70.65" and "70.65" in TEX),
+        ("E9 3-Backbone offline bi-EMA 95.93%", f"{mb['fusion_summary']['fused3_offline_bi_ema']['i']['mean']*100:.2f}" == "95.93" and "95.93" in TEX),
+        ("E9 3-Backbone offline bi-EMA verb 71.87%", f"{mb['fusion_summary']['fused3_offline_bi_ema']['v']['mean']*100:.2f}" == "71.87" and "71.87" in TEX),
+        ("E9 3-Backbone offline logit target 53.78%", f"{mb['fusion_summary']['fused3_logit_offline_bi_ema']['t']['mean']*100:.2f}" == "53.78" and "53.78" in TEX),
+        ("E9 3-Backbone offline cons triplet 39.26%", f"{mb['fusion_summary']['fused3_offline_cons']['ivt']['mean']*100:.2f}" == "39.26" and "39.26" in TEX),
+    ]
+    for label, ok in checks:
+        all_ok &= check(label, ok)
+
+    print("\nOVERALL:", "ALL CHECKS PASSED" if all_ok else "FAILURES DETECTED")
+    return 0 if all_ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

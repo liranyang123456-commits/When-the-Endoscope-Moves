@@ -29,23 +29,24 @@ confirmed by our synthetic blur-burst experiments (Sec.~\ref{sec:e6}). In
 clinical laparoscopy, however, camera motion is tightly coupled to surgical
 workflow transitions: step transition hazard $\Pr(y_t\neq y_{t-1})$ increases
 $5.32\times$ from Q1 to Q5 ($\delta^2(m)$ rises $5.54\times$, whereas
-single-frame MSE $\sigma^2(m)$ rises only $1.48\times$--$1.62\times$;
+single-frame MSE $\sigma^2(m)$ rises only $1.48\times$--$1.64\times$;
 Table~\ref{tab:prop3}). By Proposition~\ref{prop:hazard}, the optimal causal
 filter gain increases rather than decreases with motion, and down-weighting
 fast-moving frames induces an 18--20~AP collapse on transition frames across
-both ResNet-50 and ConvNeXt-T (Fig.~\ref{fig:sota}c). Constant-gain temporal
-score filtering avoids transition lag while recovering $+3.49$ (ResNet-50) and
-$+2.37$ (ConvNeXt-T) overall instrument AP ($+5.4$ and $+4.0$ points in Q5).
+ResNet-50, ConvNeXt-T, and Swin-T alike (Fig.~\ref{fig:sota}c). Constant-gain
+temporal score filtering avoids transition lag while recovering $+3.49$
+(ResNet-50), $+2.37$ (ConvNeXt-T), and $+2.53$ (Swin-T) overall instrument AP
+($+5.4$, $+4.0$, and $+3.9$ points in Q5).
 
 \emph{3.\ Fuse complementary visual architectures in score space.} Upgrading
-the visual encoder from ResNet-50 to ConvNeXt-T elevates single-frame
-instrument AP by 3.36 points (verb AP by 5.46 points) yet leaves the
+the visual encoder from ResNet-50 to Swin-T or ConvNeXt-T elevates single-frame
+instrument AP by 2.81--3.36 points (verb AP by 4.84--5.46 points) yet leaves the
 8.5--10.0~AP high-motion drop intact because 3-D camera repositioning alters
 perspective and truncates tool shafts at the aperture rim rather than merely
-blurring or translating pixels. Combining heterogeneous visual representations
+blurring or translating pixels. Combining all three visual architecture families
 with validation-tuned temporal score filtering compounds architectural diversity
-with temporal continuity, achieving state-of-the-art 94.9\% online causal and
-95.5\% offline zero-phase instrument AP (90.1\% and 91.4\% on Q5) with zero
+with temporal continuity, achieving state-of-the-art 95.2\% online causal and
+95.9\% offline zero-phase instrument AP (89.9\% and 91.4\% on Q5) with zero
 test-set leakage and negligible computational overhead.
 
 \subsection{Eleven methodological safeguards for endoscopic motion-fusion benchmarks}\label{sec:pitfalls}
@@ -106,16 +107,16 @@ requires guarding against eleven recurring experimental confounders:
 
 \emph{State-of-the-art positioning and architectural scope.} On our primary
 task of surgical instrument recognition under the official CholecT50 5-fold
-protocol, leak-free multi-backbone temporal score fusion surpasses published
-online recognizers (94.9\% vs.\ 89.4\% Rendezvous) and, under matched offline
+protocol, leak-free 3-backbone temporal score fusion surpasses published online
+recognizers (95.2\% vs.\ 89.4\% Rendezvous) and, under matched offline
 zero-phase \texttt{bi-EMA}, surpasses non-causal diffusion on SDSwin features
-for both instrument AP (95.5\% vs.\ 95.3\%) and verb AP (71.2\% vs.\ 70.9\%).
-At the same time, because our models employ independent linear classification
-heads without bipartite graph message passing or iterative triplet denoising,
-specialized relational decoders retain an advantage on 100-class composite
-triplet AP (40.3--42.5\% vs.\ our 36.8\% with factorized consistency). Coupling
-heterogeneous multi-backbone score filtering with relational triplet decoders
-is a direct next step.
+across instrument AP (95.9\% vs.\ 95.3\%), verb AP (71.9\% vs.\ 70.9\%), and
+logit-fused target AP (53.8\% vs.\ 53.1\%). At the same time, because our
+models employ independent linear classification heads without bipartite graph
+message passing or iterative triplet denoising, specialized relational decoders
+retain an advantage on 100-class composite triplet AP (40.3--42.5\% vs.\ our
+39.3\% with factorized consistency). Coupling heterogeneous multi-backbone score
+filtering with relational triplet decoders is a direct next step.
 
 \emph{1-fps benchmark frames versus raw video-rate integration.} Our
 recognition audit operates on the 1-fps frames distributed by CholecT50. While
@@ -156,9 +157,10 @@ motion-discounted temporal filtering degrades transition accuracy because
 instrument entry and exit hazard surges more than five-fold during camera
 repositioning. Replacing geometric compensation with leak-free
 cross-architecture temporal score fusion recovers high-motion recognition
-cleanly, achieving 94.9\% online causal instrument AP (90.1\% on the fastest
-quintile) and state-of-the-art 95.5\% offline zero-phase instrument AP (71.2\%
-verb AP) on CholecT50.
+cleanly, achieving 95.2\% online causal instrument AP (89.9\% on the fastest
+quintile) and state-of-the-art 95.9\% offline zero-phase instrument AP (71.9\%
+verb AP, 53.8\% logit-fused target AP, and 39.3\% consistency-fused triplet AP)
+on CholecT50.
 
 \paragraph{Data and code availability}
 The calibrated surgical motion simulator, measurement and fusion scripts,
@@ -227,32 +229,35 @@ difference $+0.40$ points).
 Table~\ref{tab:per-inst} details pooled single-frame ($S_0$) and causal-EMA
 ($S_1$) AP and ROC-AUC in the calmest (Q1, $<12.3$\,px) and fastest (Q5,
 $>58.3$\,px) RAFT motion quintiles across each of the six CholecT50 instrument
-categories for ResNet-50 (15 runs) and ConvNeXt-T (5 folds). Thin-shafted,
-small-area instruments (\texttt{scissors}, \texttt{bipolar}, \texttt{irrigator})
-experience the steepest high-motion accuracy losses across architectures and
-benefit most strongly from causal temporal filtering.
+categories for all three backbone families: ResNet-50 (15 runs), ConvNeXt-T
+(5 folds), and Swin-T (5 folds). Thin-shafted, small-area instruments
+(\texttt{scissors}, \texttt{bipolar}, \texttt{irrigator}) experience the
+steepest high-motion accuracy losses across CNN, modern ConvNet, and Vision
+Transformer architectures alike, and benefit most strongly from causal temporal
+filtering.
 
 \begin{table}[t]
 \centering\small
 \caption{Per-instrument pooled AP and ROC-AUC in the lowest (Q1) and highest
-(Q5) RAFT motion quintiles on CholecT50 for ResNet-50 (15 runs) and ConvNeXt-T
-(5 folds), comparing single-frame ($S_0$) and constant causal EMA ($S_1$).}
+(Q5) RAFT motion quintiles on CholecT50 across three visual backbone families:
+ResNet-50 (15 runs), ConvNeXt-T (5 folds), and Swin-T (5 folds), comparing
+single-frame ($S_0$) and constant causal EMA ($S_1$).}
 \label{tab:per-inst}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lcccccccc}
+\begin{tabular}{lcccccccccccc}
 \toprule
- & \multicolumn{4}{c}{ResNet-50 (15 runs)} & \multicolumn{4}{c}{ConvNeXt-T (5 folds)}\\
-\cmidrule(lr){2-5}\cmidrule(lr){6-9}
-Instrument (Q1$\to$Q5 prev.) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$)\\
+ & \multicolumn{4}{c}{ResNet-50 (15 runs)} & \multicolumn{4}{c}{ConvNeXt-T (5 folds)} & \multicolumn{4}{c}{Swin-T (5 folds)}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+Instrument (Q1$\to$Q5 prev.) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$)\\
 \midrule
-\texttt{grasper} (72.6$\to$65.0\%) & .978 & .947 & .955 & .945$\to$.907 (.923) & .984 & .953 & .963 & .958$\to$.920 (.934)\\
-\texttt{hook} (62.8$\to$36.0\%) & .980 & .947 & .956 & .982$\to$.975 (.983) & .987 & .957 & .963 & .986$\to$.980 (.986)\\
-\texttt{bipolar} (8.8$\to$5.4\%) & .913 & .757 & .849 & .980$\to$.937 (.979) & .950 & .847 & .905 & .987$\to$.965 (.988)\\
-\texttt{clipper} (3.5$\to$2.8\%) & .936 & .805 & .887 & .993$\to$.969 (.993) & .967 & .871 & .917 & .997$\to$.989 (.996)\\
-\texttt{irrigator} (3.5$\to$6.0\%) & .793 & .746 & .813 & .968$\to$.939 (.970) & .900 & .809 & .863 & .985$\to$.960 (.980)\\
-\texttt{scissors} (2.6$\to$1.7\%) & .757 & .553 & .669 & .962$\to$.907 (.969) & .832 & .671 & .770 & .972$\to$.936 (.984)\\
+\texttt{grasper} (72.6$\to$65.0\%) & .978 & .947 & .955 & .945$\to$.907 (.923) & .984 & .953 & .963 & .958$\to$.920 (.934) & .985 & .957 & .963 & .959$\to$.922 (.935)\\
+\texttt{hook} (62.8$\to$36.0\%) & .980 & .947 & .956 & .982$\to$.975 (.983) & .987 & .957 & .963 & .986$\to$.980 (.986) & .983 & .954 & .955 & .984$\to$.980 (.984)\\
+\texttt{bipolar} (8.8$\to$5.4\%) & .913 & .757 & .849 & .980$\to$.937 (.979) & .950 & .847 & .905 & .987$\to$.965 (.988) & .954 & .825 & .896 & .990$\to$.955 (.985)\\
+\texttt{clipper} (3.5$\to$2.8\%) & .936 & .805 & .887 & .993$\to$.969 (.993) & .967 & .871 & .917 & .997$\to$.989 (.996) & .957 & .854 & .908 & .999$\to$.989 (.996)\\
+\texttt{irrigator} (3.5$\to$6.0\%) & .793 & .746 & .813 & .968$\to$.939 (.970) & .900 & .809 & .863 & .985$\to$.960 (.980) & .898 & .831 & .880 & .990$\to$.963 (.982)\\
+\texttt{scissors} (2.6$\to$1.7\%) & .757 & .553 & .669 & .962$\to$.907 (.969) & .832 & .671 & .770 & .972$\to$.936 (.984) & .832 & .615 & .705 & .973$\to$.938 (.978)\\
 \bottomrule
 \end{tabular}}
 \end{table}

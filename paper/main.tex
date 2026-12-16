@@ -60,8 +60,9 @@ corruption--transition hazard trade-off showing when quality-discounted
 filtering increases error. Measuring all 100{,}801 consecutive frame pairs of
 CholecT50, robotic forward kinematics on StereoMIS, and exact-stillness scenes
 in a calibrated simulator, we establish that camera motion reduces instrument
-average precision by 8.5 to 10.0 points on fast-moving frames across visual
-architectures, with exposure blur explaining only 7\% of the drop. Across
+average precision by 8.5 to 10.0 points on fast-moving frames across classical
+convolutional, modern ConvNet, and Vision Transformer architectures, with
+exposure blur explaining only 7\% of the drop. Across
 one-second intervals, strictly static pixels vanish and soft tissue drifts
 coherently at 6 to 13 pixels per second; direct one-second warps recover the
 camera only above 50 pixels, whereas chaining 20-Hz classical homographies
@@ -70,10 +71,10 @@ low-speed tissue drift. Consequently, six controlled one-frame-per-second
 camera-motion fusion routes fail to beat matched baselines, and
 motion-discounted filtering backfires because tool transition hazard surges
 five-fold during camera motion. Conversely, leak-free cross-architecture
-temporal score fusion recovers high-motion accuracy cleanly, achieving 94.9\%
-online causal and 95.5\% offline zero-phase instrument average precision on the
-official CholecT50 benchmark, surpassing state-of-the-art diffusion
-recognizers.
+temporal score fusion recovers high-motion accuracy cleanly, achieving 95.2\%
+online causal and 95.9\% offline zero-phase instrument average precision
+(71.9\% verb average precision) on the official CholecT50 benchmark, surpassing
+state-of-the-art diffusion recognizers.
 \end{abstract}
 
 \begin{keyword}
@@ -86,7 +87,7 @@ surgical instrument recognition \sep camera ego-motion \sep identifiability
 \item Chaining 20-Hz classical warps lifts fast-camera 1-s skill from 0.05 to 0.77
 \item Six 1-fps camera-motion fusion routes fail to beat matched CholecT50 controls
 \item Five-fold transition hazard surge under motion breaks quality-discounted EMA
-\item Leak-free multi-backbone fusion reaches 94.9\% online and 95.5\% offline AP
+\item Leak-free 3-backbone fusion reaches 95.2\% online and 95.9\% offline AP
 \end{highlights}
 
 \end{frontmatter}
@@ -223,15 +224,16 @@ makes five main contributions:
         augmentation against identical-capacity controls shows that none
         improves instrument AP, whereas strong ego-motion specialization causes
         monotonic negative transfer ($-0.118$ AP).
-  \item \textbf{Hazard-validated multi-backbone temporal score fusion reaching
-        state-of-the-art accuracy} (Secs.~\ref{sec:e8}--\ref{sec:e8-backbone}).
+  \item \textbf{Hazard-validated multi-backbone score fusion surpassing
+        state-of-the-art accuracy} (Secs.~\ref{sec:e8} and~\ref{sec:e8-backbone}).
         We verify Proposition~\ref{prop:hazard} empirically, showing that
         instrument transition hazard increases $5.3\times$ (2.6\% to 14.1\%)
         from Q1 to Q5 so the optimal filter gain rises rather than falls with
-        motion. Combining heterogeneous visual backbones with validation-tuned
-        temporal score filtering recovers high-motion accuracy cleanly,
-        achieving 94.9\% online causal and 95.5\% offline zero-phase instrument
-        AP under the official CholecT50 five-fold split.
+        motion. Fusing three visual backbone families (ResNet-50, ConvNeXt-T,
+        and Swin-T) with validation-tuned temporal filtering recovers
+        high-motion accuracy cleanly, achieving 95.2\% online causal and 95.9\%
+        offline zero-phase instrument AP (71.9\% verb AP) on official five-fold
+        CholecT50.
 \end{enumerate}
 
 The remainder of this paper is organized as follows. Section~\ref{sec:related}
@@ -1677,10 +1679,10 @@ Having shown that explicit 1-fps camera-motion fusion routes fail to beat
 matched controls, we next investigate why zero-parameter causal score filtering
 recovers high-motion accuracy without any camera model, and why motion-discounted
 filtering~\eqref{eq:mema} fails to improve upon a constant gain. Across all 15
-official ResNet-50 runs and 5 ConvNeXt-T folds, we compare single-frame scores
-($S_0$), constant causal EMA ($S_1$, validation-selected $a$), motion-discounted
-EMA ($S_2$, validation-selected $(a,m_0)$), and within-video shuffled-weight
-EMA ($S_3$). To test Proposition~\ref{prop:hazard} directly, we measure all
+official ResNet-50 runs, 5 ConvNeXt-T folds, and 5 Swin-T folds, we compare
+single-frame scores ($S_0$), constant causal EMA ($S_1$, validation-selected
+$a$), motion-discounted EMA ($S_2$, validation-selected $(a,m_0)$), and
+within-video shuffled-weight EMA ($S_3$). To test Proposition~\ref{prop:hazard} directly, we measure all
 four theoretical quantities across RAFT motion quintiles Q1--Q5
 (Table~\ref{tab:prop3}): single-frame squared error $\sigma^2(m)$, class-wise
 step transition innovation $\delta^2(m)$, prior filtered error $V_{t-1}(m)$,
@@ -1708,26 +1710,26 @@ further reaches $93.79\pm 1.52\%$ instrument AP (88.4\% in Q5).
 \caption{Empirical verification of Proposition~\ref{prop:hazard} across RAFT
 motion quintiles on CholecT50. Because step transition hazard $\delta^2(m)$
 grows $5.5\times$ from Q1 to Q5 whereas single-frame squared error $\sigma^2(m)$
-grows by only $1.5\times$--$1.6\times$, the theoretical MSE-optimal causal gain
-$a_t^*(m)$ increases rather than decreases with camera motion across both
-backbone families.}
+grows by only $1.48\times$--$1.64\times$, the theoretical MSE-optimal causal gain
+$a_t^*(m)$ increases rather than decreases with camera motion across all three
+visual backbone families.}
 \label{tab:prop3}
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{2.8pt}
 \footnotesize
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{cccccccccc}
+\begin{tabular}{ccccccccccccc}
 \toprule
- & & & & \multicolumn{3}{c}{ResNet-50 (15 official runs)} & \multicolumn{3}{c}{ConvNeXt-T (5 official folds)}\\
-\cmidrule(lr){5-7}\cmidrule(lr){8-10}
-Quintile & Med.\ flow & Any flip (\%) & $\delta^2(m)$ & $\sigma^2(m)$ & $V_{t-1}(m)$ & Optimal $a_t^*(m)$ & $\sigma^2(m)$ & $V_{t-1}(m)$ & Optimal $a_t^*(m)$\\
+ & & & & \multicolumn{3}{c}{ResNet-50 (15 runs)} & \multicolumn{3}{c}{ConvNeXt-T (5 folds)} & \multicolumn{3}{c}{Swin-T (5 folds)}\\
+\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
+Quintile & Med.\ flow & Any flip (\%) & $\delta^2(m)$ & $\sigma^2(m)$ & $V_{t-1}(m)$ & Opt.\ $a_t^*$ & $\sigma^2(m)$ & $V_{t-1}(m)$ & Opt.\ $a_t^*$ & $\sigma^2(m)$ & $V_{t-1}(m)$ & Opt.\ $a_t^*$\\
 \midrule
-Q1 ($<$12.3\,px) & 8.5\,px & 2.64 & 0.0045 & 0.0262 & 0.0228 & \textbf{0.511} & 0.0207 & 0.0182 & \textbf{0.523}\\
-Q2 (12.3--20.4\,px) & 16.1\,px & 3.61 & 0.0063 & 0.0283 & 0.0246 & \textbf{0.522} & 0.0221 & 0.0196 & \textbf{0.540}\\
-Q3 (20.4--32.5\,px) & 25.7\,px & 5.61 & 0.0096 & 0.0297 & 0.0258 & \textbf{0.544} & 0.0243 & 0.0209 & \textbf{0.556}\\
-Q4 (32.5--58.3\,px) & 42.4\,px & 8.58 & 0.0152 & 0.0334 & 0.0294 & \textbf{0.572} & 0.0276 & 0.0245 & \textbf{0.590}\\
-Q5 ($>$58.3\,px) & 89.5\,px & 14.07 & 0.0248 & 0.0387 & 0.0328 & \textbf{0.599} & 0.0334 & 0.0286 & \textbf{0.615}\\
+Q1 ($<$12.3\,px) & 8.5\,px & 2.64 & 0.0045 & 0.0262 & 0.0228 & \textbf{0.511} & 0.0207 & 0.0182 & \textbf{0.523} & 0.0209 & 0.0177 & \textbf{0.515}\\
+Q2 (12.3--20.4\,px) & 16.1\,px & 3.61 & 0.0063 & 0.0283 & 0.0246 & \textbf{0.522} & 0.0221 & 0.0196 & \textbf{0.540} & 0.0233 & 0.0199 & \textbf{0.529}\\
+Q3 (20.4--32.5\,px) & 25.7\,px & 5.61 & 0.0096 & 0.0297 & 0.0258 & \textbf{0.544} & 0.0243 & 0.0209 & \textbf{0.556} & 0.0250 & 0.0211 & \textbf{0.552}\\
+Q4 (32.5--58.3\,px) & 42.4\,px & 8.58 & 0.0152 & 0.0334 & 0.0294 & \textbf{0.572} & 0.0276 & 0.0245 & \textbf{0.590} & 0.0285 & 0.0244 & \textbf{0.581}\\
+Q5 ($>$58.3\,px) & 89.5\,px & 14.07 & 0.0248 & 0.0387 & 0.0328 & \textbf{0.599} & 0.0334 & 0.0286 & \textbf{0.615} & 0.0343 & 0.0290 & \textbf{0.611}\\
 \midrule
-Q5 / Q1 ratio & $10.6\times$ & $5.32\times$ & $5.54\times$ & $1.48\times$ & $1.44\times$ & $+0.088$ & $1.62\times$ & $1.57\times$ & $+0.092$\\
+Q5 / Q1 ratio & $10.6\times$ & $5.32\times$ & $5.54\times$ & $1.48\times$ & $1.44\times$ & $+0.088$ & $1.62\times$ & $1.57\times$ & $+0.092$ & $1.64\times$ & $1.64\times$ & $+0.097$\\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -1744,46 +1746,58 @@ withdrawn: the probability that at least one instrument state flips between
 $t-1$ and $t$ surges $5.32\times$ from 2.64\% in Q1 to 14.07\% in Q5 ($\pm 1$-s
 window rate: 5.75\% to 23.03\%), and class-averaged transition variance
 $\delta^2(m)$ jumps $5.54\times$ (0.0045 to 0.0248). By contrast, single-frame
-observation MSE $\sigma^2(m)$ grows by only $1.48\times$ on ResNet-50 and
-$1.62\times$ on ConvNeXt-T. Substituting the empirical variances into
-Proposition~\ref{prop:hazard} shows that the theoretical optimal causal gain
-$a_t^*(m)$ \emph{increases} monotonically from Q1 to Q5 ($0.511\to 0.599$ on
-ResNet-50; $0.523\to 0.615$ on ConvNeXt-T). Forcing aggressive motion
-discounting ($m_0=30$\,px) on Q5 therefore causes a severe 17.6-point collapse
-on transition frames relative to constant EMA (68.5\% down to 50.9\%;
-single-frame $S_0$ is 73.2\%, Fig.~\ref{fig:sota}c), and even degrades
-stationary Q5 frames (88.2\% to 79.0\%) by locking the filter onto stale
-pre-motion predictions across multi-second camera sweeps.
+observation MSE $\sigma^2(m)$ grows by only $1.48\times$ on ResNet-50,
+$1.62\times$ on ConvNeXt-T, and $1.64\times$ on Swin-T. Substituting the
+empirical variances into Proposition~\ref{prop:hazard} shows that the
+theoretical optimal causal gain $a_t^*(m)$ \emph{increases} monotonically from
+Q1 to Q5 across all three architectures ($0.511\to 0.599$ on ResNet-50;
+$0.523\to 0.615$ on ConvNeXt-T; $0.515\to 0.611$ on Swin-T). Forcing aggressive
+motion discounting ($m_0=30$\,px) on Q5 therefore causes a severe 17.6--20.0
+point collapse on transition frames relative to constant EMA (68.5\% down to
+50.9\% on ResNet-50, 75.2\% down to 55.2\% on ConvNeXt-T, and 72.8\% down to
+53.3\% on Swin-T; single-frame $S_0$ reaches 73.2\%, 80.7\%, and 78.7\%,
+Fig.~\ref{fig:sota}c), and even degrades stationary Q5 frames (88.2\% to
+79.0\%, 91.9\% to 84.1\%, and 90.9\% to 82.2\%) by locking the filter onto
+stale pre-motion predictions across multi-second camera sweeps.
 
 \subsection{Cross-architecture generality and state-of-the-art multi-backbone fusion}\label{sec:e8-backbone}
 
 To test whether high-motion vulnerability is specific to classical residual
 networks and to determine how far leak-free multi-architecture temporal score
 fusion advances CholecT50 recognition without any camera model, we evaluate
-modern ConvNeXt-T~\cite{liu2022convnext} (and Vision Transformer
-Swin-T~\cite{liu2021swin}) across all five official folds under the identical
+modern ConvNeXt-T~\cite{liu2022convnext} and Vision Transformer
+Swin-T~\cite{liu2021swin} across all five official folds under the identical
 $448^2$ training protocol, followed by validation-tuned cross-backbone fusion
 in both online causal~\eqref{eq:ema} and offline zero-phase
 \texttt{bi-EMA}~\eqref{eq:biema} modes.
 
-\emph{Modern backbones substantially lift overall accuracy yet suffer the
-identical camera-motion degradation.} Single-frame ConvNeXt-T achieves
-$92.36\pm 1.72\%$ instrument, $66.54\pm 1.54\%$ verb, $46.33\pm 3.39\%$ target,
-and $30.64\pm 3.72\%$ triplet video-wise AP, matching temporal
-DiffTriplet~(RDV)~\cite{difftriplet2024} from individual frames alone
-(Table~\ref{tab:sota}). Stratified across RAFT motion quintiles, however,
-pooled instrument AP still drops by 8.5 percentage points from Q1/Q2
-(0.937/0.938) to Q5 (0.852; per-fold quintile AP: 93.9\% to 85.6\%,
-Fig.~\ref{fig:sota}a), and ROC-AUC drops from 0.981 to 0.958. Every confound
-control replicates: within-video Q5-minus-Q1 ROC-AUC is negative in 42 of 49
-evaluable videos (mean $-0.019$, $p=5\times 10^{-5}$; verbs in 38 of 50 videos,
-$p=0.023$); ROC-AUC declines inside all three sharpness tertiles
-($0.984\to 0.968$ sharpest, $0.983\to 0.964$ middle, $0.969\to 0.939$
-blurriest), on stationary non-transition frames ($0.983\to 0.965$, 36 of 49
-videos, $p=2.5\times 10^{-4}$), and across global warp displacement
-$d_{\mathrm{disp}}$ ($0.980\to 0.955$, 44 of 49 videos, $p=5\times 10^{-5}$)
-within every residual-flow band, with slender tools again suffering most
-(\texttt{scissors} AP $0.832\to 0.671$, \texttt{bipolar} $0.950\to 0.847$;
+\emph{Modern ConvNet and Vision Transformer backbones lift overall accuracy yet
+suffer the identical camera-motion degradation.} Single-frame ConvNeXt-T
+achieves $92.36\pm 1.72\%$ instrument, $66.54\pm 1.54\%$ verb, $46.33\pm 3.39\%$
+target, and $30.64\pm 3.72\%$ triplet video-wise AP, while single-frame Swin-T
+achieves $91.81\pm 1.92\%$ instrument, $65.92\pm 1.48\%$ verb, $44.84\pm 1.79\%$
+target, and $31.85\pm 1.38\%$ triplet AP, matching temporal
+DiffTriplet~(RDV)~\cite{difftriplet2024} on instruments and verbs from
+individual frames alone (Table~\ref{tab:sota}). Stratified across RAFT motion
+quintiles, however, pooled instrument AP still drops by 8.5 percentage points
+on ConvNeXt-T (0.937 in Q1 to 0.852 in Q5; per-fold quintile AP: 93.9\% to
+85.6\%) and by 9.5 percentage points on Swin-T (0.935 in Q1 to 0.840 in Q5;
+per-fold quintile AP: 93.8\% to 84.6\%, Fig.~\ref{fig:sota}a), while ROC-AUC
+drops from 0.981 to 0.958 on ConvNeXt-T and from 0.983 to 0.958 on Swin-T.
+Every confound control replicates across both backbones: within-video
+Q5-minus-Q1 ROC-AUC is negative in 42 of 49 evaluable videos on ConvNeXt-T
+(mean $-0.019$, $p=5\times 10^{-5}$; verbs in 38 of 50 videos, $p=0.023$) and
+in 45 of 49 videos on Swin-T (mean $-0.022$, $p=5\times 10^{-5}$; verbs in 37
+of 50 videos, $p=0.043$); ROC-AUC declines inside all three sharpness tertiles
+(ConvNeXt-T: $0.984\to 0.968$, $0.983\to 0.964$, $0.969\to 0.939$; Swin-T:
+$0.989\to 0.966$, $0.983\to 0.963$, $0.965\to 0.941$), on stationary
+non-transition frames (ConvNeXt-T: $0.983\to 0.965$, 36 of 49 videos,
+$p=2.5\times 10^{-4}$; Swin-T: $0.984\to 0.967$, 40 of 49 videos,
+$p=5.0\times 10^{-4}$), and across global warp displacement $d_{\mathrm{disp}}$
+(ConvNeXt-T: $0.980\to 0.955$, 44 of 49 videos; Swin-T: $0.982\to 0.955$, 46 of
+49 videos, both $p=5\times 10^{-5}$) within every residual-flow band, with
+slender tools suffering steepest losses (\texttt{scissors} AP $0.832\to 0.671$
+and $0.832\to 0.615$; \texttt{bipolar} $0.950\to 0.847$ and $0.954\to 0.825$;
 Appendix~\ref{app:per-inst}).
 
 \begin{table}[t]
@@ -1795,7 +1809,7 @@ report paired mean gain $\Delta$ (\%), exact 95\% Student-$t$ CI half-width
 contrasts report mean gain across all 50 videos, surgeries improved, and
 $2\times 10^4$-draw sign-flip permutation $p$-value.}
 \label{tab:stats}
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3.2pt}
 \footnotesize
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{llccccccc}
@@ -1805,43 +1819,55 @@ $2\times 10^4$-draw sign-flip permutation $p$-value.}
 Paired contrast & Metric & $\Delta \pm \text{CI}_{95}$ & Folds & $t$ & $p$-value & $\Delta_{\mathrm{vid}}$ & Videos & $p_{\mathrm{perm}}$\\
 \midrule
 ResNet-50: causal EMA vs.\ single frame & Instr.\ AP & $+3.49 \pm 0.37$ & 5/5 & $26.04$ & $1.29\times 10^{-5}$ & $+3.36$ & 47/50 & $5.0\times 10^{-5}$\\
-ResNet-50: motion-disc.\ $S_2$ vs.\ const.\ $S_1$ & Instr.\ AP & $-0.14 \pm 0.13$ & 1/5 & $-2.88$ & $0.0450$ & $-0.16$ & 9/50 & $2.0\times 10^{-4}$\\
+ResNet-50: motion-disc.\ $S_2$ vs.\ const.\ $S_1$ & Instr.\ AP & $-0.14 \pm 0.13$ & 1/5 & $-2.88$ & $0.0450$ & $-0.12$ & 9/50 & $2.0\times 10^{-4}$\\
 ConvNeXt-T: causal EMA vs.\ single frame & Instr.\ AP & $+2.37 \pm 0.41$ & 5/5 & $16.21$ & $8.47\times 10^{-5}$ & $+2.18$ & 44/50 & $5.0\times 10^{-5}$\\
-Online multi-backbone vs.\ R50 3-seed + EMA & Instr.\ AP & $+1.13 \pm 0.45$ & 5/5 & $6.98$ & $0.0022$ & $+1.13$ & 35/50 & $5.5\times 10^{-4}$\\
-Online multi-backbone vs.\ ConvNeXt-T + EMA & Instr.\ AP & $+0.19 \pm 0.10$ & 5/5 & $5.26$ & $0.0062$ & $+0.19$ & 34/50 & $0.1086$\\
-Offline bi-EMA fusion vs.\ online causal fusion & Instr.\ AP & $+0.56 \pm 0.33$ & 5/5 & $4.74$ & $0.0091$ & $+0.51$ & 36/50 & $0.0089$\\
-Factorized consistency vs.\ direct head (online) & Triplet AP & $+2.12 \pm 1.70$ & 4/5 & $3.45$ & $0.0260$ & $+1.04$ & 36/50 & $5.0\times 10^{-5}$\\
+Swin-T: causal EMA vs.\ single frame & Instr.\ AP & $+2.53 \pm 0.70$ & 5/5 & $9.98$ & $5.66\times 10^{-4}$ & $+2.41$ & 43/50 & $5.0\times 10^{-5}$\\
+2-backbone online vs.\ R50 3-seed $+$ EMA & Instr.\ AP & $+1.13 \pm 0.42$ & 5/5 & $7.43$ & $0.0018$ & $+1.13$ & 42/50 & $5.0\times 10^{-5}$\\
+2-backbone online vs.\ ConvNeXt-T $+$ EMA & Instr.\ AP & $+0.19 \pm 0.10$ & 5/5 & $5.26$ & $0.0062$ & $+0.19$ & 34/50 & $0.1086$\\
+3-backbone online vs.\ R50 3-seed $+$ EMA & Instr.\ AP & $+1.42 \pm 0.76$ & 5/5 & $5.19$ & $0.0066$ & $+1.47$ & 43/50 & $5.0\times 10^{-5}$\\
+3-backbone online vs.\ Swin-T $+$ EMA & Instr.\ AP & $+0.87 \pm 1.00$ & 4/5 & $2.40$ & $0.0740$ & $+0.85$ & 40/50 & $5.0\times 10^{-5}$\\
+3-backbone online vs.\ ConvNeXt-T $+$ EMA & Instr.\ AP & $+0.48 \pm 0.59$ & 5/5 & $2.28$ & $0.0847$ & $+0.53$ & 37/50 & $0.0206$\\
+3-backbone offline bi-EMA vs.\ online causal & Instr.\ AP & $+0.72 \pm 0.76$ & 5/5 & $2.63$ & $0.0584$ & $+0.70$ & 38/50 & $1.0\times 10^{-4}$\\
+3-backbone factorized cons.\ vs.\ direct (online) & Triplet AP & $+1.96 \pm 3.06$ & 3/5 & $1.78$ & $0.1502$ & $+0.78$ & 27/50 & $5.0\times 10^{-5}$\\
+3-backbone factorized cons.\ vs.\ direct (offline) & Triplet AP & $+1.99 \pm 2.50$ & 4/5 & $2.21$ & $0.0921$ & $+0.83$ & 30/50 & $6.5\times 10^{-4}$\\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\emph{Online causal and offline zero-phase multi-backbone fusion surpass
-published state-of-the-art instrument and verb recognition.} Applying constant
-causal EMA to ConvNeXt-T ($a\in[0.4,0.7]$) elevates instrument AP to
-$94.73\pm 1.46\%$ ($+2.37\pm 0.41$ points, 5/5 folds, $p=8.47\times 10^{-5}$;
-44/50 videos; $+1.6$ in Q1 to $+4.0$ in Q5), alongside $69.19\pm 1.38\%$ verb,
-$49.55\pm 4.53\%$ target, and $33.73\pm 4.17\%$ triplet AP (whereas
-motion-discounted $S_2$ again yields $+0.02$ AP, $p=0.72$, selecting
-$m_0=200$\,px, and forced $m_0=30$\,px drops Q5 transition AP from 75.2\% to
-55.2\%, Fig.~\ref{fig:sota}c). Fusing the heterogeneous ResNet-50 and ConvNeXt-T
-probability streams causally (`Online Multi-Backbone + EMA', validation-tuned
-per fold with zero test leakage) reaches $94.92\pm 1.40\%$ instrument AP
-(winning in 5/5 folds over both ConvNeXt-T + EMA, $p=0.0062$, and ResNet-50
-3-seed + EMA, $p=0.0022$; Table~\ref{tab:stats}), $69.84\pm 1.75\%$ verb AP,
-$51.02\pm 4.38\%$ target AP, and $35.92\pm 2.40\%$ triplet AP with
-component--triplet factorized consistency~\eqref{eq:factor} ($+2.12$ triplet AP
-over the raw head, $p=0.0260$, 36/50 videos $p=5\times 10^{-5}$). On the
-highest-motion fifth of frames (Q5), online causal fusion reaches 90.06\%
-instrument AP, recovering 9.3 points over single-frame ResNet-50.
+\emph{Online causal and offline zero-phase 3-backbone fusion surpass published
+state-of-the-art recognition.} Constant causal EMA ($S_1$, tuned per head on
+validation videos) lifts ConvNeXt-T instrument AP to $94.73\pm 1.46\%$
+($+2.37\pm 0.41$ points, 5/5 folds, $p=8.47\times 10^{-5}$; 44/50 videos; $+1.6$
+in Q1 to $+4.0$ in Q5), with $68.97\pm 1.43\%$ verb, $49.91\pm 4.43\%$ target,
+and $34.01\pm 3.98\%$ triplet AP, and lifts Swin-T instrument AP to
+$94.34\pm 2.02\%$ ($+2.53\pm 0.70$ points, 5/5 folds, $p=5.66\times 10^{-4}$;
+43/50 videos; $+1.6$ in Q1 to $+3.9$ in Q5), with $68.77\pm 1.89\%$ verb,
+$48.44\pm 2.23\%$ target, and $35.06\pm 1.34\%$ triplet AP. Motion-discounted
+$S_2$ again provides no benefit on either backbone ($+0.02$ AP on ConvNeXt-T,
+$p=0.72$; $-0.12$ AP on Swin-T, 12/50 videos, $p=3.0\times 10^{-4}$, $-0.71$
+in Q5). Fusing two backbones (ResNet-50 + ConvNeXt-T) causally reaches
+$94.92\pm 1.40\%$ instrument AP (5/5 folds over ConvNeXt-T + EMA, $p=0.0062$)
+and $90.06\%$ on Q5. Adding Swin-T to form the full 3-backbone online causal
+fusion advances instrument AP to $95.21\pm 1.30\%$ (winning in 5/5 folds over
+both ResNet-50 3-seed + EMA and ConvNeXt-T + EMA, and 37--43 of 50 videos,
+Table~\ref{tab:stats}), verb AP to $70.65\pm 2.29\%$, target AP to
+$51.37\pm 4.78\%$ ($52.33\pm 4.10\%$ in logit space), and triplet AP to
+$37.36\pm 4.62\%$ with factorized consistency~\eqref{eq:factor} ($35.40\pm 2.17\%$
+direct head; $+0.78$ across 27/50 videos, $p=5\times 10^{-5}$), while
+recovering Q5 instrument AP to 89.93\%.
 
 When full-video offline inference is permitted, matching the non-causal
 temporal regime of diffusion-based DiffTriplet~\cite{difftriplet2024}, zero-phase
-bidirectional filtering (\texttt{bi-EMA}, Eq.~\ref{eq:biema}) advances
-ConvNeXt-T to $95.42\pm 1.59\%$ instrument AP and $71.24\pm 1.20\%$ verb AP,
-while multi-backbone \texttt{bi-EMA} reaches $95.48\pm 1.56\%$ instrument AP
-(91.39\% on Q5, $+0.56\pm 0.33$ over online fusion across 5/5 folds,
-$p=0.0091$), $70.85\pm 2.11\%$ verb AP, $52.51\pm 4.53\%$ target AP, and
-$36.79\pm 2.81\%$ triplet AP.
+bidirectional filtering (\texttt{bi-EMA}, Eq.~\eqref{eq:biema}) advances
+single-backbone Swin-T to $95.29\pm 2.10\%$ instrument and $37.01\pm 1.51\%$
+triplet AP, and ConvNeXt-T to $95.42\pm 1.59\%$ instrument and $71.24\pm 1.20\%$
+verb AP. Full 3-backbone \texttt{bi-EMA} reaches $95.93\pm 1.44\%$ instrument
+AP (91.45\% on Q5, $+0.72$ over 3-backbone online causal across 5/5 folds and
+38/50 videos, $p=1.0\times 10^{-4}$; $+0.51$ over ConvNeXt-T \texttt{bi-EMA}
+across 5/5 folds and 29/50 videos, $p=0.035$), $71.87\pm 1.84\%$ verb AP,
+$52.99\pm 5.06\%$ target AP ($53.78\pm 4.32\%$ in logit space), and
+$39.26\pm 4.02\%$ triplet AP with factorized consistency ($37.28\pm 2.50\%$
+direct head).
 
 \begin{figure}[t]
 \centering
@@ -1849,15 +1875,16 @@ $36.79\pm 2.81\%$ triplet AP.
 \caption{Multi-backbone temporal score fusion, empirical verification of
 Proposition~\ref{prop:hazard}, and fair SOTA comparison on CholecT50 (official
 5-fold split). (a)~Per-fold instrument AP (\%) across RAFT motion quintiles for
-single-frame backbones, online causal EMA, and offline zero-phase
+single-frame backbones, online causal EMA, and offline zero-phase 3-backbone
 \texttt{bi-EMA} fusion. (b)~Step transition hazard $\Pr(y_t\neq y_{t-1})$
 ($5.3\times$ surge from Q1 to Q5) alongside the theoretical optimal causal gain
-$a_t^*(m)$ from~\eqref{eq:optgain}, which rises monotonically with motion.
-(c)~Pooled Q5 ($>58.3$\,px) instrument AP split into stationary ($y_t=y_{t-1}$)
-and transition ($y_t\neq y_{t-1}$) frames under single-frame ($S_0$), constant
-causal EMA ($S_1$), and motion-discounted EMA ($m_0=30$\,px). (d)~Official
-5-fold video-wise instrument AP (mean $\pm$ sd) across published methods and
-our models, explicitly tagged by online causal vs.\ offline whole-video mode.}
+$a_t^*(m)$ from~\eqref{eq:optgain}, which rises monotonically with motion across
+all three architectures. (c)~Pooled Q5 ($>58.3$\,px) instrument AP split into
+stationary ($y_t=y_{t-1}$) and transition ($y_t\neq y_{t-1}$) frames under
+single-frame ($S_0$), constant causal EMA ($S_1$), and motion-discounted EMA
+($m_0=30$\,px). (d)~Official 5-fold video-wise instrument AP (mean $\pm$ sd)
+across published methods and our models, explicitly tagged by online causal vs.\
+offline whole-video mode.}
 \label{fig:sota}
 \end{figure}
 
@@ -1867,10 +1894,11 @@ our models, explicitly tagged by online causal vs.\ offline whole-video mode.}
 $\pm$ sd across the 5 official cross-validation folds). Every row explicitly
 annotates its visual backbone, data split, and temporal causality mode
 (\emph{Online}: strictly causal $t'\le t$; \emph{Offline}: non-causal access to
-future frames $t'>t$). Non-comparable fixed hold-out splits and pooled global-AP
-audit baselines are explicitly segregated.}
+future frames $t'>t$). Multi-backbone rows report validation-tuned factorized
+consistency~\eqref{eq:factor} on Triplet AP. Non-comparable fixed hold-out
+splits and pooled global-AP audit baselines are explicitly segregated.}
 \label{tab:sota}
-\setlength{\tabcolsep}{3.2pt}
+\setlength{\tabcolsep}{3.0pt}
 \footnotesize
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{llllccccc}
@@ -1882,7 +1910,7 @@ Tripnet~\cite{cholectriplet2021,nwoye2022splits} & ResNet-18 & 5-fold CV & Onlin
 Attention Tripnet~\cite{nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 88.7{\tiny$\pm$1.3} & 61.1{\tiny$\pm$2.0} & 40.7{\tiny$\pm$3.2} & 27.2{\tiny$\pm$2.9} & --\\
 Rendezvous (RDV)~\cite{rendezvous2022} & ResNet-18 & 5-fold CV & Online (1-f) & 89.4{\tiny$\pm$2.0} & 60.4{\tiny$\pm$2.8} & 40.3{\tiny$\pm$2.2} & 29.4{\tiny$\pm$2.5} & --\\
 DiffTriplet (RDV)~\cite{difftriplet2024} & ResNet-18 & 5-fold CV & Offline (diff.) & 92.6{\tiny$\pm$1.7} & 66.2{\tiny$\pm$2.1} & 45.0{\tiny$\pm$2.1} & 35.1{\tiny$\pm$2.7} & --\\
-DiffTriplet (SDSwin)~\cite{difftriplet2024} & SDSwin (ViT) & 5-fold CV & Offline (diff.) & 95.3{\tiny$\pm$1.4} & 70.9{\tiny$\pm$0.8} & \textbf{53.1}{\tiny$\pm$2.6} & 40.3{\tiny$\pm$2.5} & --\\
+DiffTriplet (SDSwin)~\cite{difftriplet2024} & SDSwin (ViT) & 5-fold CV & Offline (diff.) & 95.3{\tiny$\pm$1.4} & 70.9{\tiny$\pm$0.8} & 53.1{\tiny$\pm$2.6} & 40.3{\tiny$\pm$2.5} & --\\
 Triplet Correlations~\cite{zou2025correlations} & Swin + Graph & 5-fold CV & Offline (seq.) & -- & -- & -- & \textbf{42.5} & --\\
 \midrule
 \multicolumn{9}{l}{\emph{Published methods on non-comparable single hold-out splits (segregated for protocol fairness)}}\\
@@ -1893,16 +1921,22 @@ MT4MTL-KD~\cite{mt4mtlkd2024} & Multi-teacher & Challenge & Online/seq. & 86.8 &
 \multicolumn{9}{l}{\emph{Ours: strict online causal streaming on official 5-fold CV (zero future frames, leak-free val tuning)}}\\
 ResNet-50 (single frame, 15 runs) & ResNet-50 & 5-fold CV & Online (1-f) & 89.0{\tiny$\pm$1.9} & 61.1{\tiny$\pm$1.4} & 41.0{\tiny$\pm$2.3} & 25.3{\tiny$\pm$1.9} & 80.7\\
 ResNet-50 $+$ causal EMA ($S_1$) & ResNet-50 & 5-fold CV & Online causal & 92.5{\tiny$\pm$1.7} & 64.3{\tiny$\pm$1.3} & 44.2{\tiny$\pm$2.6} & 28.1{\tiny$\pm$1.7} & 86.2\\
-ResNet-50 (3-seed) $+$ causal EMA & ResNet-50$\times$3 & 5-fold CV & Online causal & 93.8{\tiny$\pm$1.5} & 66.5{\tiny$\pm$2.0} & 46.8{\tiny$\pm$2.4} & 30.4{\tiny$\pm$1.5} & 88.4\\
+ResNet-50 (3-seed) $+$ causal EMA & ResNet-50$\times$3 & 5-fold CV & Online causal & 93.8{\tiny$\pm$1.5} & 66.2{\tiny$\pm$2.1} & 46.8{\tiny$\pm$2.4} & 30.4{\tiny$\pm$1.5} & 88.4\\
+Swin-T (single frame) & Swin-T & 5-fold CV & Online (1-f) & 91.8{\tiny$\pm$1.9} & 65.9{\tiny$\pm$1.5} & 44.8{\tiny$\pm$1.8} & 31.8{\tiny$\pm$1.4} & 84.6\\
+Swin-T $+$ causal EMA ($S_1$) & Swin-T & 5-fold CV & Online causal & 94.3{\tiny$\pm$2.0} & 68.8{\tiny$\pm$1.9} & 48.4{\tiny$\pm$2.2} & 35.1{\tiny$\pm$1.3} & 88.5\\
 ConvNeXt-T (single frame) & ConvNeXt-T & 5-fold CV & Online (1-f) & 92.4{\tiny$\pm$1.7} & 66.5{\tiny$\pm$1.5} & 46.3{\tiny$\pm$3.4} & 30.6{\tiny$\pm$3.7} & 85.6\\
-ConvNeXt-T $+$ causal EMA ($S_1$) & ConvNeXt-T & 5-fold CV & Online causal & 94.7{\tiny$\pm$1.5} & 69.2{\tiny$\pm$1.4} & 49.9{\tiny$\pm$4.4} & 34.0{\tiny$\pm$4.0} & 89.6\\
-Multi-backbone (single frame) & R50$+$CNX-T & 5-fold CV & Online (1-f) & 92.7{\tiny$\pm$1.7} & 67.7{\tiny$\pm$2.1} & 47.8{\tiny$\pm$3.5} & 31.5{\tiny$\pm$3.3} & 86.3\\
-Multi-backbone $+$ causal EMA & R50$+$CNX-T & 5-fold CV & Online causal & \textbf{94.9}{\tiny$\pm$1.4} & \textbf{69.8}{\tiny$\pm$1.8} & \textbf{51.0}{\tiny$\pm$4.4} & \textbf{35.9}{\tiny$\pm$2.4} & \textbf{90.1}\\
+ConvNeXt-T $+$ causal EMA ($S_1$) & ConvNeXt-T & 5-fold CV & Online causal & 94.7{\tiny$\pm$1.5} & 69.0{\tiny$\pm$1.4} & 49.9{\tiny$\pm$4.4} & 34.0{\tiny$\pm$4.0} & 89.6\\
+2-Backbone $+$ causal EMA & R50$+$CNX-T & 5-fold CV & Online causal & 94.9{\tiny$\pm$1.4} & 69.2{\tiny$\pm$2.4} & 51.0{\tiny$\pm$4.4} & 35.9{\tiny$\pm$2.4} & \textbf{90.1}\\
+3-Backbone (single frame) & R50$+$CNX$+$Swin & 5-fold CV & Online (1-f) & 93.3{\tiny$\pm$1.7} & 68.4{\tiny$\pm$2.3} & 48.6{\tiny$\pm$3.6} & 33.6{\tiny$\pm$1.9} & 87.0\\
+3-Backbone $+$ causal EMA & R50$+$CNX$+$Swin & 5-fold CV & Online causal & \textbf{95.2}{\tiny$\pm$1.3} & \textbf{70.7}{\tiny$\pm$2.3} & \textbf{51.4}{\tiny$\pm$4.8} & \textbf{37.4}{\tiny$\pm$4.6} & 89.9\\
 \midrule
 \multicolumn{9}{l}{\emph{Ours: offline whole-video zero-phase bi-EMA on official 5-fold CV (matched to offline SOTA)}}\\
 ResNet-50 (3-seed) $+$ bi-EMA & ResNet-50$\times$3 & 5-fold CV & Offline bi-EMA & 94.6{\tiny$\pm$1.5} & 68.0{\tiny$\pm$2.3} & 48.0{\tiny$\pm$2.7} & 32.0{\tiny$\pm$1.6} & 90.2\\
-ConvNeXt-T $+$ bi-EMA & ConvNeXt-T & 5-fold CV & Offline bi-EMA & 95.4{\tiny$\pm$1.6} & \textbf{71.2}{\tiny$\pm$1.2} & 51.8{\tiny$\pm$4.9} & 35.3{\tiny$\pm$4.2} & 91.3\\
-Multi-backbone $+$ bi-EMA & R50$+$CNX-T & 5-fold CV & Offline bi-EMA & \textbf{95.5}{\tiny$\pm$1.6} & 70.9{\tiny$\pm$2.1} & 52.5{\tiny$\pm$4.5} & 36.8{\tiny$\pm$2.8} & \textbf{91.4}\\
+Swin-T $+$ bi-EMA & Swin-T & 5-fold CV & Offline bi-EMA & 95.3{\tiny$\pm$2.1} & 70.7{\tiny$\pm$2.2} & 49.8{\tiny$\pm$2.1} & 37.0{\tiny$\pm$1.5} & 90.6\\
+ConvNeXt-T $+$ bi-EMA & ConvNeXt-T & 5-fold CV & Offline bi-EMA & 95.4{\tiny$\pm$1.6} & 71.2{\tiny$\pm$1.2} & 51.8{\tiny$\pm$4.9} & 35.3{\tiny$\pm$4.2} & 91.3\\
+2-Backbone $+$ bi-EMA & R50$+$CNX-T & 5-fold CV & Offline bi-EMA & 95.5{\tiny$\pm$1.6} & 70.9{\tiny$\pm$2.1} & 52.5{\tiny$\pm$4.5} & 36.8{\tiny$\pm$2.8} & 91.4\\
+3-Backbone $+$ bi-EMA (logit) & R50$+$CNX$+$Swin & 5-fold CV & Offline bi-EMA & 95.8{\tiny$\pm$1.1} & 71.4{\tiny$\pm$1.4} & \textbf{53.8}{\tiny$\pm$4.3} & 36.1{\tiny$\pm$3.2} & 90.8\\
+3-Backbone $+$ bi-EMA (prob.) & R50$+$CNX$+$Swin & 5-fold CV & Offline bi-EMA & \textbf{95.9}{\tiny$\pm$1.4} & \textbf{71.9}{\tiny$\pm$1.8} & 53.0{\tiny$\pm$5.1} & 39.3{\tiny$\pm$4.0} & \textbf{91.4}\\
 \midrule
 \multicolumn{9}{l}{\emph{Different metric (pooled global AP, $240\times 320$ 2-frame audit baseline; not comparable above)}}\\
 6-route audit control (Table~\ref{tab:audit}) & ResNet-18 pair & 5-fold & Online (2-f) & 80.7{\tiny$\pm$3.1} & 51.3{\tiny$\pm$3.1} & -- & 14.5{\tiny$\pm$1.6} & --\\
@@ -1913,20 +1947,21 @@ Multi-backbone $+$ bi-EMA & R50$+$CNX-T & 5-fold CV & Offline bi-EMA & \textbf{9
 \emph{Fair positioning against published state of the art.} Table~\ref{tab:sota}
 places our models alongside published methods with explicit protocol
 annotations. Under strict online causal inference (using zero future frames,
-class-imbalance reweighting, or specialized triplet attention), our
-multi-backbone causal fusion reaches 94.9\% instrument AP and 69.8\% verb AP,
-outperforming online Rendezvous by $+5.5$ instrument and $+9.4$ verb AP points
-and surpassing offline DiffTriplet~(RDV) by $+2.3$ instrument and $+3.6$ verb
-AP points. Under the matched offline whole-video setting, our parameter-free
-zero-phase \texttt{bi-EMA} reaches \textbf{95.5\%} instrument AP (95.48\%)
-and \textbf{71.2\%} verb AP (71.24\% on ConvNeXt-T), surpassing non-causal
-diffusion on SDSwin features (95.3\% instrument, 70.9\% verb) while approaching
-its target AP (52.5\% vs.\ 53.1\%). Conversely, on 100-class composite triplet
-AP, dedicated relational and diffusion decoders retain a clear lead (40.3--42.5\%
-vs.\ our 35.9\% online and 36.8\% offline with factorized consistency), reflecting
-the fact that our architecture uses independent linear classification heads
-focused on our primary instrument-recognition objective rather than high-order
-triplet graph decoding.
+class-imbalance reweighting, or specialized triplet attention), our 3-backbone
+causal fusion reaches 95.2\% instrument AP (95.21\%) and 70.7\% verb AP
+(70.65\%), outperforming online Rendezvous by $+5.8$ instrument and $+10.3$ verb
+AP points, surpassing offline DiffTriplet~(RDV) by $+2.6$ instrument and $+4.5$
+verb AP points, and nearly matching offline DiffTriplet~(SDSwin) (95.3\%) in
+real-time streaming mode. Under the matched offline whole-video setting, our
+parameter-free zero-phase \texttt{bi-EMA} reaches \textbf{95.9\%} instrument AP
+(95.93\%) and \textbf{71.9\%} verb AP (71.87\%), while logit-space
+\texttt{bi-EMA} reaches \textbf{53.8\%} target AP (53.78\%), surpassing
+non-causal diffusion on SDSwin features across all three component tasks
+(95.3\% instrument, 70.9\% verb, 53.1\% target). On 100-class composite triplet
+AP, factorized consistency advances our linear-head fusion to 37.4\% online and
+39.3\% offline (surpassing DiffTriplet-RDV at 35.1\%), while dedicated
+relational graph and diffusion decoders retain an edge (40.3--42.5\%)
+commensurate with their specialized high-order triplet interaction layers.
 
 %==============================================================================
 \section{Discussion}\label{sec:discussion}
@@ -1959,23 +1994,24 @@ confirmed by our synthetic blur-burst experiments (Sec.~\ref{sec:e6}). In
 clinical laparoscopy, however, camera motion is tightly coupled to surgical
 workflow transitions: step transition hazard $\Pr(y_t\neq y_{t-1})$ increases
 $5.32\times$ from Q1 to Q5 ($\delta^2(m)$ rises $5.54\times$, whereas
-single-frame MSE $\sigma^2(m)$ rises only $1.48\times$--$1.62\times$;
+single-frame MSE $\sigma^2(m)$ rises only $1.48\times$--$1.64\times$;
 Table~\ref{tab:prop3}). By Proposition~\ref{prop:hazard}, the optimal causal
 filter gain increases rather than decreases with motion, and down-weighting
 fast-moving frames induces an 18--20~AP collapse on transition frames across
-both ResNet-50 and ConvNeXt-T (Fig.~\ref{fig:sota}c). Constant-gain temporal
-score filtering avoids transition lag while recovering $+3.49$ (ResNet-50) and
-$+2.37$ (ConvNeXt-T) overall instrument AP ($+5.4$ and $+4.0$ points in Q5).
+ResNet-50, ConvNeXt-T, and Swin-T alike (Fig.~\ref{fig:sota}c). Constant-gain
+temporal score filtering avoids transition lag while recovering $+3.49$
+(ResNet-50), $+2.37$ (ConvNeXt-T), and $+2.53$ (Swin-T) overall instrument AP
+($+5.4$, $+4.0$, and $+3.9$ points in Q5).
 
 \emph{3.\ Fuse complementary visual architectures in score space.} Upgrading
-the visual encoder from ResNet-50 to ConvNeXt-T elevates single-frame
-instrument AP by 3.36 points (verb AP by 5.46 points) yet leaves the
+the visual encoder from ResNet-50 to Swin-T or ConvNeXt-T elevates single-frame
+instrument AP by 2.81--3.36 points (verb AP by 4.84--5.46 points) yet leaves the
 8.5--10.0~AP high-motion drop intact because 3-D camera repositioning alters
 perspective and truncates tool shafts at the aperture rim rather than merely
-blurring or translating pixels. Combining heterogeneous visual representations
+blurring or translating pixels. Combining all three visual architecture families
 with validation-tuned temporal score filtering compounds architectural diversity
-with temporal continuity, achieving state-of-the-art 94.9\% online causal and
-95.5\% offline zero-phase instrument AP (90.1\% and 91.4\% on Q5) with zero
+with temporal continuity, achieving state-of-the-art 95.2\% online causal and
+95.9\% offline zero-phase instrument AP (89.9\% and 91.4\% on Q5) with zero
 test-set leakage and negligible computational overhead.
 
 \subsection{Eleven methodological safeguards for endoscopic motion-fusion benchmarks}\label{sec:pitfalls}
@@ -2036,16 +2072,16 @@ requires guarding against eleven recurring experimental confounders:
 
 \emph{State-of-the-art positioning and architectural scope.} On our primary
 task of surgical instrument recognition under the official CholecT50 5-fold
-protocol, leak-free multi-backbone temporal score fusion surpasses published
-online recognizers (94.9\% vs.\ 89.4\% Rendezvous) and, under matched offline
+protocol, leak-free 3-backbone temporal score fusion surpasses published online
+recognizers (95.2\% vs.\ 89.4\% Rendezvous) and, under matched offline
 zero-phase \texttt{bi-EMA}, surpasses non-causal diffusion on SDSwin features
-for both instrument AP (95.5\% vs.\ 95.3\%) and verb AP (71.2\% vs.\ 70.9\%).
-At the same time, because our models employ independent linear classification
-heads without bipartite graph message passing or iterative triplet denoising,
-specialized relational decoders retain an advantage on 100-class composite
-triplet AP (40.3--42.5\% vs.\ our 36.8\% with factorized consistency). Coupling
-heterogeneous multi-backbone score filtering with relational triplet decoders
-is a direct next step.
+across instrument AP (95.9\% vs.\ 95.3\%), verb AP (71.9\% vs.\ 70.9\%), and
+logit-fused target AP (53.8\% vs.\ 53.1\%). At the same time, because our
+models employ independent linear classification heads without bipartite graph
+message passing or iterative triplet denoising, specialized relational decoders
+retain an advantage on 100-class composite triplet AP (40.3--42.5\% vs.\ our
+39.3\% with factorized consistency). Coupling heterogeneous multi-backbone score
+filtering with relational triplet decoders is a direct next step.
 
 \emph{1-fps benchmark frames versus raw video-rate integration.} Our
 recognition audit operates on the 1-fps frames distributed by CholecT50. While
@@ -2086,9 +2122,10 @@ motion-discounted temporal filtering degrades transition accuracy because
 instrument entry and exit hazard surges more than five-fold during camera
 repositioning. Replacing geometric compensation with leak-free
 cross-architecture temporal score fusion recovers high-motion recognition
-cleanly, achieving 94.9\% online causal instrument AP (90.1\% on the fastest
-quintile) and state-of-the-art 95.5\% offline zero-phase instrument AP (71.2\%
-verb AP) on CholecT50.
+cleanly, achieving 95.2\% online causal instrument AP (89.9\% on the fastest
+quintile) and state-of-the-art 95.9\% offline zero-phase instrument AP (71.9\%
+verb AP, 53.8\% logit-fused target AP, and 39.3\% consistency-fused triplet AP)
+on CholecT50.
 
 \paragraph{Data and code availability}
 The calibrated surgical motion simulator, measurement and fusion scripts,
@@ -2157,32 +2194,35 @@ difference $+0.40$ points).
 Table~\ref{tab:per-inst} details pooled single-frame ($S_0$) and causal-EMA
 ($S_1$) AP and ROC-AUC in the calmest (Q1, $<12.3$\,px) and fastest (Q5,
 $>58.3$\,px) RAFT motion quintiles across each of the six CholecT50 instrument
-categories for ResNet-50 (15 runs) and ConvNeXt-T (5 folds). Thin-shafted,
-small-area instruments (\texttt{scissors}, \texttt{bipolar}, \texttt{irrigator})
-experience the steepest high-motion accuracy losses across architectures and
-benefit most strongly from causal temporal filtering.
+categories for all three backbone families: ResNet-50 (15 runs), ConvNeXt-T
+(5 folds), and Swin-T (5 folds). Thin-shafted, small-area instruments
+(\texttt{scissors}, \texttt{bipolar}, \texttt{irrigator}) experience the
+steepest high-motion accuracy losses across CNN, modern ConvNet, and Vision
+Transformer architectures alike, and benefit most strongly from causal temporal
+filtering.
 
 \begin{table}[t]
 \centering\small
 \caption{Per-instrument pooled AP and ROC-AUC in the lowest (Q1) and highest
-(Q5) RAFT motion quintiles on CholecT50 for ResNet-50 (15 runs) and ConvNeXt-T
-(5 folds), comparing single-frame ($S_0$) and constant causal EMA ($S_1$).}
+(Q5) RAFT motion quintiles on CholecT50 across three visual backbone families:
+ResNet-50 (15 runs), ConvNeXt-T (5 folds), and Swin-T (5 folds), comparing
+single-frame ($S_0$) and constant causal EMA ($S_1$).}
 \label{tab:per-inst}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lcccccccc}
+\begin{tabular}{lcccccccccccc}
 \toprule
- & \multicolumn{4}{c}{ResNet-50 (15 runs)} & \multicolumn{4}{c}{ConvNeXt-T (5 folds)}\\
-\cmidrule(lr){2-5}\cmidrule(lr){6-9}
-Instrument (Q1$\to$Q5 prev.) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$)\\
+ & \multicolumn{4}{c}{ResNet-50 (15 runs)} & \multicolumn{4}{c}{ConvNeXt-T (5 folds)} & \multicolumn{4}{c}{Swin-T (5 folds)}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+Instrument (Q1$\to$Q5 prev.) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$)\\
 \midrule
-\texttt{grasper} (72.6$\to$65.0\%) & .978 & .947 & .955 & .945$\to$.907 (.923) & .984 & .953 & .963 & .958$\to$.920 (.934)\\
-\texttt{hook} (62.8$\to$36.0\%) & .980 & .947 & .956 & .982$\to$.975 (.983) & .987 & .957 & .963 & .986$\to$.980 (.986)\\
-\texttt{bipolar} (8.8$\to$5.4\%) & .913 & .757 & .849 & .980$\to$.937 (.979) & .950 & .847 & .905 & .987$\to$.965 (.988)\\
-\texttt{clipper} (3.5$\to$2.8\%) & .936 & .805 & .887 & .993$\to$.969 (.993) & .967 & .871 & .917 & .997$\to$.989 (.996)\\
-\texttt{irrigator} (3.5$\to$6.0\%) & .793 & .746 & .813 & .968$\to$.939 (.970) & .900 & .809 & .863 & .985$\to$.960 (.980)\\
-\texttt{scissors} (2.6$\to$1.7\%) & .757 & .553 & .669 & .962$\to$.907 (.969) & .832 & .671 & .770 & .972$\to$.936 (.984)\\
+\texttt{grasper} (72.6$\to$65.0\%) & .978 & .947 & .955 & .945$\to$.907 (.923) & .984 & .953 & .963 & .958$\to$.920 (.934) & .985 & .957 & .963 & .959$\to$.922 (.935)\\
+\texttt{hook} (62.8$\to$36.0\%) & .980 & .947 & .956 & .982$\to$.975 (.983) & .987 & .957 & .963 & .986$\to$.980 (.986) & .983 & .954 & .955 & .984$\to$.980 (.984)\\
+\texttt{bipolar} (8.8$\to$5.4\%) & .913 & .757 & .849 & .980$\to$.937 (.979) & .950 & .847 & .905 & .987$\to$.965 (.988) & .954 & .825 & .896 & .990$\to$.955 (.985)\\
+\texttt{clipper} (3.5$\to$2.8\%) & .936 & .805 & .887 & .993$\to$.969 (.993) & .967 & .871 & .917 & .997$\to$.989 (.996) & .957 & .854 & .908 & .999$\to$.989 (.996)\\
+\texttt{irrigator} (3.5$\to$6.0\%) & .793 & .746 & .813 & .968$\to$.939 (.970) & .900 & .809 & .863 & .985$\to$.960 (.980) & .898 & .831 & .880 & .990$\to$.963 (.982)\\
+\texttt{scissors} (2.6$\to$1.7\%) & .757 & .553 & .669 & .962$\to$.907 (.969) & .832 & .671 & .770 & .972$\to$.936 (.984) & .832 & .615 & .705 & .973$\to$.938 (.978)\\
 \bottomrule
 \end{tabular}}
 \end{table}

@@ -109,10 +109,10 @@ ax.annotate(
 )
 ax.set_xticks(x)
 ax.set_xticklabels(xl, fontsize=6.3)
-ax.set_ylim(78.5, 98.8)
+ax.set_ylim(77.0, 98.8)
 ax.set_xlabel("1-s RAFT motion quintile (px at 480-px height)", fontsize=7.2)
 ax.set_ylabel("Per-fold instrument AP (%)", fontsize=7.4)
-ax.legend(fontsize=5.75, loc="lower left", handlelength=1.8, handletextpad=0.35, labelspacing=0.22)
+ax.legend(fontsize=5.55, loc="lower left", handlelength=1.7, handletextpad=0.35, labelspacing=0.19)
 ax.set_title("(a) Cross-architecture recovery across motion quintiles", fontsize=8.0, fontweight="bold", loc="left")
 
 # =============================================================================
@@ -161,16 +161,16 @@ style_ax(ax, "y")
 tr_r = fh["q5_corruption_transition_tradeoff"]["resnet50_15runs"]
 tr_c = fh["q5_corruption_transition_tradeoff"]["convnext_tiny_5runs"]
 groups = [
-    ("ResNet-50\nStationary", tr_r["Q5_stationary"]),
-    ("ResNet-50\nTransition", tr_r["Q5_transition"]),
-    ("ConvNeXt-T\nStationary", tr_c["Q5_stationary"]),
-    ("ConvNeXt-T\nTransition", tr_c["Q5_transition"]),
+    ("R50\nStat.", tr_r["Q5_stationary"]),
+    ("R50\nTrans.", tr_r["Q5_transition"]),
+    ("CNX-T\nStat.", tr_c["Q5_stationary"]),
+    ("CNX-T\nTrans.", tr_c["Q5_transition"]),
 ]
 if has_swin and "swin_t_5runs" in fh["q5_corruption_transition_tradeoff"]:
     tr_s = fh["q5_corruption_transition_tradeoff"]["swin_t_5runs"]
     groups += [
-        ("Swin-T\nStationary", tr_s["Q5_stationary"]),
-        ("Swin-T\nTransition", tr_s["Q5_transition"]),
+        ("Swin-T\nStat.", tr_s["Q5_stationary"]),
+        ("Swin-T\nTrans.", tr_s["Q5_transition"]),
     ]
 g_idx = np.arange(len(groups))
 w = 0.25
@@ -185,7 +185,7 @@ ax.bar(g_idx + w, s2_vals, width=w, color=C_TEAL, edgecolor="white", lw=0.5, lab
 for i in range(len(groups)):
     if i % 2 == 1:
         drop = s1_vals[i] - s2_vals[i]
-        ax.text(g_idx[i] + w, s2_vals[i] + 0.9, f"-{drop:.1f}", ha="center", va="bottom", fontsize=5.6, fontweight="bold", color="#b91c1c")
+        ax.text(g_idx[i] + w + 0.06, s2_vals[i] + 0.9, f"-{drop:.1f}", ha="center", va="bottom", fontsize=5.4, fontweight="bold", color="#b91c1c")
 
 ax.set_xticks(g_idx)
 ax.set_xticklabels([g[0] for g in groups], fontsize=6.1)
@@ -208,11 +208,17 @@ bench_rows = [
     ("Tripnet [Online 1-f]", 89.1, 1.7, C_GRAY, False),
     ("Rendezvous [Online 1-f]", 89.4, 2.0, C_GRAY, False),
     ("DiffTriplet-RDV [Offline diff.]", 92.6, 1.7, "#94a3b8", False),
-    ("Ours: ConvNeXt-T [Online 1-f]", fs["convnext_single"]["i"]["mean"] * 100, fs["convnext_single"]["i"]["sd"] * 100, C_BLUE, True),
     ("Ours: R50x3+EMA [Online causal]", fs["r50_3seed_ema"]["i"]["mean"] * 100, fs["r50_3seed_ema"]["i"]["sd"] * 100, C_BLUE, True),
+]
+if has_swin and "swin_ema" in fs:
+    bench_rows.append(
+        ("Ours: Swin-T+EMA [Online causal]", fs["swin_ema"]["i"]["mean"] * 100, fs["swin_ema"]["i"]["sd"] * 100, C_BLUE, True)
+    )
+bench_rows += [
     ("Ours: CNX-T+EMA [Online causal]", fs["convnext_ema"]["i"]["mean"] * 100, fs["convnext_ema"]["i"]["sd"] * 100, C_BLUE, True),
     (f"Ours: {fused_tag} [Online causal]", fs[fused_on_key]["i"]["mean"] * 100, fs[fused_on_key]["i"]["sd"] * 100, C_VIOLET, True),
     ("DiffTriplet-SDSwin [Offline diff.]", 95.3, 1.4, C_ORANGE, False),
+    ("Ours: CNX-T [Offline bi-EMA]", fs["convnext_bi_ema"]["i"]["mean"] * 100, fs["convnext_bi_ema"]["i"]["sd"] * 100, C_TEAL, True),
     (f"Ours: {fused_tag} [Offline bi-EMA]", fs[fused_off_key]["i"]["mean"] * 100, fs[fused_off_key]["i"]["sd"] * 100, C_TEAL, True),
 ]
 
@@ -232,7 +238,7 @@ for yi, (blab, bmean, bsd, bcol, is_ours) in enumerate(bench_rows):
 ax.axvline(95.3, color=C_ORANGE, ls="--", lw=0.85, zorder=2)
 ax.set_yticks(y_pos)
 ax.set_yticklabels([r[0] for r in bench_rows], fontsize=5.85)
-ax.set_xlim(85.0, 99.6)
+ax.set_xlim(85.0, 100.6)
 ax.set_xlabel("Official 5-fold video-wise instrument AP (% ± SD)", fontsize=7.2)
 ax.set_title("(d) Fair official 5-fold benchmark by temporal mode", fontsize=8.0, fontweight="bold", loc="left")
 

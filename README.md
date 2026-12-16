@@ -11,8 +11,8 @@ Laparoscopic endoscopes move continuously during surgery, blending camera ego-mo
 1. **Cross-Architecture High-Motion Failure (CholecT50, 100,801 pairs):** Single-frame instrument AP drops by **8.5–10.0 points** from the calmest (Q1) to the fastest (Q5) camera-motion quintile across ResNet-50, ConvNeXt-T, and Swin-T, surviving controls for class prevalence, video identity, image sharpness, and label transitions. Exposure blur accounts for only **7%** of the drop.
 2. **Identifiability Bounds & 20-Hz Homography Chaining (StereoMIS & Simulator v3):** Against da Vinci Xi forward kinematics, living tissue drifts coherently at **6.3–12.9 px/s** while the camera is still. Direct 1-s estimation recovers the camera only above **50 px**; chaining classical 20-Hz sparse homographies lifts fast-camera ($\ge 30$ px) skill from **0.05 to 0.77** without deep flow, yet cannot overcome low-speed tissue drift.
 3. **Controlled Six-Route Audit (1 fps):** None of six canonical 1-fps camera-motion fusion routes (flow compensation, simulator feature fusion, simulator initialization, warp-compensated TCN/FiLM, fixed-aperture ego pretraining, camera-motion augmentation) beats its matched control; strong ego pretraining induces monotonic negative transfer (**-11.8 AP**).
-4. **Corruption–Transition Hazard Trade-Off (Proposition 3):** Instrument entry/exit hazard jumps **5.32x** from Q1 (2.64%) to Q5 (14.07%) while single-frame MSE grows by only **1.48x–1.62x**, causing the optimal causal gain $a_t^*(m)$ to *increase* with motion and making motion-discounted EMA collapse by 18–20 AP on Q5 transitions.
-5. **State-of-the-Art Leak-Free Multi-Backbone Temporal Score Fusion:** Validation-tuned cross-architecture temporal score fusion recovers high-motion accuracy cleanly without any camera model, reaching **94.9%+** online causal and **95.5%+** offline zero-phase instrument AP on the official 5-fold CholecT50 split.
+4. **Corruption–Transition Hazard Trade-Off (Proposition 3):** Instrument entry/exit hazard jumps **5.32x** from Q1 (2.64%) to Q5 (14.07%) while single-frame MSE grows by only **1.48x–1.64x**, causing the optimal causal gain $a_t^*(m)$ to *increase* with motion across all three visual backbone families and making motion-discounted EMA collapse by 17.6–20.0 AP on Q5 transitions.
+5. **State-of-the-Art Leak-Free 3-Backbone Temporal Score Fusion:** Validation-tuned cross-architecture temporal score fusion (ResNet-50 + ConvNeXt-T + Swin-T) recovers high-motion accuracy cleanly without any camera model, reaching **95.2%** online causal and **95.9%** offline zero-phase instrument AP (**71.9%** verb AP, **53.8%** logit-fused target AP, **39.3%** factorized-consistency triplet AP) on the official 5-fold CholecT50 split.
 
 ## Official 5-Fold CholecT50 Results (Video-Wise AP, %)
 
@@ -21,14 +21,15 @@ Laparoscopic endoscopes move continuously during surgery, blending camera ego-mo
 | Tripnet (official CV) | Online (1-f) | 89.1 ± 1.7 | 58.8 ± 3.1 | 38.4 ± 1.3 | 25.3 ± 2.4 | -- |
 | Rendezvous (official CV) | Online (1-f) | 89.4 ± 2.0 | 60.4 ± 2.8 | 40.3 ± 2.2 | 29.4 ± 2.5 | -- |
 | DiffTriplet (RDV) | Offline (diff.) | 92.6 ± 1.7 | 66.2 ± 2.1 | 45.0 ± 2.1 | 35.1 ± 2.7 | -- |
-| DiffTriplet (SDSwin) | Offline (diff.) | 95.3 ± 1.4 | 70.9 ± 0.8 | **53.1 ± 2.6** | **40.3 ± 2.5** | -- |
+| DiffTriplet (SDSwin) | Offline (diff.) | 95.3 ± 1.4 | 70.9 ± 0.8 | 53.1 ± 2.6 | **40.3 ± 2.5** | -- |
 | **Ours: ResNet-50 + causal EMA** | Online causal | 92.5 ± 1.7 | 64.3 ± 1.3 | 44.2 ± 2.6 | 28.1 ± 1.7 | 86.2 |
-| **Ours: ConvNeXt-T + causal EMA** | Online causal | 94.7 ± 1.5 | 69.2 ± 1.4 | 49.9 ± 4.4 | 34.0 ± 4.0 | 89.6 |
-| **Ours: Multi-Backbone + causal EMA** | Online causal | **94.9 ± 1.4** | **69.8 ± 1.8** | **51.0 ± 4.4** | 35.9 ± 2.4 | **90.1** |
-| **Ours: ConvNeXt-T + bi-EMA** | Offline bi-EMA | 95.4 ± 1.6 | **71.2 ± 1.2** | 51.8 ± 4.9 | 35.3 ± 4.2 | 91.3 |
-| **Ours: Multi-Backbone + bi-EMA** | Offline bi-EMA | **95.5 ± 1.6** | 70.9 ± 2.1 | 52.5 ± 4.5 | 36.8 ± 2.8 | **91.4** |
-
-*(Table will be updated with final 3-backbone ResNet-50 + ConvNeXt-T + Swin-T metrics upon completion of Swin-T 5-fold validation.)*
+| **Ours: Swin-T + causal EMA** | Online causal | 94.3 ± 2.0 | 68.8 ± 1.9 | 48.4 ± 2.2 | 35.1 ± 1.3 | 88.5 |
+| **Ours: ConvNeXt-T + causal EMA** | Online causal | 94.7 ± 1.5 | 69.0 ± 1.4 | 49.9 ± 4.4 | 34.0 ± 4.0 | 89.6 |
+| **Ours: 3-Backbone + causal EMA** | Online causal | **95.2 ± 1.3** | **70.7 ± 2.3** | **51.4 ± 4.8** | **37.4 ± 4.6** | **89.9** |
+| **Ours: Swin-T + bi-EMA** | Offline bi-EMA | 95.3 ± 2.1 | 70.7 ± 2.2 | 49.8 ± 2.1 | 37.0 ± 1.5 | 90.6 |
+| **Ours: ConvNeXt-T + bi-EMA** | Offline bi-EMA | 95.4 ± 1.6 | 71.2 ± 1.2 | 51.8 ± 4.9 | 35.3 ± 4.2 | 91.3 |
+| **Ours: 3-Backbone + bi-EMA (logit)** | Offline bi-EMA | 95.8 ± 1.1 | 71.4 ± 1.4 | **53.8 ± 4.3** | 36.1 ± 3.2 | 90.8 |
+| **Ours: 3-Backbone + bi-EMA (prob.)** | Offline bi-EMA | **95.9 ± 1.4** | **71.9 ± 1.8** | 53.0 ± 5.1 | 39.3 ± 4.0 | **91.4** |
 
 ## Repository Structure
 
@@ -51,7 +52,8 @@ docs/                    # Cover letter & experimental design documentation
 ```bash
 pip install -r requirements.txt
 
-# 1. Verify all manuscript numbers against saved JSON summaries
+# 1. Verify all manuscript claims & numbers 1:1 against saved JSON summaries
+python -I scripts/verify_manuscript_claims.py
 python -I scripts/audit_all_metrics.py
 
 # 2. Regenerate main figures

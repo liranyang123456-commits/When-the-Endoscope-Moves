@@ -64,14 +64,15 @@ def simplex_grid_2():
 
 
 def simplex_grid_3():
-    grid = []
-    steps = (0.0, 0.15, 0.25, 0.35, 0.5, 0.65, 0.75, 0.85, 1.0)
+    pts = set()
+    steps = (0.0, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 1.0)
     for w1 in steps:
         for w2 in steps:
             w3 = round(1.0 - w1 - w2, 4)
             if -1e-6 <= w3 <= 1.0 + 1e-6:
-                grid.append((w1, w2, max(0.0, w3)))
-    return grid
+                pts.add((round(w1, 4), round(w2, 4), round(max(0.0, w3), 4)))
+    pts.add((round(1 / 3, 4), round(1 / 3, 4), round(1 - 2 * round(1 / 3, 4), 4)))
+    return sorted(pts)
 
 
 def paired_stats(a_folds, b_folds, vid_a, vid_b):
@@ -223,14 +224,14 @@ def main():
     methods = [
         "r50_single", "r50_ema", "r50_3seed_ema", "r50_3seed_bi_ema",
         "convnext_single", "convnext_ema", "convnext_bi_ema",
-        "fused2_single", "fused2_online_ema", "fused2_logit_online_ema", "fused2_online_cons",
-        "fused2_offline_bi_ema", "fused2_logit_offline_bi_ema", "fused2_offline_cons",
+        "fused2_single", "fused2_online_ema", "fused2_online_shared", "fused2_logit_online_ema", "fused2_online_cons",
+        "fused2_offline_bi_ema", "fused2_offline_shared", "fused2_logit_offline_bi_ema", "fused2_offline_cons",
     ]
     if has_swin:
         methods += [
             "swin_single", "swin_ema", "swin_bi_ema",
-            "fused3_single", "fused3_online_ema", "fused3_logit_online_ema", "fused3_online_cons",
-            "fused3_offline_bi_ema", "fused3_logit_offline_bi_ema", "fused3_offline_cons",
+            "fused3_single", "fused3_online_ema", "fused3_online_shared", "fused3_logit_online_ema", "fused3_online_cons",
+            "fused3_offline_bi_ema", "fused3_offline_shared", "fused3_logit_offline_bi_ema", "fused3_offline_cons",
         ]
 
     fold_ap = {mn: {c: [] for c in COMPS} for mn in methods}
@@ -244,40 +245,55 @@ def main():
         if c == "i":
             quint_i[mn].append([float(np.nanmean(classwise(Yi[te & (qbin == b)], pred_full[te & (qbin == b)]))) for b in range(5)])
 
-    def tune_and_apply_fusion(P_list, grid, mode, va, te, vav, tev, is_logit=False):
-        """Tune mixing weights + smoothing strictly on validation videos per component."""
+    def tune_and_apply_fusion(P_list, grid, mode, va, te, vav, tev, is_logit=False, shared_on_inst=False):
+        """Tune mixing weights + smoothing strictly on validation videos.
+        Uses exact linearity of EMA / bi-EMA to precompute per-backbone filtered streams.
+        """
         out_full = {}
         chosen = {}
         sig = lambda x: 1.0 / (1.0 + np.exp(-x))
-        for c in COMPS:
-            best_val, best_cfg = -1.0, None
-            for ws in grid:
-                Xmix = sum(w * P[c] for w, P in zip(ws, P_list))
-                Pmix = sig(Xmix) if is_logit else Xmix
-                if mode == "single":
-                    sc = video_map(video[va], lab[c][va], Pmix[va])
-                    if sc > best_val:
-                        best_val, best_cfg = sc, (ws, None)
-                else:
-                    for a_ in A_GRID:
-                        if is_logit:
-                            Q_va = sig(ema(Xmix, np.full(len(video), a_), seqs, vav) if mode == "online" else bi_ema(Xmix, a_, seqs, vav))
-                        else:
-                            Q_va = ema(Pmix, np.full(len(video), a_), seqs, vav) if mode == "online" else bi_ema(Pmix, a_, seqs, vav)
-                        sc = video_map(video[va], lab[c][va], Q_va[va])
-                        if sc > best_val:
-                            best_val, best_cfg = sc, (ws, a_)
-            ws, a_opt = best_cfg
-            Xmix = sum(w * P[c] for w, P in zip(ws, P_list))
-            Pmix = sig(Xmix) if is_logit else Xmix
+        comps_to_tune = ("i",) if shared_on_inst else COMPS
+
+        pre_va = {}
+        for c in comps_to_tune:
             if mode == "single":
-                Q = Pmix
+                pre_va[c] = {None: [P[c][va] for P in P_list]}
             elif mode == "online":
-                Q = sig(ema(Xmix, np.full(len(video), a_opt), seqs, vav + tev)) if is_logit else ema(Pmix, np.full(len(video), a_opt), seqs, vav + tev)
+                pre_va[c] = {a_: [ema(P[c], np.full(len(video), a_), seqs, vav)[va] for P in P_list] for a_ in A_GRID}
             else:
-                Q = sig(bi_ema(Xmix, a_opt, seqs, vav + tev)) if is_logit else bi_ema(Pmix, a_opt, seqs, vav + tev)
+                pre_va[c] = {a_: [bi_ema(P[c], a_, seqs, vav)[va] for P in P_list] for a_ in A_GRID}
+
+        for c in comps_to_tune:
+            best_val, best_cfg = -1.0, None
+            a_choices = (None,) if mode == "single" else A_GRID
+            y_va = lab[c][va]
+            v_va = video[va]
+            for a_ in a_choices:
+                streams_va = pre_va[c][a_]
+                for ws in grid:
+                    X_va = sum(w * S for w, S in zip(ws, streams_va))
+                    Q_va = sig(X_va) if is_logit else X_va
+                    sc = video_map(v_va, y_va, Q_va)
+                    if sc > best_val:
+                        best_val, best_cfg = sc, (ws, a_)
+            chosen[c] = {"w": list(best_cfg[0]), "a": best_cfg[1]}
+
+        if shared_on_inst:
+            for c in COMPS:
+                chosen[c] = dict(chosen["i"])
+
+        for c in COMPS:
+            ws, a_opt = chosen[c]["w"], chosen[c]["a"]
+            Xmix = sum(w * P[c] for w, P in zip(ws, P_list))
+            if mode == "single":
+                Q = sig(Xmix) if is_logit else Xmix
+            elif mode == "online":
+                Xf = ema(Xmix, np.full(len(video), a_opt), seqs, vav + tev)
+                Q = sig(Xf) if is_logit else Xf
+            else:
+                Xf = bi_ema(Xmix, a_opt, seqs, vav + tev)
+                Q = sig(Xf) if is_logit else Xf
             out_full[c] = Q
-            chosen[c] = {"w": list(ws), "a": a_opt}
         return out_full, chosen
 
     def apply_consistency(Q_dict, va, te):
@@ -349,17 +365,21 @@ def main():
         # 2-backbone fusion (R50 + ConvNeXt-T)
         f2_s, c2_s = tune_and_apply_fusion([Pr_ens, Pc], g2, "single", va, te, vav, tev)
         f2_on, c2_on = tune_and_apply_fusion([Pr_ens, Pc], g2, "online", va, te, vav, tev)
+        f2_ons, _ = tune_and_apply_fusion([Pr_ens, Pc], g2, "online", va, te, vav, tev, shared_on_inst=True)
         f2_lon, c2_lon = tune_and_apply_fusion([Lr_ens, Lc], g2, "online", va, te, vav, tev, is_logit=True)
         f2_on_c, g2_on = apply_consistency(f2_on, va, te)
         f2_off, c2_off = tune_and_apply_fusion([Pr_ens, Pc], g2, "offline", va, te, vav, tev)
+        f2_offs, _ = tune_and_apply_fusion([Pr_ens, Pc], g2, "offline", va, te, vav, tev, shared_on_inst=True)
         f2_loff, c2_loff = tune_and_apply_fusion([Lr_ens, Lc], g2, "offline", va, te, vav, tev, is_logit=True)
         f2_off_c, g2_off = apply_consistency(f2_off, va, te)
         for c in COMPS:
             record("fused2_single", c, f2_s[c], te, tev)
             record("fused2_online_ema", c, f2_on[c], te, tev)
+            record("fused2_online_shared", c, f2_ons[c], te, tev)
             record("fused2_logit_online_ema", c, f2_lon[c], te, tev)
             record("fused2_online_cons", c, f2_on_c[c], te, tev)
             record("fused2_offline_bi_ema", c, f2_off[c], te, tev)
+            record("fused2_offline_shared", c, f2_offs[c], te, tev)
             record("fused2_logit_offline_bi_ema", c, f2_loff[c], te, tev)
             record("fused2_offline_cons", c, f2_off_c[c], te, tev)
         tuned[f"fold{k}"] = {"f2_single": c2_s, "f2_online": c2_on, "f2_logit_online": c2_lon, "f2_offline": c2_off, "f2_logit_offline": c2_loff, "g2_on": g2_on, "g2_off": g2_off}
@@ -376,17 +396,21 @@ def main():
                 record("swin_bi_ema", c, bi_ema(Ps[c], a_off, seqs, tev), te, tev)
             f3_s, c3_s = tune_and_apply_fusion([Pr_ens, Pc, Ps], g3, "single", va, te, vav, tev)
             f3_on, c3_on = tune_and_apply_fusion([Pr_ens, Pc, Ps], g3, "online", va, te, vav, tev)
+            f3_ons, _ = tune_and_apply_fusion([Pr_ens, Pc, Ps], g3, "online", va, te, vav, tev, shared_on_inst=True)
             f3_lon, c3_lon = tune_and_apply_fusion([Lr_ens, Lc, Ls], g3, "online", va, te, vav, tev, is_logit=True)
             f3_on_c, g3_on = apply_consistency(f3_on, va, te)
             f3_off, c3_off = tune_and_apply_fusion([Pr_ens, Pc, Ps], g3, "offline", va, te, vav, tev)
+            f3_offs, _ = tune_and_apply_fusion([Pr_ens, Pc, Ps], g3, "offline", va, te, vav, tev, shared_on_inst=True)
             f3_loff, c3_loff = tune_and_apply_fusion([Lr_ens, Lc, Ls], g3, "offline", va, te, vav, tev, is_logit=True)
             f3_off_c, g3_off = apply_consistency(f3_off, va, te)
             for c in COMPS:
                 record("fused3_single", c, f3_s[c], te, tev)
                 record("fused3_online_ema", c, f3_on[c], te, tev)
+                record("fused3_online_shared", c, f3_ons[c], te, tev)
                 record("fused3_logit_online_ema", c, f3_lon[c], te, tev)
                 record("fused3_online_cons", c, f3_on_c[c], te, tev)
                 record("fused3_offline_bi_ema", c, f3_off[c], te, tev)
+                record("fused3_offline_shared", c, f3_offs[c], te, tev)
                 record("fused3_logit_offline_bi_ema", c, f3_loff[c], te, tev)
                 record("fused3_offline_cons", c, f3_off_c[c], te, tev)
             tuned[f"fold{k}"].update({"f3_single": c3_s, "f3_online": c3_on, "f3_logit_online": c3_lon, "f3_offline": c3_off, "f3_logit_offline": c3_loff, "g3_on": g3_on, "g3_off": g3_off})
@@ -403,6 +427,7 @@ def main():
     contrast_pairs = [
         ("r50_ema_vs_single", "r50_ema", "r50_single", "i"),
         ("convnext_ema_vs_single", "convnext_ema", "convnext_single", "i"),
+        ("fused2_online_vs_r50_3seed_ema", "fused2_online_ema", "r50_3seed_ema", "i"),
         ("fused2_online_vs_convnext_ema", "fused2_online_ema", "convnext_ema", "i"),
         ("fused2_offline_vs_online", "fused2_offline_bi_ema", "fused2_online_ema", "i"),
         ("fused2_offline_vs_convnext_bi", "fused2_offline_bi_ema", "convnext_bi_ema", "i"),
@@ -412,12 +437,15 @@ def main():
     if has_swin:
         contrast_pairs += [
             ("swin_ema_vs_single", "swin_ema", "swin_single", "i"),
+            ("fused3_online_vs_r50_3seed_ema", "fused3_online_ema", "r50_3seed_ema", "i"),
+            ("fused3_online_vs_swin_ema", "fused3_online_ema", "swin_ema", "i"),
             ("fused3_online_vs_convnext_ema", "fused3_online_ema", "convnext_ema", "i"),
             ("fused3_online_vs_fused2_online", "fused3_online_ema", "fused2_online_ema", "i"),
             ("fused3_offline_vs_fused2_offline", "fused3_offline_bi_ema", "fused2_offline_bi_ema", "i"),
             ("fused3_offline_vs_convnext_bi", "fused3_offline_bi_ema", "convnext_bi_ema", "i"),
             ("fused3_offline_vs_online_i", "fused3_offline_bi_ema", "fused3_online_ema", "i"),
-            ("fused3_offline_vs_convnext_bi_v", "fused3_offline_bi_ema", "convnext_bi_ema", "v"),
+            ("fused3_online_cons_vs_ema_ivt", "fused3_online_cons", "fused3_online_ema", "ivt"),
+            ("fused3_offline_cons_vs_bi_ivt", "fused3_offline_cons", "fused3_offline_bi_ema", "ivt"),
         ]
 
     contrasts = {

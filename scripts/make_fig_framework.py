@@ -240,9 +240,9 @@ def build():
     e8_txt = (
         r"• Transition hazard $\Pr(y_t\neq y_{t-1})$ jumps $5.3\times$ (2.6% $\rightarrow$ 14.1%)." + "\n" +
         r"• Motion discounting ($m_0=30$ px) collapses Q5 transition AP" + "\n" +
-        r"   by 18–20 pts (68.5 $\rightarrow$ 50.9% R50; 75.2 $\rightarrow$ 55.2% ConvNeXt)." + "\n" +
+        r"   by 18–20 pts (R50 $-17.6$, Swin-T $-19.4$, ConvNeXt $-20.0$)." + "\n" +
         r"• Validation-tuned constant gain avoids lag while repairing" + "\n" +
-        r"   high-motion loss across CNN and ViT architectures."
+        r"   high-motion loss across CNN, ConvNet, and ViT backbones."
     )
     ax.text(x3 + 0.010, 0.394, e8_txt, ha="left", va="center",
             fontsize=6.35, color=C_INK, linespacing=1.38, zorder=4)
@@ -256,8 +256,8 @@ def build():
     res_txt = (
         r"• Backbones: ResNet-50 (3 seeds) + ConvNeXt-T + Swin-T" + "\n" +
         r"• Zero test leakage: $(\mathbf{w}, a)$ tuned strictly on 5 val videos/fold" + "\n" +
-        r"• Online causal fusion: 94.9%+ Instr. AP (90.1%+ in Q5)" + "\n" +
-        r"• Offline zero-phase bi-EMA: 95.5%+ Instr. AP (surpasses SOTA)"
+        r"• Online causal fusion: 95.2% Instr. AP, 70.7% Verb (89.9% in Q5)" + "\n" +
+        r"• Offline zero-phase bi-EMA: 95.9% Instr., 71.9% Verb (beats SOTA)"
     )
     ax.text(x3 + 0.010, 0.128, res_txt, ha="left", va="center",
             fontsize=6.35, color=C_INK, linespacing=1.42, zorder=4)
