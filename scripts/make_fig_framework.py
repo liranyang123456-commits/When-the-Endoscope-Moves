@@ -236,7 +236,7 @@ def build():
         "Stabilizes continuous camera & tissue-frame tool paths",
         ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.32, zorder=7,
     )
-    ortho_arrow(ax, a1x + sub_w + 0.002, b2a_y + 0.195, a2x - 0.002, b2a_y + 0.195, lw=1.75, ms=11.0)
+    ortho_arrow(ax, a1x + sub_w + 0.002, b2a_y + 0.185, a2x - 0.002, b2a_y + 0.185, lw=1.8, ms=11.2)
 
     # =========================================================================
     # CENTER DIAGNOSTIC PIVOT BANNER (Strictly vertical connectors 2A -> Pivot -> 2B)
@@ -310,7 +310,7 @@ def build():
         "Cuts Q5 action calibration error (ECE) six-fold",
         ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.32, zorder=7,
     )
-    ortho_arrow(ax, a1x + sub_w + 0.002, b2b_y + 0.195, a2x - 0.002, b2b_y + 0.195, lw=1.75, ms=11.0)
+    ortho_arrow(ax, a1x + sub_w + 0.002, b2b_y + 0.185, a2x - 0.002, b2b_y + 0.185, lw=1.8, ms=11.2)
 
     # =========================================================================
     # STAGE 3: Unified Surgical Outputs (Compact, Center-Aligned, Full Space)
@@ -393,18 +393,17 @@ def build():
     )
 
     # =========================================================================
-    # STRICTLY ORTHOGONAL INTER-STAGE ARROWS (Horizontal/Vertical, Zero Crossings)
+    # PURELY STRAIGHT HORIZONTAL INTER-STAGE ARROWS (Zero Bends, Mirror Symmetric)
     # =========================================================================
     xL0, xL1 = lx + lw + 0.002, mx - 0.002
-    ortho_arrow(ax, xL0, 0.740, xL1, 0.740, lw=1.8, ms=11.5)                              # 1A (StereoMIS) -> 2A (straight H)
-    ortho_arrow(ax, xL0, 0.450, xL1, 0.635, mid_frac=0.35, lw=1.75, ms=11.0)              # 1B (Simulator) -> 2A (clean H-V-H)
-    ortho_arrow(ax, xL0, 0.238, xL1, 0.560, mid_frac=0.68, lw=1.60, ms=10.5, ls="--")     # 1C (Clinical) -> 2A 1-fps audit (parallel, zero crossing)
-    ortho_arrow(ax, xL0, 0.160, xL1, 0.160, lw=1.85, ms=11.5)                             # 1C (Clinical) -> 2B main fusion (straight H)
+    y_2a_mid = b2a_y + b2a_h / 2.0  # 0.720 (exact vertical center of Stage 2A)
+    y_2b_mid = b2b_y + b2b_h / 2.0  # 0.218 (exact vertical center of Stage 2B)
+    ortho_arrow(ax, xL0, y_2a_mid, xL1, y_2a_mid, lw=2.0, ms=12.5)  # Stage 1 -> Stage 2A (straight H)
+    ortho_arrow(ax, xL0, y_2b_mid, xL1, y_2b_mid, lw=2.0, ms=12.5)  # Stage 1 -> Stage 2B (straight H)
 
     xR0, xR1 = mx + mw + 0.002, rx - 0.002
-    ortho_arrow(ax, xR0, 0.738, xR1, 0.738, lw=1.8, ms=11.5)                              # 2A -> 3A (straight H)
-    ortho_arrow(ax, xR0, 0.285, xR1, 0.450, mid_frac=0.50, lw=1.8, ms=11.5)               # 2B -> 3B (clean H-V-H)
-    ortho_arrow(ax, xR0, 0.160, xR1, 0.160, lw=1.8, ms=11.5)                              # 2B -> 3C (straight H)
+    ortho_arrow(ax, xR0, y_2a_mid, xR1, y_2a_mid, lw=2.0, ms=12.5)  # Stage 2A -> Stage 3 (straight H)
+    ortho_arrow(ax, xR0, y_2b_mid, xR1, y_2b_mid, lw=2.0, ms=12.5)  # Stage 2B -> Stage 3 (straight H)
 
     fig.savefig(OUT_PDF, bbox_inches="tight", pad_inches=0.025)
     fig.savefig(OUT_PNG, bbox_inches="tight", pad_inches=0.025, dpi=240)

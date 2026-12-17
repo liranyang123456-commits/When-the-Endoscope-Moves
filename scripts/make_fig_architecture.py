@@ -273,15 +273,11 @@ def build():
         ha="center", va="center", fontsize=5.35, color=PAL["ink"], linespacing=1.34, zorder=5,
     )
 
-    # Strictly Orthogonal Inter-Stage Arrows across Panel (a) (zero crossings!)
-    ortho_bus_split(ax, s0x + s0w + 0.002, cy + 0.355, s1x - 0.002, head_centers_y, mid_frac=0.50, lw=1.6, ms=10.5)
-
-    ortho_arrow(ax, s1x + s1w + 0.002, head_centers_y[0], s2x - 0.002, in_ys[0] + 0.019, lw=1.6, ms=10.5)
-    ortho_arrow(ax, s1x + s1w + 0.002, head_centers_y[1], s2x - 0.002, in_ys[1] + 0.019, mid_frac=0.35, lw=1.6, ms=10.5)
-    ortho_arrow(ax, s1x + s1w + 0.002, head_centers_y[2], s2x - 0.002, in_ys[2] + 0.019, mid_frac=0.68, lw=1.6, ms=10.5)
-
-    ortho_arrow(ax, s2x + s2w + 0.002, y_sum, s3x - 0.002, y_sum, lw=1.75, ms=11.0)
-    ortho_arrow(ax, s3x + s3w + 0.002, y_sum, s4x - 0.002, y_sum, lw=1.75, ms=11.0)
+    # Purely Straight Horizontal Inter-Stage Arrows across Panel (a) (Zero Bends, Uniform Axis)
+    ortho_arrow(ax, s0x + s0w + 0.002, y_sum, s1x - 0.002, y_sum, lw=1.9, ms=11.8)
+    ortho_arrow(ax, s1x + s1w + 0.002, y_sum, s2x - 0.002, y_sum, lw=1.9, ms=11.8)
+    ortho_arrow(ax, s2x + s2w + 0.002, y_sum, s3x - 0.002, y_sum, lw=1.9, ms=11.8)
+    ortho_arrow(ax, s3x + s3w + 0.002, y_sum, s4x - 0.002, y_sum, lw=1.9, ms=11.8)
 
     # =========================================================================
     # PANEL (b): Classic 3D Network & Real-Image Trajectory/Audit Modules
