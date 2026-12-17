@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from fig_3d_primitives import (  # noqa: E402
     PAL, crop_surgical_frame, render_flow_field,
-    rbox, banner, curved_arrow, scurve_arrow, draw_cuboid, draw_cnn_row,
+    rbox, banner, curved_arrow, scurve_arrow, ortho_arrow, ortho_bus_split, draw_cuboid, draw_cnn_row,
     place_real_img, place_tilted_frame, draw_op_circle,
 )
 
@@ -157,7 +157,7 @@ def build():
     s1x, s1w = 0.153, 0.274
     rbox(ax, s1x, cy, s1w, ch, zorder=2)
     banner(ax, s1x + 0.006, cy + ch - 0.032, s1w - 0.012, 0.026,
-           "2. Heterogeneous 3-D Encoders & 4-Task Heads", dark=False, fs=6.15)
+           "2. Heterogeneous Visual Encoders & 4-Task Heads", dark=False, fs=6.15)
 
     bb_rows = [
         ("ResNet-50 (×3)", "Residual CNN | 23.8M | 2048-d", "resnet",   cy + 0.330),
@@ -192,17 +192,19 @@ def build():
     banner(ax, s2x + 0.006, cy + ch - 0.032, s2w - 0.012, 0.026,
            "3. Simplex Score Fusion", dark=False, fs=6.15)
 
-    in_ys = [cy + 0.382, cy + 0.314, cy + 0.246]
+    # Align top cuboid center with top backbone row for a straight horizontal top connector
+    in_ys = [cy + 0.369, cy + 0.305, cy + 0.241]
+    y_sum = cy + 0.324
     for idx_s, iy in enumerate(in_ys):
         draw_cuboid(ax, s2x + 0.012, iy, 0.032, 0.038, dx=0.007, dy=0.009,
                     fc=PAL["cub_1"] if idx_s == 0 else (PAL["cub_2"] if idx_s == 1 else PAL["cub_3"]),
                     stripe=True, zorder=5)
-        scurve_arrow(ax, s2x + 0.050, iy + 0.019, s2x + 0.075, cy + 0.333,
+        scurve_arrow(ax, s2x + 0.050, iy + 0.019, s2x + 0.075, y_sum,
                      lw=1.1, ms=8.0, halo=False)
-    draw_op_circle(ax, s2x + 0.088, cy + 0.333, r=0.015, symbol="Σw", asp=asp, fs=5.6, zorder=8)
-    draw_cuboid(ax, s2x + 0.114, cy + 0.275, 0.023, 0.112, dx=0.007, dy=0.011,
+    draw_op_circle(ax, s2x + 0.088, y_sum, r=0.015, symbol="Σw", asp=asp, fs=5.6, zorder=8)
+    draw_cuboid(ax, s2x + 0.114, cy + 0.266, 0.023, 0.112, dx=0.007, dy=0.011,
                 fc=PAL["cub_3"], stripe=True, zorder=6)
-    curved_arrow(ax, s2x + 0.097, cy + 0.333, s2x + 0.113, cy + 0.333, rad=0.0, lw=1.15, ms=8.0, halo=False)
+    curved_arrow(ax, s2x + 0.097, y_sum, s2x + 0.113, y_sum, rad=0.0, lw=1.15, ms=8.0, halo=False)
     ax.text(s2x + s2w / 2, cy + 0.220, "Fused Score Stream (T×131)",
             ha="center", va="center", fontsize=5.3, fontweight="bold", color=PAL["header"], zorder=6)
 
@@ -225,10 +227,10 @@ def build():
     curved_arrow(ax, s3x + s3w - 0.024, cy + 0.215, s3x + 0.024, cy + 0.215, rad=-0.08, lw=1.1, ms=8.0, ls="--", halo=False)
 
     rbox(ax, s3x + 0.007, cy + 0.110, s3w - 0.014, 0.088, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, zorder=3)
-    ax.text(s3x + s3w / 2, cy + 0.178, "Online Causal EMA (Zero Lag)", ha="center", va="center",
-            fontsize=5.6, fontweight="bold", color=PAL["header"], zorder=5)
-    ax.text(s3x + s3w / 2, cy + 0.138, "Constant/boosted gain on past frames\nAvoids 5.3× Q5 transition-lag collapse",
-            ha="center", va="center", fontsize=5.2, color=PAL["ink"], linespacing=1.28, zorder=5)
+    ax.text(s3x + s3w / 2, cy + 0.178, "Online Causal EMA / Prop. 3 Boost", ha="center", va="center",
+            fontsize=5.45, fontweight="bold", color=PAL["header"], zorder=5)
+    ax.text(s3x + s3w / 2, cy + 0.138, "Zero future lookahead (<0.01 ms)\nAvoids 5.32× Q5 transition-lag collapse",
+            ha="center", va="center", fontsize=5.15, color=PAL["ink"], linespacing=1.28, zorder=5)
 
     rbox(ax, s3x + 0.007, cy + 0.014, s3w - 0.014, 0.086, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, zorder=3)
     ax.text(s3x + s3w / 2, cy + 0.080, "Offline Zero-Phase bi-EMA", ha="center", va="center",
@@ -245,17 +247,18 @@ def build():
     rbox(ax, s4x + 0.007, cy + 0.244, s4w - 0.014, 0.220, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.85, zorder=3)
     ax.text(s4x + s4w / 2, cy + 0.444, "Hierarchical Calibration",
             ha="center", va="center", fontsize=5.7, fontweight="bold", color=PAL["header"], zorder=5)
-    for ci, (cl, cy_c) in enumerate([("I(6)", 0.394), ("V(10)", 0.353), ("T(15)", 0.312)]):
-        ax.text(s4x + 0.023, cy + cy_c + 0.011, cl, ha="center", va="center", fontsize=4.85, fontweight="bold", color=PAL["ink"])
-        draw_cuboid(ax, s4x + 0.039, cy + cy_c, 0.016, 0.022, dx=0.004, dy=0.005, fc=PAL["cub_2"], zorder=5)
-        scurve_arrow(ax, s4x + 0.059, cy + cy_c + 0.011, s4x + 0.079, cy + 0.364,
-                     lw=1.0, ms=7.2, halo=False)
+    for ci, (cl, cy_c) in enumerate([("I(6)", 0.404), ("V(10)", 0.371), ("T(15)", 0.338), ("IVT", 0.305)]):
+        ax.text(s4x + 0.023, cy + cy_c + 0.009, cl, ha="center", va="center", fontsize=4.7, fontweight="bold", color=PAL["ink"])
+        draw_cuboid(ax, s4x + 0.039, cy + cy_c, 0.016, 0.019, dx=0.004, dy=0.0045,
+                    fc=PAL["cub_2"] if ci < 3 else PAL["cub_3"], zorder=5)
+        scurve_arrow(ax, s4x + 0.059, cy + cy_c + 0.009, s4x + 0.079, cy + 0.364,
+                     lw=0.95, ms=6.8, halo=False)
     draw_op_circle(ax, s4x + 0.089, cy + 0.364, r=0.012, symbol="×", asp=asp, fs=6.0, zorder=8)
-    draw_cuboid(ax, s4x + 0.109, cy + 0.321, 0.018, 0.084, dx=0.005, dy=0.008, fc=PAL["cub_3"], stripe=True, zorder=6)
-    ax.text(s4x + s4w / 2, cy + 0.272, "Factorized Prior & RTAD Blend\n(I, V, T → 100 Triplets)",
-            ha="center", va="center", fontsize=5.1, color=PAL["ink"], linespacing=1.25, zorder=5)
+    draw_cuboid(ax, s4x + 0.109, cy + 0.318, 0.018, 0.088, dx=0.005, dy=0.008, fc=PAL["cub_3"], stripe=True, zorder=6)
+    ax.text(s4x + s4w / 2, cy + 0.270, "hCal Factorized Prior & RTAD\n(I, V, T + IVT → 100 Triplets)",
+            ha="center", va="center", fontsize=5.0, color=PAL["ink"], linespacing=1.24, zorder=5)
 
-    curved_arrow(ax, s4x + s4w / 2, cy + 0.242, s4x + s4w / 2, cy + 0.208, rad=0.14, lw=1.55, ms=10.5)
+    ortho_arrow(ax, s4x + s4w / 2, cy + 0.242, s4x + s4w / 2, cy + 0.207, lw=1.6, ms=10.5)
 
     rbox(ax, s4x + 0.007, cy + 0.014, s4w - 0.014, 0.190, fc="white", ec=PAL["stage_bd"], lw=0.9, zorder=3)
     banner(ax, s4x + 0.011, cy + 0.168, s4w - 0.022, 0.025, "6 Official Benchmarks", dark=False, fs=5.7)
@@ -270,17 +273,15 @@ def build():
         ha="center", va="center", fontsize=5.35, color=PAL["ink"], linespacing=1.34, zorder=5,
     )
 
-    # Smooth S-Curve Inter-Stage Arrows across Panel (a) (zero box intrusion!)
-    scurve_arrow(ax, s0x + s0w + 0.002, cy + 0.355, s1x - 0.002, head_centers_y[0], lw=1.6, ms=10.5)
-    scurve_arrow(ax, s0x + s0w + 0.002, cy + 0.325, s1x - 0.002, head_centers_y[1], lw=1.6, ms=10.5)
-    scurve_arrow(ax, s0x + s0w + 0.002, cy + 0.295, s1x - 0.002, head_centers_y[2], lw=1.6, ms=10.5)
+    # Strictly Orthogonal Inter-Stage Arrows across Panel (a) (zero crossings!)
+    ortho_bus_split(ax, s0x + s0w + 0.002, cy + 0.355, s1x - 0.002, head_centers_y, mid_frac=0.50, lw=1.6, ms=10.5)
 
-    scurve_arrow(ax, s1x + s1w + 0.002, head_centers_y[0], s2x + 0.010, in_ys[0] + 0.019, lw=1.6, ms=10.5)
-    scurve_arrow(ax, s1x + s1w + 0.002, head_centers_y[1], s2x + 0.010, in_ys[1] + 0.019, arch=0.010, lw=1.6, ms=10.5)
-    scurve_arrow(ax, s1x + s1w + 0.002, head_centers_y[2], s2x + 0.010, in_ys[2] + 0.019, lw=1.6, ms=10.5)
+    ortho_arrow(ax, s1x + s1w + 0.002, head_centers_y[0], s2x - 0.002, in_ys[0] + 0.019, lw=1.6, ms=10.5)
+    ortho_arrow(ax, s1x + s1w + 0.002, head_centers_y[1], s2x - 0.002, in_ys[1] + 0.019, mid_frac=0.35, lw=1.6, ms=10.5)
+    ortho_arrow(ax, s1x + s1w + 0.002, head_centers_y[2], s2x - 0.002, in_ys[2] + 0.019, mid_frac=0.68, lw=1.6, ms=10.5)
 
-    scurve_arrow(ax, s2x + s2w + 0.002, cy + 0.333, s3x - 0.002, cy + 0.333, arch=0.014, lw=1.7, ms=11.0)
-    scurve_arrow(ax, s3x + s3w + 0.002, cy + 0.333, s4x - 0.002, cy + 0.348, arch=0.014, lw=1.7, ms=11.0)
+    ortho_arrow(ax, s2x + s2w + 0.002, y_sum, s3x - 0.002, y_sum, lw=1.75, ms=11.0)
+    ortho_arrow(ax, s3x + s3w + 0.002, y_sum, s4x - 0.002, y_sum, lw=1.75, ms=11.0)
 
     # =========================================================================
     # PANEL (b): Classic 3D Network & Real-Image Trajectory/Audit Modules
@@ -327,7 +328,7 @@ def build():
     bx = b_xs[1]
     rbox(ax, bx, bot_y, cw, bot_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.1, r=0.010, zorder=1)
     banner(ax, bx, bot_y + bot_h - 0.037, cw, 0.037,
-           "(b2) StillNet 3-D U-Net Ego & Stillness Auditor (E3/R2/R3)", dark=True, fs=6.5)
+           "(b2) StillNet 2-D U-Net Ego & Stillness Auditor (E3/R2/R3)", dark=True, fs=6.5)
     rbox(ax, bx + 0.007, bot_y + 0.096, cw - 0.014, 0.240, zorder=2)
 
     place_tilted_frame(ax, A["sim_f"], bx + 0.014, bot_y + 0.148, 0.045, 0.152, shear_y=0.17, zorder=5)

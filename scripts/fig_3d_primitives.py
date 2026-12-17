@@ -140,6 +140,96 @@ def scurve_arrow(ax, x0, y0, x1, y1, arch: float = 0.0, tension: float = 0.54,
     return a
 
 
+def ortho_arrow(ax, x0, y0, x1, y1, mid_frac: float = 0.5, orientation: str = "h",
+                corner: float = 0.004, color=PAL["accent"], lw=1.75,
+                ms=11.2, ls="-", halo=True, zorder=12):
+    """Strictly orthogonal (horizontal/vertical) inter-box arrow with tiny rounded corners.
+
+    - If aligned (|y1-y0| < 1e-4 or |x1-x0| < 1e-4), draws a perfectly straight H or V arrow.
+    - Otherwise draws an H-V-H (orientation='h') or V-H-V (orientation='v') Manhattan path
+      with subtle rounded elbows so bends look crisp and publication-grade.
+    """
+    effects = [pe.Stroke(linewidth=lw + 1.9, foreground="white"), pe.Normal()] if halo else None
+    if abs(y1 - y0) < 1e-4 or abs(x1 - x0) < 1e-4:
+        path = MplPath([(x0, y0), (x1, y1)], [MplPath.MOVETO, MplPath.LINETO])
+    elif orientation == "h":
+        xm = x0 + mid_frac * (x1 - x0)
+        sx1 = 1.0 if xm >= x0 else -1.0
+        sx2 = 1.0 if x1 >= xm else -1.0
+        sy = 1.0 if y1 >= y0 else -1.0
+        rx = min(corner, abs(xm - x0) * 0.45, abs(x1 - xm) * 0.45)
+        ry = min(corner * 1.8, abs(y1 - y0) * 0.45)
+        verts = [
+            (x0, y0),
+            (xm - sx1 * rx, y0),
+            (xm, y0), (xm, y0 + sy * ry),
+            (xm, y1 - sy * ry),
+            (xm, y1), (xm + sx2 * rx, y1),
+            (x1, y1),
+        ]
+        codes = [
+            MplPath.MOVETO,
+            MplPath.LINETO,
+            MplPath.CURVE3, MplPath.CURVE3,
+            MplPath.LINETO,
+            MplPath.CURVE3, MplPath.CURVE3,
+            MplPath.LINETO,
+        ]
+        path = MplPath(verts, codes)
+    else:
+        ym = y0 + mid_frac * (y1 - y0)
+        sy1 = 1.0 if ym >= y0 else -1.0
+        sy2 = 1.0 if y1 >= ym else -1.0
+        sx = 1.0 if x1 >= x0 else -1.0
+        ry = min(corner * 1.8, abs(ym - y0) * 0.45, abs(y1 - ym) * 0.45)
+        rx = min(corner, abs(x1 - x0) * 0.45)
+        verts = [
+            (x0, y0),
+            (x0, ym - sy1 * ry),
+            (x0, ym), (x0 + sx * rx, ym),
+            (x1 - sx * rx, ym),
+            (x1, ym), (x1, ym + sy2 * ry),
+            (x1, y1),
+        ]
+        codes = [
+            MplPath.MOVETO,
+            MplPath.LINETO,
+            MplPath.CURVE3, MplPath.CURVE3,
+            MplPath.LINETO,
+            MplPath.CURVE3, MplPath.CURVE3,
+            MplPath.LINETO,
+        ]
+        path = MplPath(verts, codes)
+    a = FancyArrowPatch(
+        path=path,
+        arrowstyle="-|>,head_length=0.56,head_width=0.34",
+        mutation_scale=ms,
+        color=color, lw=lw, linestyle=ls, zorder=zorder,
+        path_effects=effects,
+    )
+    ax.add_patch(a)
+    return a
+
+
+def ortho_bus_split(ax, x0, y0, x1, y_targets, mid_frac: float = 0.50,
+                    color=PAL["accent"], lw=1.65, ms=10.5, halo=True, zorder=12):
+    """Strictly orthogonal 1-to-N horizontal-vertical-horizontal distribution bus with seamless T-junctions."""
+    xm = x0 + mid_frac * (x1 - x0)
+    ys_all = list(y_targets) + [y0]
+    ymin, ymax = min(ys_all), max(ys_all)
+    # Draw white halo layer underneath first so junctions never get notched
+    if halo:
+        ax.plot([x0, xm], [y0, y0], color="white", lw=lw + 2.0, solid_capstyle="round", zorder=zorder - 0.2)
+        ax.plot([xm, xm], [ymin, ymax], color="white", lw=lw + 2.0, solid_capstyle="round", zorder=zorder - 0.2)
+        for yt in y_targets:
+            ax.plot([xm, x1 - 0.004], [yt, yt], color="white", lw=lw + 2.0, solid_capstyle="round", zorder=zorder - 0.2)
+    # Crisp foreground stem, spine, and horizontal arrow branches
+    ax.plot([x0, xm], [y0, y0], color=color, lw=lw, solid_capstyle="round", zorder=zorder + 0.1)
+    ax.plot([xm, xm], [ymin, ymax], color=color, lw=lw, solid_capstyle="round", zorder=zorder + 0.1)
+    for yt in y_targets:
+        ortho_arrow(ax, xm, yt, x1, yt, color=color, lw=lw, ms=ms, halo=False, zorder=zorder + 0.1)
+
+
 def draw_cuboid(ax, x, y, w, h, dx=0.008, dy=0.012, fc=PAL["cub_2"],
                 ec=PAL["cub_edge"], lw=0.72, grid=0, stripe=False, label: str = "",
                 label_fs: float = 4.8, zorder=5):

@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from fig_3d_primitives import (  # noqa: E402
     PAL, crop_surgical_frame, render_flow_field,
-    rbox, banner, curved_arrow, scurve_arrow, draw_cuboid, draw_cnn_row,
+    rbox, banner, curved_arrow, scurve_arrow, ortho_arrow, draw_cuboid, draw_cnn_row,
     place_real_img, place_tilted_frame, draw_op_circle,
 )
 
@@ -131,8 +131,8 @@ def build():
     )
     ax.text(
         0.5, 0.945,
-        "1. Multi-Source Surgical Inputs   →   2A. Geometric Identifiability & ≥20 Hz Trajectory Stabilization   →   2B. Leak-Free 3-Backbone & Hazard-Aware Fusion   →   3. Unified Outputs",
-        ha="center", va="center", fontsize=6.3, color=PAL["slate"],
+        "1. Multi-Source Inputs   →   2A. Geometric Audit & ≥20 Hz Stabilization (Paths)   |   Diagnostic Pivot   →   2B. Multi-Backbone Score Fusion (1 fps)   →   3. Unified Outputs",
+        ha="center", va="center", fontsize=6.25, color=PAL["slate"],
     )
 
     # Symmetric 3-column geometry with clean S-curve channels (width 0.042 each side)
@@ -236,21 +236,21 @@ def build():
         "Stabilizes continuous camera & tissue-frame tool paths",
         ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.32, zorder=7,
     )
-    scurve_arrow(ax, a1x + sub_w + 0.002, b2a_y + 0.202, a2x - 0.002, b2a_y + 0.202, arch=0.012, lw=1.75, ms=11.0)
+    ortho_arrow(ax, a1x + sub_w + 0.002, b2a_y + 0.195, a2x - 0.002, b2a_y + 0.195, lw=1.75, ms=11.0)
 
     # =========================================================================
-    # CENTER DIAGNOSTIC PIVOT BANNER (Symmetric curved connectors 2A -> 2B)
+    # CENTER DIAGNOSTIC PIVOT BANNER (Strictly vertical connectors 2A -> Pivot -> 2B)
     # =========================================================================
     piv_y, piv_h = 0.451, 0.032
     banner(ax, mx + 0.018, piv_y, mw - 0.036, piv_h,
-           "Diagnostic Pivot: 1-fps warps fail (<50 px) & Q5 transition hazard jumps 5.3×  →  Fuse in Score Space",
-           dark=False, fs=5.85, zorder=8)
+           "Diagnostic Pivot: 1-fps warps fail (<50 px) & Q5 transition hazard jumps 5.32×  →  Fuse in Score Space",
+           dark=False, fs=5.8, zorder=8)
     mid_cx = mx + mw / 2
-    # Symmetric twin curved arrows bridging 2A -> Pivot -> 2B with crisp breathing gaps
-    curved_arrow(ax, mid_cx - 0.11, b2a_y - 0.002, mid_cx - 0.07, piv_y + piv_h + 0.002, rad=0.20, lw=1.55, ms=9.5)
-    curved_arrow(ax, mid_cx + 0.11, b2a_y - 0.002, mid_cx + 0.07, piv_y + piv_h + 0.002, rad=-0.20, lw=1.55, ms=9.5)
-    curved_arrow(ax, mid_cx - 0.07, piv_y - 0.002, mid_cx - 0.11, 0.426, rad=0.20, lw=1.55, ms=9.5)
-    curved_arrow(ax, mid_cx + 0.07, piv_y - 0.002, mid_cx + 0.11, 0.426, rad=-0.20, lw=1.55, ms=9.5)
+    # Symmetric twin strictly vertical arrows bridging 2A -> Pivot -> 2B
+    ortho_arrow(ax, mid_cx - 0.09, b2a_y - 0.002, mid_cx - 0.09, piv_y + piv_h + 0.002, lw=1.6, ms=9.8)
+    ortho_arrow(ax, mid_cx + 0.09, b2a_y - 0.002, mid_cx + 0.09, piv_y + piv_h + 0.002, lw=1.6, ms=9.8)
+    ortho_arrow(ax, mid_cx - 0.09, piv_y - 0.002, mid_cx - 0.09, 0.426, lw=1.6, ms=9.8)
+    ortho_arrow(ax, mid_cx + 0.09, piv_y - 0.002, mid_cx + 0.09, 0.426, lw=1.6, ms=9.8)
 
     # =========================================================================
     # STAGE 2B: Heterogeneous Multi-Backbone & Hazard-Aware Fusion
@@ -264,7 +264,7 @@ def build():
     # Module 2B-1: Classic 3D Neural Network Cuboid Streams
     rbox(ax, a1x, b2b_y + 0.009, sub_w, sub_h, zorder=2)
     banner(ax, a1x + 0.006, b2b_y + sub_h - 0.023, sub_w - 0.012, 0.026,
-           "Complementary 3-D Visual Backbones", dark=False, fs=6.15)
+           "Complementary Visual Backbones", dark=False, fs=6.15)
     rows_3d = [
         ("ResNet-50",   "resnet",   b2b_y + 0.276),
         ("ConvNeXt-T",  "convnext", b2b_y + 0.203),
@@ -306,11 +306,11 @@ def build():
     draw_mini_ema_inset(fig, [a2x + 0.113, b2b_y + 0.102, 0.097, 0.198], A["qc"])
     ax.text(
         a2x + sub_w / 2, b2b_y + 0.042,
-        "Constant/boosted gain avoids 5.3x Q5 transition lag\n"
+        "Constant/boosted gain avoids 5.32× Q5 transition lag\n"
         "Cuts Q5 action calibration error (ECE) six-fold",
         ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.32, zorder=7,
     )
-    scurve_arrow(ax, a1x + sub_w + 0.002, b2b_y + 0.202, a2x - 0.002, b2b_y + 0.202, arch=0.012, lw=1.75, ms=11.0)
+    ortho_arrow(ax, a1x + sub_w + 0.002, b2b_y + 0.195, a2x - 0.002, b2b_y + 0.195, lw=1.75, ms=11.0)
 
     # =========================================================================
     # STAGE 3: Unified Surgical Outputs (Compact, Center-Aligned, Full Space)
@@ -323,11 +323,25 @@ def build():
     banner(ax, rx + 0.010, c1a_y + c1_h - 0.032, rw - 0.020, 0.026,
            "Stabilized Camera & Tool Paths", dark=False, fs=6.2)
     place_real_img(ax, A["sm_mask"], rx + 0.012, c1a_y + 0.098, rw - 0.024, 0.138, zorder=4)
-    tx = np.linspace(rx + 0.032, rx + rw - 0.032, 24)
-    ty_gt = c1a_y + 0.158 + 0.030 * np.sin(np.linspace(0, 2.6, 24))
-    ty_raw = ty_gt + 0.024 * np.cos(np.linspace(0, 4.5, 24))
-    ax.plot(tx, ty_raw, ls=":", lw=1.25, color="#F8FAFC", zorder=6)
-    ax.plot(tx, ty_gt, ls="-", lw=1.8, color="#FACC15", zorder=7)
+    # Overlay actual normalized StereoMIS 5-s tool trajectories (raw vs 20-Hz compensated)
+    ig_r = A["sm_clip"]["inst_gt_xy"]
+    ic_r = A["sm_clip"]["inst_sp20_xy"]
+    ir_r = A["sm_clip"]["inst_raw_xy"]
+    all_xy = np.vstack([ig_r, ic_r, ir_r])
+    xmin_p, ymin_p = all_xy.min(axis=0)
+    xmax_p, ymax_p = all_xy.max(axis=0)
+    span_x = max(float(xmax_p - xmin_p), 1.0)
+    span_y = max(float(ymax_p - ymin_p), 1.0)
+    def _map_xy(arr):
+        mx_p = rx + 0.026 + (arr[:, 0] - xmin_p) / span_x * (rw - 0.052)
+        my_p = c1a_y + 0.224 - (arr[:, 1] - ymin_p) / span_y * 0.112
+        return mx_p, my_p
+    x_ir, y_ir = _map_xy(ir_r)
+    x_ig, y_ig = _map_xy(ig_r)
+    x_ic, y_ic = _map_xy(ic_r)
+    ax.plot(x_ir, y_ir, ls=":", lw=1.25, color="#F8FAFC", zorder=6)
+    ax.plot(x_ig, y_ig, ls="-", lw=1.75, color="#FACC15", zorder=7)
+    ax.plot(x_ic, y_ic, ls="--", lw=1.35, color="#38BDF8", zorder=8)
     ax.text(
         rx + rw / 2, c1a_y + 0.049,
         "StereoMIS 5-s Camera ATE Cut 60.1%\n"
@@ -341,13 +355,14 @@ def build():
     banner(ax, rx + 0.010, c1b_y + c1_h - 0.032, rw - 0.020, 0.026,
            "Surgical Instrument Recognition", dark=False, fs=6.2)
     place_real_img(ax, A["ch_alt"], rx + 0.012, c1b_y + 0.098, 0.092, 0.138, zorder=4)
-    tools_demo = [("Irrigator", 0.91), ("Grasper", 0.88), ("Hook", 0.06)]
+    # Exact measured probabilities on displayed VID14 Q5 frame (Irrigator, 52.7 px/s)
+    tools_demo = [("Irrigator (On.)", 0.88), ("Irrigator (Off.)", 0.87), ("1-f ResNet-50", 0.15)]
     for ti, (tn, tv) in enumerate(tools_demo):
         by = c1b_y + 0.206 - ti * 0.043
         ax.text(rx + 0.151, by + 0.013, f"{tn}: {tv:.2f}", ha="center", va="center",
-                fontsize=5.05, fontweight="bold", color=PAL["ink"], zorder=5)
+                fontsize=4.95, fontweight="bold", color=PAL["ink"], zorder=5)
         rbox(ax, rx + 0.109, by - 0.006, 0.085, 0.011, fc="#E2E8F0", ec="none", r=0.002, zorder=4)
-        rbox(ax, rx + 0.109, by - 0.006, 0.085 * tv, 0.011, fc=PAL["accent"], ec="none", r=0.002, zorder=5)
+        rbox(ax, rx + 0.109, by - 0.006, 0.085 * tv, 0.011, fc=PAL["accent"] if ti < 2 else "#94A3B8", ec="none", r=0.002, zorder=5)
     ax.text(
         rx + rw / 2, c1b_y + 0.049,
         "High-Motion Q5 Drop Fully Repaired\n"
@@ -361,13 +376,14 @@ def build():
     banner(ax, rx + 0.010, c1c_y + c1_h - 0.032, rw - 0.020, 0.026,
            "Surgical Action & Triplet SOTA", dark=False, fs=6.2)
     place_real_img(ax, A["ch_curr"], rx + 0.012, c1c_y + 0.098, 0.092, 0.138, zorder=4)
-    acts_demo = [("Coagulate", 0.87), ("Bipolar+Liv.", 0.81), ("Dissect", 0.05)]
+    # Exact measured probabilities on displayed VID25 Q5 frame (Bipolar, Coagulate, Liver; 137.5 px/s)
+    acts_demo = [("Coagulate (V)", 0.87), ("Triplet (IVT)", 0.81), ("1-f R50 (V)", 0.06)]
     for ti, (tn, tv) in enumerate(acts_demo):
         by = c1c_y + 0.206 - ti * 0.043
         ax.text(rx + 0.151, by + 0.013, f"{tn}: {tv:.2f}", ha="center", va="center",
-                fontsize=5.05, fontweight="bold", color=PAL["ink"], zorder=5)
+                fontsize=4.95, fontweight="bold", color=PAL["ink"], zorder=5)
         rbox(ax, rx + 0.109, by - 0.006, 0.085, 0.011, fc="#E2E8F0", ec="none", r=0.002, zorder=4)
-        rbox(ax, rx + 0.109, by - 0.006, 0.085 * tv, 0.011, fc=PAL["header"], ec="none", r=0.002, zorder=5)
+        rbox(ax, rx + 0.109, by - 0.006, 0.085 * tv, 0.011, fc=PAL["header"] if ti < 2 else "#94A3B8", ec="none", r=0.002, zorder=5)
     ax.text(
         rx + rw / 2, c1c_y + 0.049,
         "10 Action Verbs, IV/IT & 100 Triplets\n"
@@ -377,18 +393,18 @@ def build():
     )
 
     # =========================================================================
-    # GRACEFUL BEZIER S-CURVE INTER-STAGE ARROWS (Zero Crossings, Zero Collisions)
+    # STRICTLY ORTHOGONAL INTER-STAGE ARROWS (Horizontal/Vertical, Zero Crossings)
     # =========================================================================
     xL0, xL1 = lx + lw + 0.002, mx - 0.002
-    scurve_arrow(ax, xL0, 0.742, xL1, 0.775, arch=0.016, lw=1.8, ms=11.5)    # 1A (StereoMIS) -> 2A
-    scurve_arrow(ax, xL0, 0.455, xL1, 0.680, tension=0.60, lw=1.75, ms=11.0) # 1B (Simulator) -> 2A
-    scurve_arrow(ax, xL0, 0.245, xL1, 0.585, tension=0.62, lw=1.65, ms=10.5, ls="--")  # 1C (Clinical) -> 2A audit (parallel, zero crossing!)
-    scurve_arrow(ax, xL0, 0.165, xL1, 0.215, arch=-0.016, lw=1.85, ms=11.5)  # 1C (Clinical) -> 2B main fusion
+    ortho_arrow(ax, xL0, 0.740, xL1, 0.740, lw=1.8, ms=11.5)                              # 1A (StereoMIS) -> 2A (straight H)
+    ortho_arrow(ax, xL0, 0.450, xL1, 0.635, mid_frac=0.35, lw=1.75, ms=11.0)              # 1B (Simulator) -> 2A (clean H-V-H)
+    ortho_arrow(ax, xL0, 0.238, xL1, 0.560, mid_frac=0.68, lw=1.60, ms=10.5, ls="--")     # 1C (Clinical) -> 2A 1-fps audit (parallel, zero crossing)
+    ortho_arrow(ax, xL0, 0.160, xL1, 0.160, lw=1.85, ms=11.5)                             # 1C (Clinical) -> 2B main fusion (straight H)
 
     xR0, xR1 = mx + mw + 0.002, rx - 0.002
-    scurve_arrow(ax, xR0, 0.735, xR1, 0.738, arch=0.016, lw=1.8, ms=11.5)    # 2A -> 3A
-    scurve_arrow(ax, xR0, 0.265, xR1, 0.450, tension=0.58, lw=1.8, ms=11.5)  # 2B -> 3B
-    scurve_arrow(ax, xR0, 0.170, xR1, 0.160, arch=-0.016, lw=1.8, ms=11.5)   # 2B -> 3C
+    ortho_arrow(ax, xR0, 0.738, xR1, 0.738, lw=1.8, ms=11.5)                              # 2A -> 3A (straight H)
+    ortho_arrow(ax, xR0, 0.285, xR1, 0.450, mid_frac=0.50, lw=1.8, ms=11.5)               # 2B -> 3B (clean H-V-H)
+    ortho_arrow(ax, xR0, 0.160, xR1, 0.160, lw=1.8, ms=11.5)                              # 2B -> 3C (straight H)
 
     fig.savefig(OUT_PDF, bbox_inches="tight", pad_inches=0.025)
     fig.savefig(OUT_PNG, bbox_inches="tight", pad_inches=0.025, dpi=240)
