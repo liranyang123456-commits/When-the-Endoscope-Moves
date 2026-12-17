@@ -110,7 +110,7 @@ requires guarding against eleven recurring experimental confounders:
 \emph{State-of-the-art positioning and architectural scope.} Across both
 CholecT50 and CholecT45 official 5-fold benchmarks (Tables~\ref{tab:sota}
 and~\ref{tab:sota_t45}), our primary leak-free 3-backbone fusion surpasses
-published online recognizers cleanly (CholecT50: 95.4\% instrument and 71.3\%
+published online recognizers (CholecT50: 95.4\% instrument and 71.3\%
 verb AP with causal RTAD blending, vs.\ 89.4\%/60.4\% Rendezvous and
 92.6\%/66.2\% causal DiffTriplet-RDV) and, under matched offline zero-phase
 multi-scale \texttt{bi-EMA} $+$ \texttt{hCal} (33.3\,FPS), sets new highs on instrument (96.05\% T50; 96.59\% T45), verb
@@ -173,7 +173,7 @@ surges $5.32\times$ during camera repositioning (Proposition~\ref{prop:hazard}).
 Replacing fragile 1-fps compensation with leak-free heterogeneous multi-backbone
 temporal score fusion (Proposition~\ref{prop:fusion}) beats equal-budget
 homogeneous ensembles across 5/5 folds ($p\le 0.030$), cuts Q5 verb calibration
-error six-fold, and recovers high-motion recognition cleanly at 33.3--45.0\,FPS
+error six-fold, and recovers high-motion recognition at 33.3--45.0\,FPS
 on A100, with our primary 3-backbone system achieving 95.4\% online and 96.05\% offline instrument AP (72.12\%
 verb AP, 39.86\% triplet AP, 53.78\% logit target AP) on CholecT50 and 96.59\%
 instrument, 73.28--73.30\% verb, 53.61\% target, and 41.03\% triplet AP on CholecT45, while its compact 2-backbone \texttt{CNX+Swin} variant further reaches 40.38\% triplet AP on CholecT50 and 49.06\% IT / 41.73\% triplet AP on CholecT45.

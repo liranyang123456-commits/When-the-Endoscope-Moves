@@ -428,7 +428,7 @@ coherent share $c_4$ measured on CholecT50 (Sec.~\ref{sec:e1}).}
 Mechanism M2 predicts that when camera handling correlates with surgical
 actions, raw motion features absorb a spurious shortcut that collapses under
 camera-policy shift. Because CholecT50 comes from a single clinical center with
-homogeneous camera handling (Sec.~\ref{sec:e1}), we test M2 cleanly using axis
+homogeneous camera handling (Sec.~\ref{sec:e1}), we test M2 in isolation using axis
 A6 of Simulator~v3: camera step size scales positively with instantaneous tool
 activity (\emph{follows}), independently (\emph{independent}), or inversely
 (\emph{anti}). A linear verb classifier operates on 16-d pooled RAFT flow
@@ -467,7 +467,7 @@ Fig.~\ref{fig:trajectory}d) demonstrates when ego-compensation genuinely
 unlocks instrument motion recognition. Across $L1$--$L3$, chained
 ego-compensation recovers 88.1--95.2\% of 20-frame camera trajectory error and
 87.5--96.2\% of instrument centroid and distal-tip trajectory error, surpassing
-direct 1-s fitting cleanly at high speed $L3$ (camera ATE 2.71 vs.\ 6.86\,px;
+direct 1-s fitting at high speed $L3$ (camera ATE 2.71 vs.\ 6.86\,px;
 instrument ATE 1.82 vs.\ 5.51\,px; tip ATE 1.85 vs.\ 47.97\,px raw). Feeding
 the resulting 20-frame kinematic trajectories into a 6-class surgical motion
 classifier (\texttt{sweep}, \texttt{grasp-cycle}, \texttt{pull},
