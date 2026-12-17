@@ -21,7 +21,7 @@
 \usepackage[expansion=false]{microtype}
 \usepackage{xurl}
 \usepackage[colorlinks,linkcolor=blue,citecolor=blue]{hyperref}
-\pdfstringdefDisableCommands{\def\corref#1{}\def\cnotenum#1{}\def\ead#1{}}
+\pdfstringdefDisableCommands{\def\corref#1{}\def\cnotenum#1{}\def\ead#1{}\def\fnref#1{}}
 \usepackage{siunitx}
 \sisetup{detect-all}
 
@@ -48,11 +48,33 @@
 
 \title{When the Endoscope Moves: Camera Ego-Motion Identifiability and Multi-Backbone Fusion for Surgical Instrument and Action Recognition}
 
-\author[aff1]{Author One\corref{cor1}}
-\ead{author.one@university.edu}
+\author[aff1]{Ranyang Li\corref{cor1}}
+\ead{lry@haut.edu.cn}
 \cortext[cor1]{Corresponding author.}
-\author[aff1]{Author Two}
-\address[aff1]{Affiliation, City, Country}
+
+\author[aff2]{Nan Wei}
+
+\author[aff3]{Zhipeng Lin}
+\ead{linzhi\_p@outlook.com}
+
+\author[aff1]{Xiaodong Guo}
+\author[aff1]{Wufeng Liu}
+\author[aff1]{Chao Fan}
+
+\affiliation[aff1]{organization={School of Artificial Intelligence and Big Data, Henan University of Technology},
+            city={Zhengzhou},
+            postcode={450001},
+            country={China}}
+
+\affiliation[aff2]{organization={Henan Provincial People's Hospital, People's Hospital of Zhengzhou University},
+            city={Zhengzhou},
+            postcode={450003},
+            country={China}}
+
+\affiliation[aff3]{organization={State Key Laboratory of Virtual Reality Technology and Systems, Beihang University},
+            city={Beijing},
+            postcode={100191},
+            country={China}}
 
 \begin{abstract}
 Recognizing surgical instruments, their fine-grained actions, and their kinematic trajectories is foundational to computer-assisted laparoscopy. Unlike stationary cameras, the endoscope moves continuously as assistants track tools, adjust magnification, and reframe anatomy, mixing camera ego-motion with tool articulation and soft-tissue deformation. Existing surgical video pipelines commonly prescribe geometric ego-motion decoupling or quality-discounted temporal fusion, assuming without verification that camera motion is identifiable across the one-second spacing of clinical benchmarks and that down-weighting fast frames lowers filtering error.

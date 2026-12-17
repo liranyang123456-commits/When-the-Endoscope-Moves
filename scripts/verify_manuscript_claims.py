@@ -58,9 +58,13 @@ def main() -> int:
                     "\\documentclass[5p,times,twocolumn]{elsarticle}" in TEX)
     all_ok &= check("No redundant Appendix~\\ref{app:...} double prefix",
                     len(re.findall(r"Appendix~\\ref\{app:", TEX)) == 0)
-    grants = ["62402163", "VRLAB2023C03", "2022BS076", "2022BS075", "2024TXTD18"]
-    missing_g = [g for g in grants if g not in TEX]
-    all_ok &= check("All five funding grant IDs present", len(missing_g) == 0, f"missing={missing_g}")
+    tex_norm = re.sub(r"\s+", " ", TEX)
+    grants = ["62402163", "VRLAB2023C03", "2022BS076", "2022BS075", "2024TXTD18", "Young Backbone Cultivation Program"]
+    missing_g = [g for g in grants if g not in tex_norm]
+    all_ok &= check("All six funding items present", len(missing_g) == 0, f"missing={missing_g}")
+    authors_req = ["Ranyang Li", "Nan Wei", "Zhipeng Lin", "Xiaodong Guo", "Wufeng Liu", "Chao Fan"]
+    all_ok &= check("All six authors present with zero placeholders",
+                    all(a in TEX for a in authors_req) and "Author One" not in TEX and "Author Two" not in TEX)
     all_ok &= check("E2 CholecT50 band shares exact (75.5%, 56.7%, 24.6%)",
                     all(s in TEX for s in ("75.5\\%", "56.7\\%", "24.6\\%")))
 
@@ -196,8 +200,10 @@ def main() -> int:
             all_ok &= check("PDF all 16 figures placed before References",
                             len(fig_pages) == 16 and all(p < ref_page for p in fig_pages.values()),
                             f"fig_pages={dict(sorted(fig_pages.items()))}, ref_page={ref_page}")
-            all_ok &= check("PDF all funding grant IDs intact without hyphen break",
-                            all(g in full_pdf for g in grants))
+            pdf_norm = re.sub(r"\s+", " ", full_pdf)
+            grant_ids = ["62402163", "VRLAB2023C03", "2022BS076", "2022BS075", "2024TXTD18"]
+            all_ok &= check("PDF all funding grant IDs & programs intact without hyphen break",
+                            all(g in full_pdf for g in grant_ids) and "Young Backbone Cultivation Program" in pdf_norm)
     except ImportError:
         pass
 
