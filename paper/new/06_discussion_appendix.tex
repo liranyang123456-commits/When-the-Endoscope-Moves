@@ -1,4 +1,5 @@
 %==============================================================================
+\FloatBarrier
 \section{Discussion}\label{sec:discussion}
 %==============================================================================
 
@@ -162,6 +163,15 @@ quintile) and state-of-the-art 95.9\% offline zero-phase instrument AP (71.9\%
 verb AP, 53.8\% logit-fused target AP, and 39.3\% consistency-fused triplet AP)
 on CholecT50.
 
+\paragraph{Acknowledgments}
+This work was supported by the National Natural Science Foundation of China
+under Grant \mbox{62402163}, the Open Project Program of the State Key
+Laboratory of Virtual Reality Technology and Systems under Grant
+\mbox{VRLAB2023C03}, the High-level Talents Fund of Henan University of
+Technology under Grants \mbox{2022BS076} and \mbox{2022BS075}, and the
+Cultivation Project of Tuoxin Team in Henan University of Technology under
+Grant \mbox{2024TXTD18}.
+
 \paragraph{Data and code availability}
 The calibrated surgical motion simulator, measurement and fusion scripts,
 statistical audit pipelines, and JSON result summaries reproducing every table
@@ -182,6 +192,7 @@ personal relationships that could have appeared to influence the work reported
 in this paper.
 
 %==============================================================================
+\FloatBarrier
 \appendix
 \section{Simulator secondary controls and checkpoint-selection sensitivity}\label{app:controls}
 %==============================================================================
@@ -236,7 +247,7 @@ steepest high-motion accuracy losses across CNN, modern ConvNet, and Vision
 Transformer architectures alike, and benefit most strongly from causal temporal
 filtering.
 
-\begin{table}[t]
+\begin{table*}[!t]
 \centering\small
 \caption{Per-instrument pooled AP and ROC-AUC in the lowest (Q1) and highest
 (Q5) RAFT motion quintiles on CholecT50 across three visual backbone families:
@@ -244,8 +255,8 @@ ResNet-50 (15 runs), ConvNeXt-T (5 folds), and Swin-T (5 folds), comparing
 single-frame ($S_0$) and constant causal EMA ($S_1$).}
 \label{tab:per-inst}
 \footnotesize
-\setlength{\tabcolsep}{3pt}
-\resizebox{\linewidth}{!}{%
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccccccccc}
 \toprule
  & \multicolumn{4}{c}{ResNet-50 (15 runs)} & \multicolumn{4}{c}{ConvNeXt-T (5 folds)} & \multicolumn{4}{c}{Swin-T (5 folds)}\\
@@ -260,7 +271,7 @@ Instrument (Q1$\to$Q5 prev.) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($
 \texttt{scissors} (2.6$\to$1.7\%) & .757 & .553 & .669 & .962$\to$.907 (.969) & .832 & .671 & .770 & .972$\to$.936 (.984) & .832 & .615 & .705 & .973$\to$.938 (.978)\\
 \bottomrule
 \end{tabular}}
-\end{table}
+\end{table*}
 
 %==============================================================================
 \section{Out-of-fold temporal score-network analysis}\label{app:oof}
@@ -285,6 +296,7 @@ absence-of-instrument prior during rapid camera repositioning
 learned TCN variant remains at least 1.7~AP below parameter-free causal score
 filtering.
 
+\FloatBarrier
 \bibliographystyle{elsarticle-num}
 \bibliography{refs}
 

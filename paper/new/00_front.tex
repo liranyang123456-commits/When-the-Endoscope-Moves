@@ -4,7 +4,7 @@
 % Target journal: Information Fusion (Elsevier)
 % Build: pdflatex main && bibtex main && pdflatex main && pdflatex main
 % -----------------------------------------------------------------------------
-\documentclass[preprint,review,12pt]{elsarticle}
+\documentclass[5p,times,twocolumn]{elsarticle}
 
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{amsthm}
@@ -15,12 +15,25 @@
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{xcolor}
+\usepackage{placeins}
+\usepackage{flushend}
 \usepackage[expansion=false]{microtype}
 \usepackage{xurl}
 \usepackage[colorlinks,linkcolor=blue,citecolor=blue]{hyperref}
 \pdfstringdefDisableCommands{\def\corref#1{}\def\cnotenum#1{}\def\ead#1{}}
 \usepackage{siunitx}
 \sisetup{detect-all}
+
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{6}
+\setcounter{dbltopnumber}{3}
 
 \newcommand{\Rset}{\mathcal{R}}
 \newcommand{\Om}{\Omega}
@@ -82,21 +95,13 @@ surgical instrument recognition \sep camera ego-motion \sep identifiability
 \sep multi-backbone information fusion \sep temporal filtering \sep laparoscopic video
 \end{keyword}
 
-\begin{highlights}
-\item Camera motion lowers instrument AP by 8.5--10.0 points across visual backbones
-\item Chaining 20-Hz classical warps lifts fast-camera 1-s skill from 0.05 to 0.77
-\item Six 1-fps camera-motion fusion routes fail to beat matched CholecT50 controls
-\item Five-fold transition hazard surge under motion breaks quality-discounted EMA
-\item Leak-free 3-backbone fusion reaches 95.2\% online and 95.9\% offline AP
-\end{highlights}
-
 \end{frontmatter}
 
 %==============================================================================
 \section{Introduction}\label{sec:intro}
 %==============================================================================
 
-Recognising which surgical instruments are present in the laparoscopic field of
+Recognizing which surgical instruments are present in the laparoscopic field of
 view is the operational foundation of computer-assisted surgery. Instrument
 presence populates the tool slot of fine-grained surgical action
 triplets~\cite{rendezvous2022,cholectriplet2021}, drives objective skill
@@ -169,9 +174,9 @@ with parameter-free temporal score filtering resolves the high-motion failure
 without any camera model, surpassing published state-of-the-art instrument
 recognition on the official CholecT50 benchmark.
 
-\begin{figure}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=0.99\linewidth]{figs/fig_framework.pdf}
+\includegraphics[width=0.98\textwidth]{figs/fig_framework.pdf}
 \caption{Overview of the proposed theoretical, diagnostic, and multi-backbone
 fusion framework for surgical instrument recognition under camera ego-motion.
 \textbf{Stage~I} formalizes two-frame camera identifiability via the still set
@@ -185,10 +190,10 @@ replaces fragile geometric compensation with leak-free cross-architecture
 temporal score fusion, recovering high-motion accuracy in both online causal
 and offline zero-phase regimes.}
 \label{fig:framework}
-\end{figure}
+\end{figure*}
 
-Corresponding directly to our abstract and experimental findings, this study
-makes five main contributions:
+This study makes five main contributions corresponding directly to the problem
+formulation and empirical results:
 \begin{enumerate}
   \item \textbf{Theoretical identifiability and hazard-aware filtering
         analysis} (Sec.~\ref{sec:method}). We formalize the two-frame

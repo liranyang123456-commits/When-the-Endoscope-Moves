@@ -65,9 +65,9 @@ labels = ("blurriest third", "middle third", "sharpest third")
 W = np.array(m1["auc_by_quintile_within_sharpness"]["inst"], float)
 for row, col, lab, mk in zip(W, RAMP, labels, ("s", "o", "D")):
     ax.plot(x, row, "-" + mk, color=col, ms=4, lw=2, mec="white", mew=0.6, zorder=3)
-    ax.annotate(lab, (x[0], row[0]), xytext=(-4, 0), textcoords="offset points", ha="right", va="center",
-                fontsize=6.2, color="#191919")
-ax.set_xlim(-1.9, 4.4)
+    ax.annotate(lab, (x[0], row[0]), xytext=(-5, 0), textcoords="offset points", ha="right", va="center",
+                fontsize=5.9, color="#191919")
+ax.set_xlim(-2.45, 4.4)
 ax.set_ylabel("instrument ROC-AUC, single frame")
 ax.set_title("(b) inside sharpness tertiles", fontsize=8, loc="left")
 

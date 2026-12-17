@@ -1,4 +1,5 @@
 %==============================================================================
+\FloatBarrier
 \section{Experimental setup}\label{sec:setup}
 %==============================================================================
 
@@ -26,14 +27,14 @@ porcine and smaller; Simulator~v3 provides exact pixel-level stillness and
 controlled camera-policy shifts under known geometry. Every major conclusion is
 cross-checked across at least two of these three sources.
 
-\begin{table}[t]
+\begin{table*}[!t]
 \centering\small
 \caption{Summary of datasets, sample sizes, and roles across Experiments~E1--E9.}
 \label{tab:datasets}
 \setlength{\tabcolsep}{4pt}
 \footnotesize
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.5cm}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{5.2cm}}
 \toprule
 Dataset & Content and annotations & Scale and models & Experimental role\\
 \midrule
@@ -64,7 +65,7 @@ Still-set identifiability and quasi-static tissue test (E3); camera-policy
 shortcut analysis (E4); simulator encoders for R2/R3\\
 \bottomrule
 \end{tabular}}
-\end{table}
+\end{table*}
 
 \emph{CholecT50 split protocol.} All main recognition and SOTA benchmark
 experiments follow the official 5-fold cross-validation split of
@@ -95,14 +96,14 @@ all published comparisons and motion-quintile summaries. Global AP pools all
 test frames of a fold together and is used solely for paired route-minus-control
 contrasts evaluated on identical frame sets (Table~\ref{tab:audit}).
 
-\begin{table}[t]
+\begin{table*}[!t]
 \centering\small
 \caption{Definitions and roles of all evaluation metrics used in Experiments~E1--E9.}
 \label{tab:metrics}
 \setlength{\tabcolsep}{4pt}
 \footnotesize
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{p{2.6cm}p{6.6cm}p{4.3cm}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{8.4cm}>{\raggedright\arraybackslash}p{5.4cm}}
 \toprule
 Metric & Mathematical definition and interpretation & Experimental role\\
 \midrule
@@ -131,4 +132,4 @@ that an instrument state flips between consecutive 1-fps frames &
 Empirical verification of Proposition~\ref{prop:hazard} (E8)\\
 \bottomrule
 \end{tabular}}
-\end{table}
+\end{table*}

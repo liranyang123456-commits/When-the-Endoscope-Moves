@@ -2,18 +2,19 @@
 \section{Problem formulation and methodology}\label{sec:method}
 %==============================================================================
 
-Each subsection below begins with the specific technical problem to be
-addressed, states our methodological strategy, and then presents the formal
-mathematical or algorithmic formulation. Every notation introduced in this
-section is summarized in Table~\ref{tab:notation}.
+We formalize the identifiability of endoscopic camera ego-motion, specify our
+multi-source motion measurement and simulation protocols, and derive the
+hazard-aware temporal filtering and multi-backbone score fusion framework
+evaluated in Section~\ref{sec:experiments}. Primary mathematical symbols are
+summarized in Table~\ref{tab:notation}.
 
-\begin{table}[t]
+\begin{table*}[!t]
 \centering\small
 \caption{Summary of primary mathematical symbols used throughout the paper.}
 \label{tab:notation}
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{5pt}
 \footnotesize
-\resizebox{\linewidth}{!}{%
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{ll|ll}
 \toprule
 Symbol & Meaning & Symbol & Meaning\\
@@ -24,12 +25,12 @@ $H\in\mathcal{H}$ & $3\times 3$ planar homography (8 DOF) & $a, a_t\in(0,1]$ & C
 $W_H(x)$ & Camera-induced flow $\pi(H\tilde{x})-x$ & $m_t, m_0$ & Inter-frame motion magnitude and scale parameter\\
 $S(x),\varepsilon(x)$ & Non-camera scene flow and estimation noise & $\delta^2(m)$ & Conditional step transition hazard $\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$\\
 $\Rset,\alpha$ & Still set $\{x\in\Om:S(x)=0\}$ and ratio $|\Rset|/|\Om|$ & $\sigma^2(m)$ & Conditional squared single-frame error $\E[(p_t-y_t)^2\mid m_t{=}m]$\\
-$c_\tau$ & Coherent share agreeing with one warp within $\tau$\,px & $V_{t-1}$ & Prior filtered squared error $\E[(q_{t-1}-y_{t-1})^2\mid m_t{=}m]$\\
-$d_{\mathrm{disp}}$ & Mean corner displacement of fitted global warp & $a_t^*(m)$ & Optimal causal gain minimizing conditional MSE\\
-$F_{\mathrm{cam}}$ & Kinematic ground-truth camera flow (StereoMIS) & $\mathbf{w},\gamma$ & Multi-backbone convex weights and triplet factor exponent\\
+$L, N(H), c_\tau$ & Evaluation lattice, inlier count within $\tau$\,px, and coherent share $N(\hat{H})/|L|$ & $V_{t-1}, a_t^*(m)$ & Prior filtered squared error and MSE-optimal causal gain\\
+$d_{\mathrm{disp}}, F_{\mathrm{cam}}$ & Fitted-warp corner displacement and StereoMIS kinematic camera flow & $q_t^{\mathrm{bi}}, S_{t,j}^{\mathrm{cons}}$ & Offline zero-phase bi-EMA score and factorized triplet score\\
+$\hat{H}_{\mathrm{chain}}$ & 1-s composed homography from 20-Hz classical steps $\{\hat{H}_j\}$ & $M, \mathbf{w}, \gamma$ & Backbone count, convex fusion weights, and factor exponent\\
 \bottomrule
 \end{tabular}}
-\end{table}
+\end{table*}
 
 \subsection{Identifiability of two-frame camera ego-motion}\label{sec:method-problem}
 

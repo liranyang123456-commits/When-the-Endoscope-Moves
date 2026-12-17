@@ -45,7 +45,7 @@ instrument AP, slightly \emph{below} concatenating a randomly initialized
 encoder of the identical architecture (0.4392; encoder alone: 0.3496 vs.\
 0.3629).
 
-\begin{table}[t]
+\begin{table*}[!t]
 \centering\small
 \caption{Causal TCN fusion of appearance and 1-fps camera-motion streams on
 CholecT50 (official 5-fold split, video-wise AP in \%, mean across 5 folds
@@ -54,8 +54,8 @@ selection). $\Delta$ columns report paired differences in instrument AP points
 (folds won/5, exact paired $t$-test $p$), with verb AP differences in brackets.}
 \label{tab:temporal}
 \footnotesize
-\setlength{\tabcolsep}{3pt}
-\resizebox{\linewidth}{!}{%
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lcclll}
 \toprule
 Temporal model / fused stream & Instr.\ AP & Verb AP & Matched control & $\Delta$ vs.\ control & $\Delta$ vs.\ shuffled\\
@@ -74,7 +74,7 @@ Causal TCN, appearance only & 91.8 & 64.3 & \multicolumn{1}{c}{--} & \multicolum
 \quad FiLM gate from motion statistics & 91.7 & 64.7 & appearance & $-0.10$ (0/5, .02) [$+0.40$] & $-0.00$ (1/5, .88) [$+0.36$] \\
 \bottomrule
 \end{tabular}}
-\end{table}
+\end{table*}
 
 \emph{Temporal feature fusion and FiLM motion gating fail to improve instrument
 recognition.} In Table~\ref{tab:temporal}, the appearance-only causal TCN
@@ -96,9 +96,9 @@ $p=0.02$; compensated grid $+0.26$, $p=0.03$), matching random expectation
 the same backbone's output scores (92.9\%): because single-frame backbones
 fit training videos tightly (training instrument AP 0.965--0.999 vs.\ 0.80--0.89
 on validation), a temporal network trained on in-fold features rarely encounters
-test-like prediction errors (Appendix~\ref{app:oof}).
+test-like prediction errors (\ref{app:oof}).
 
-\begin{table}[t]
+\begin{table}[!t]
 \centering\small
 \caption{Verification of pretext learnability for fixed-aperture injected
 camera warps (validation corner error divided by identity-predictor error on a
@@ -106,9 +106,11 @@ camera warps (validation corner error divided by identity-predictor error on a
 prevents the 0.28 rim-reading shortcut while allowing genuine motion learning.}
 \label{tab:pretext}
 \footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lcc}
 \toprule
-Pretraining configuration & Optimization steps & Validation error / identity\\
+Pretraining configuration & Steps & Val.\ err.\ / id.\\
 \midrule
 Learning rate $3\times 10^{-5}$ & 4{,}000 & 0.30\\
 Learning rate $10^{-4}$ & 4{,}000 & 0.20\\
@@ -116,7 +118,7 @@ Learning rate $3\times 10^{-4}$ & 4{,}000 & 0.17\\
 Learning rate $10^{-3}$ & 4{,}000 & 0.13\\
 Learning rate $10^{-4}$ & 8{,}000 & 0.15\\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \emph{End-to-end ego-motion pretraining (R3, R5) and motion augmentation (R6)
@@ -141,7 +143,7 @@ only 0.009 (0.721 to 0.713), ten times smaller than the real 10.0-point Q5
 drop, confirming that spatial pooling already handles 2-D planar translation
 whereas real 3-D camera repositioning alters perspective and aperture cropping.
 
-\begin{table}[t]
+\begin{table*}[!t]
 \centering\small
 \caption{End-to-end audit of camera-motion pretraining and augmentation routes
 on CholecT50 (5 video folds, global AP on pooled test folds; validation verb-AP
@@ -149,9 +151,8 @@ selection). $\Delta$Instr.\ reports paired route-minus-control mean, 95\% CI
 half-width, paired $t$-test $p$, and folds won. Parentheses in R5 indicate
 validation pretext error relative to identity.}
 \label{tab:audit}
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{5pt}
 \footnotesize
-\resizebox{\linewidth}{!}{%
 \begin{tabular}{llcccc}
 \toprule
 Route & Experimental condition & Instr.\ AP & Verb AP & Triplet AP & $\Delta$Instr.\ [95\% CI], $p$, folds\\
@@ -171,18 +172,18 @@ R3 & Simulator ego-pretrained init. & 0.559 & 0.348 & 0.080 & $-0.005$ [$\pm.011
 Control & Unaugmented ResNet-18 pair & \multicolumn{4}{r}{0.721 $\to$ 0.713 ($-0.009$)}\\
 R6 & Camera-motion augmentation & \multicolumn{4}{r}{0.728 $\to$ 0.724 ($-0.004$)}\\
 \bottomrule
-\end{tabular}}
-\end{table}
+\end{tabular}
+\end{table*}
 
-\begin{figure}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=0.98\linewidth]{figs/fig_robustness.pdf}
+\includegraphics[width=0.88\textwidth]{figs/fig_robustness.pdf}
 \caption{Test-time sensitivity of fine-tuned ResNet-18 pair recognizers to
 injected 2-D camera displacements from 0 to 16\,px at 240-px height (0--32\,px
 at 480-px height, inside the fixed eroded aperture) for (a)~verb AP and
 (b)~instrument AP (shaded bands: $\pm 1$\,sd across 5 folds).}
 \label{fig:robustness}
-\end{figure}
+\end{figure*}
 
 \subsection{Empirical verification of the corruption--transition hazard trade-off}\label{sec:e8}
 
@@ -216,7 +217,7 @@ $0.907\to 0.969$ vs.\ $0.962$ in Q1; \texttt{bipolar} $0.937\to 0.979$ vs.\
 $0.980$ in Q1). Ensembling the three ResNet-50 seeds prior to causal EMA
 further reaches $93.79\pm 1.52\%$ instrument AP (88.4\% in Q5).
 
-\begin{table}[t]
+\begin{table*}[!t]
 \centering\small
 \caption{Empirical verification of Proposition~\ref{prop:hazard} across RAFT
 motion quintiles on CholecT50. Because step transition hazard $\delta^2(m)$
@@ -225,9 +226,9 @@ grows by only $1.48\times$--$1.64\times$, the theoretical MSE-optimal causal gai
 $a_t^*(m)$ increases rather than decreases with camera motion across all three
 visual backbone families.}
 \label{tab:prop3}
-\setlength{\tabcolsep}{2.8pt}
+\setlength{\tabcolsep}{3.5pt}
 \footnotesize
-\resizebox{\linewidth}{!}{%
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{ccccccccccccc}
 \toprule
  & & & & \multicolumn{3}{c}{ResNet-50 (15 runs)} & \multicolumn{3}{c}{ConvNeXt-T (5 folds)} & \multicolumn{3}{c}{Swin-T (5 folds)}\\
@@ -243,7 +244,7 @@ Q5 ($>$58.3\,px) & 89.5\,px & 14.07 & 0.0248 & 0.0387 & 0.0328 & \textbf{0.599} 
 Q5 / Q1 ratio & $10.6\times$ & $5.32\times$ & $5.54\times$ & $1.48\times$ & $1.44\times$ & $+0.088$ & $1.62\times$ & $1.57\times$ & $+0.092$ & $1.64\times$ & $1.64\times$ & $+0.097$\\
 \bottomrule
 \end{tabular}}
-\end{table}
+\end{table*}
 
 \emph{Table~\ref{tab:prop3} explains quantitatively why motion-discounted
 filtering fails.} Conditioning the EMA rate on measured RAFT motion ($S_2$)
@@ -309,9 +310,9 @@ $p=5.0\times 10^{-4}$), and across global warp displacement $d_{\mathrm{disp}}$
 49 videos, both $p=5\times 10^{-5}$) within every residual-flow band, with
 slender tools suffering steepest losses (\texttt{scissors} AP $0.832\to 0.671$
 and $0.832\to 0.615$; \texttt{bipolar} $0.950\to 0.847$ and $0.954\to 0.825$;
-Appendix~\ref{app:per-inst}).
+\ref{app:per-inst}).
 
-\begin{table}[t]
+\begin{table*}[!t]
 \centering\small
 \caption{Statistical inference summary for temporal filtering and multi-backbone
 score fusion on CholecT50 (official 5-fold video-wise AP). Fold-level contrasts
@@ -320,9 +321,9 @@ report paired mean gain $\Delta$ (\%), exact 95\% Student-$t$ CI half-width
 contrasts report mean gain across all 50 videos, surgeries improved, and
 $2\times 10^4$-draw sign-flip permutation $p$-value.}
 \label{tab:stats}
-\setlength{\tabcolsep}{3.2pt}
+\setlength{\tabcolsep}{4pt}
 \footnotesize
-\resizebox{\linewidth}{!}{%
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llccccccc}
 \toprule
  & & \multicolumn{4}{c}{Fold-level paired $t$-test ($n=5$)} & \multicolumn{3}{c}{Video-level sign-flip ($n=50$)}\\
@@ -343,7 +344,7 @@ Swin-T: causal EMA vs.\ single frame & Instr.\ AP & $+2.53 \pm 0.70$ & 5/5 & $9.
 3-backbone factorized cons.\ vs.\ direct (offline) & Triplet AP & $+1.99 \pm 2.50$ & 4/5 & $2.21$ & $0.0921$ & $+0.83$ & 30/50 & $6.5\times 10^{-4}$\\
 \bottomrule
 \end{tabular}}
-\end{table}
+\end{table*}
 
 \emph{Online causal and offline zero-phase 3-backbone fusion surpass published
 state-of-the-art recognition.} Constant causal EMA ($S_1$, tuned per head on
@@ -380,9 +381,9 @@ $52.99\pm 5.06\%$ target AP ($53.78\pm 4.32\%$ in logit space), and
 $39.26\pm 4.02\%$ triplet AP with factorized consistency ($37.28\pm 2.50\%$
 direct head).
 
-\begin{figure}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=0.99\linewidth]{figs/fig_sota.pdf}
+\includegraphics[width=0.96\textwidth]{figs/fig_sota.pdf}
 \caption{Multi-backbone temporal score fusion, empirical verification of
 Proposition~\ref{prop:hazard}, and fair SOTA comparison on CholecT50 (official
 5-fold split). (a)~Per-fold instrument AP (\%) across RAFT motion quintiles for
@@ -397,9 +398,9 @@ single-frame ($S_0$), constant causal EMA ($S_1$), and motion-discounted EMA
 across published methods and our models, explicitly tagged by online causal vs.\
 offline whole-video mode.}
 \label{fig:sota}
-\end{figure}
+\end{figure*}
 
-\begin{table}[t]
+\begin{table*}[!t]
 \centering\small
 \caption{Fair benchmark comparison on CholecT50 (video-wise AP in \%, mean
 $\pm$ sd across the 5 official cross-validation folds). Every row explicitly
@@ -409,9 +410,9 @@ future frames $t'>t$). Multi-backbone rows report validation-tuned factorized
 consistency~\eqref{eq:factor} on Triplet AP. Non-comparable fixed hold-out
 splits and pooled global-AP audit baselines are explicitly segregated.}
 \label{tab:sota}
-\setlength{\tabcolsep}{3.0pt}
+\setlength{\tabcolsep}{3.5pt}
 \footnotesize
-\resizebox{\linewidth}{!}{%
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llllccccc}
 \toprule
 Method & Backbone & Split & Temporal mode & Instr.\ AP & Verb AP & Target AP & Triplet AP & Q5 Instr.\\
@@ -453,7 +454,7 @@ ConvNeXt-T $+$ bi-EMA & ConvNeXt-T & 5-fold CV & Offline bi-EMA & 95.4{\tiny$\pm
 6-route audit control (Table~\ref{tab:audit}) & ResNet-18 pair & 5-fold & Online (2-f) & 80.7{\tiny$\pm$3.1} & 51.3{\tiny$\pm$3.1} & -- & 14.5{\tiny$\pm$1.6} & --\\
 \bottomrule
 \end{tabular}}
-\end{table}
+\end{table*}
 
 \emph{Fair positioning against published state of the art.} Table~\ref{tab:sota}
 places our models alongside published methods with explicit protocol

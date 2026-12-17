@@ -37,6 +37,10 @@ results/p2v3_raft/*
 !results/probes_v3/
 results/probes_v3/*
 !results/probes_v3/*.json
+!results/m1_raft/
+results/m1_raft/*
+!results/m1_raft/probes_raft.json
+!results/m1_raft/probes_raftbins.json
 !results/sim_blur/
 results/sim_blur/*
 !results/sim_blur/*.json

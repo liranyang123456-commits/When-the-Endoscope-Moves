@@ -49,8 +49,12 @@ for t, tname in TESTS:
     ax.plot(xs, ys, "-", lw=1.0, color="#c8c8c8", zorder=1)
     for (v, label, col, mk, e), x, y in zip(COMP, xs, ys):
         ax.plot(x, y, mk, ms=5.5, color=col, mec="white", mew=0.6, zorder=3)
-    ax.annotate(tname, (xs[0], ys[0]), xytext=(4, -3), textcoords="offset points", fontsize=6.8, color=TXT2,
-                va="top")
+    off_y = {"anti": -6, "independent": 5, "follows": -6}[tname]
+    off_x = {"anti": 0, "independent": -2, "follows": 2}[tname]
+    va_lbl = "bottom" if tname == "independent" else "top"
+    ha_lbl = "center" if tname == "anti" else "left"
+    ax.annotate(tname, (xs[0], ys[0]), xytext=(off_x, off_y), textcoords="offset points", fontsize=6.5, color=TXT2,
+                va=va_lbl, ha=ha_lbl)
 ax.axhline(CHANCE, ls=(0, (1, 2)), lw=0.9, color=TXT2)
 ax.text(0.5, CHANCE + 0.002, "chance", fontsize=6.4, color=TXT2, va="bottom")
 ax.set_xlabel("ego error of the compensating warp (px)")
@@ -59,6 +63,7 @@ ax.set_title("(a) dose$-$response (trained: independent)", fontsize=8, loc="left
 handles = [plt.Line2D([], [], marker=mk, ls="", color=col, mec="white", ms=5.5, label=label)
            for v, label, col, mk, e in COMP]
 ax.legend(handles=handles, fontsize=6.8, loc="upper right")
+ax.set_xlim(-2.0, 50.5)
 ax.set_ylim(0.155, 0.31)
 
 ax = axes[1]

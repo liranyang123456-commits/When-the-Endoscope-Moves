@@ -43,12 +43,26 @@ def main() -> int:
     all_ok &= check("Abstract contains zero LaTeX math ($)", abs_txt.count("$") == 0, f"count={abs_txt.count('$')}")
     all_ok &= check("Abstract word count <= 300", len(abs_txt.split()) <= 300, f"words={len(abs_txt.split())}")
 
-    hl_m = re.search(r"\\begin\{highlights\}(.*?)\\end\{highlights\}", TEX, re.S)
-    hl_items = [re.sub(r"\\[%&]", "%", s.strip()) for s in re.findall(r"\\item\s+(.*)", hl_m.group(1))] if hl_m else []
+    hl_path = ROOT / "paper/highlights.txt"
+    if hl_path.exists():
+        hl_items = [l.lstrip("- ").strip() for l in hl_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    else:
+        hl_m = re.search(r"\\begin\{highlights\}(.*?)\\end\{highlights\}", TEX, re.S)
+        hl_items = [re.sub(r"\\[%&]", "%", s.strip()) for s in re.findall(r"\\item\s+(.*)", hl_m.group(1))] if hl_m else []
     hl_lens = [len(re.sub(r"--", "-", s)) for s in hl_items]
     all_ok &= check("Highlights: 3-5 items, each <= 85 chars",
                     3 <= len(hl_items) <= 5 and all(n <= 85 for n in hl_lens),
                     f"n={len(hl_items)}, lens={hl_lens}")
+
+    all_ok &= check("Information Fusion 5p twocolumn template",
+                    "\\documentclass[5p,times,twocolumn]{elsarticle}" in TEX)
+    all_ok &= check("No redundant Appendix~\\ref{app:...} double prefix",
+                    len(re.findall(r"Appendix~\\ref\{app:", TEX)) == 0)
+    grants = ["62402163", "VRLAB2023C03", "2022BS076", "2022BS075", "2024TXTD18"]
+    missing_g = [g for g in grants if g not in TEX]
+    all_ok &= check("All five funding grant IDs present", len(missing_g) == 0, f"missing={missing_g}")
+    all_ok &= check("E2 CholecT50 band shares exact (75.5%, 56.7%, 24.6%)",
+                    all(s in TEX for s in ("75.5\\%", "56.7\\%", "24.6\\%")))
 
     prose_em = [i + 1 for i, l in enumerate(TEX.splitlines()) if "---" in l and not l.lstrip().startswith("%")]
     all_ok &= check("Zero prose em-dashes (---)", len(prose_em) == 0, f"lines={prose_em}")
@@ -114,6 +128,29 @@ def main() -> int:
     ]
     for label, ok in checks:
         all_ok &= check(label, ok)
+
+    # 4. Rendered PDF layout & float-placement check (if pymupdf installed)
+    try:
+        import pymupdf
+        pdf_candidates = [ROOT / "paper/main_InformationFusion.pdf", ROOT / "paper/main.pdf"]
+        pdf_path = next((p for p in pdf_candidates if p.exists()), None)
+        if pdf_path is not None:
+            doc = pymupdf.open(str(pdf_path))
+            pages = [p.get_text("text") for p in doc]
+            full_pdf = "\n".join(pages)
+            ref_page = next((i for i, t in enumerate(pages, 1) if re.search(r"^References$", t, re.M)), len(pages))
+            fig_pages = {int(m.group(1)): i for i, t in enumerate(pages, 1)
+                         for m in re.finditer(r"^Figure\s+(\d+):", t, re.M)}
+            all_ok &= check(f"PDF ({pdf_path.name}) <= 30 pages", len(doc) <= 30, f"pages={len(doc)}")
+            all_ok &= check("PDF zero 'Appendix Appendix' double prefix", "Appendix Appendix" not in full_pdf)
+            all_ok &= check("PDF zero unresolved '??' references", "??" not in full_pdf)
+            all_ok &= check("PDF all 9 figures placed before References",
+                            len(fig_pages) == 9 and all(p < ref_page for p in fig_pages.values()),
+                            f"fig_pages={dict(sorted(fig_pages.items()))}, ref_page={ref_page}")
+            all_ok &= check("PDF all funding grant IDs intact without hyphen break",
+                            all(g in full_pdf for g in grants))
+    except ImportError:
+        pass
 
     print("\nOVERALL:", "ALL CHECKS PASSED" if all_ok else "FAILURES DETECTED")
     return 0 if all_ok else 1

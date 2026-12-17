@@ -72,14 +72,14 @@ penalties (Q1$\to$Q5 ROC-AUC: \texttt{scissors} $0.962\to 0.907$,
 \texttt{bipolar} $0.980\to 0.937$, \texttt{grasper} $0.945\to 0.907$; pooled AP:
 \texttt{scissors} $0.757\to 0.553$, \texttt{bipolar} $0.913\to 0.757$), whereas
 the prominent \texttt{hook} loses least ($0.982\to 0.975$ ROC-AUC,
-$0.980\to 0.947$ AP; Appendix~\ref{app:per-inst}). Frozen CLIP linear probes
+$0.980\to 0.947$ AP; \ref{app:per-inst}). Frozen CLIP linear probes
 show an analogous decline (instrument AP $0.448\to 0.363$ from Q1 to Q5;
 Table~\ref{tab:probes}), whereas stratifying identical predictions by saturated
 Farneback flow artificially flattens the curve (Sec.~\ref{sec:pitfalls}).
 
-\begin{figure}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=0.98\linewidth]{figs/fig_motion_instrument.pdf}
+\includegraphics[width=0.96\textwidth]{figs/fig_motion_instrument.pdf}
 \caption{Degradation of surgical instrument recognition with camera motion on
 CholecT50 (ResNet-50, official 5-fold protocol, 15 runs; test frames stratified
 into quintiles of 1-s RAFT median pixel displacement). (a)~Per-fold quintile
@@ -89,17 +89,16 @@ recovery. (b)~Single-frame instrument ROC-AUC across motion quintiles within
 tertiles of intra-aperture Laplacian sharpness. (c)~Percentage of frames
 containing at least one active instrument.}
 \label{fig:motioninst}
-\end{figure}
+\end{figure*}
 
-\begin{table}[t]
+\begin{table*}[!t]
 \centering\small
 \caption{Linear probes on frozen visual and motion representations across 5
 video folds of CholecT50 (macro AP, fold mean; between-fold sd 0.002--0.020).
 Decoupling routes R4 and R2 are compared directly against matched controls.}
 \label{tab:probes}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\resizebox{\linewidth}{!}{%
+\setlength{\tabcolsep}{6pt}
 \begin{tabular}{lccc}
 \toprule
 Feature representation & Instrument AP & Verb AP & Triplet AP\\
@@ -121,8 +120,8 @@ CLIP $+$ pooled flow descriptor (16-d) & 0.4178 & 0.2775 & 0.0576\\
 \quad Simulator-trained encoder alone (128-d) & 0.3496 & 0.2242 & 0.0463\\
 \quad Random-weights encoder alone (128-d, control) & 0.3629 & 0.2289 & 0.0469\\
 \bottomrule
-\end{tabular}}
-\end{table}
+\end{tabular}
+\end{table*}
 
 \subsection{Exposure motion blur explains less than one-tenth of the high-motion drop}\label{sec:e6}
 
@@ -147,14 +146,14 @@ video-wise instrument AP from 89.2\% to 87.1\%, 83.3\%, 75.3\%, and 59.1\% at
 $L=3,6,12,24$\,px. Under burst corruption (Fig.~\ref{fig:simblur}b), pooled AP
 on blurred frames falls from 86.9\% to 73.3\% at 12\,px and 57.0\% at 24\,px,
 while constant causal score filtering ($S_1$) restores 85.6\% and 79.5\% without
-any motion sensor. Notably, because synthetic blur bursts are injected
+any motion sensor. Because synthetic blur bursts are injected
 \emph{independently} of instrument transitions, supplying an oracle blur
 indicator to down-weight corrupted frames alters burst-frame AP by $-0.1$
 points at 12\,px and $+1.2$ points at 24\,px, confirming that quality
 discounting works only when corruption is decoupled from state transitions
 (Proposition~\ref{prop:hazard}).
 
-Crucially, real surgical frames recorded during rapid camera repositioning
+In practice, real surgical frames recorded during rapid camera repositioning
 exhibit very little exposure blur. Comparing 1{,}000 Q1 and 1{,}000 Q5 frames
 (20 of each per video), real Q5 frames retain a median 89.8\% of the
 intra-aperture Laplacian sharpness of Q1 frames from the same video, whereas
@@ -182,9 +181,9 @@ smear; camera repositioning harms recognition primarily through 3-D viewpoint
 changes, partial shaft truncation at the circular aperture boundary, and abrupt
 background shifts.
 
-\begin{figure}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=0.98\linewidth]{figs/fig_sim_blur.pdf}
+\includegraphics[width=0.90\textwidth]{figs/fig_sim_blur.pdf}
 \caption{Synthetic motion-blur dose--response and temporal recovery on CholecT50
 (ResNet-50, official 5-fold split, seed~0). (a)~Video-wise instrument AP (\%)
 under uniform linear motion blur of kernel length $L$\,px (shaded band: range
@@ -193,4 +192,4 @@ runs): pooled instrument AP on corrupted frames for single-frame predictions,
 constant causal EMA, and oracle blur-discounted EMA relative to unblurred
 baselines.}
 \label{fig:simblur}
-\end{figure}
+\end{figure*}
