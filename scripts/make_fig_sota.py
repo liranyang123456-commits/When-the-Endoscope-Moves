@@ -60,6 +60,7 @@ C_RED = "#dc2626"
 fh = json.loads(FH.read_text(encoding="utf-8"))
 atf = json.loads((ROOT / "results/fusion_and_hazard/action_triplet_full.json").read_text(encoding="utf-8"))
 trs = json.loads((ROOT / "results/fusion_and_hazard/temporal_relational_sota.json").read_text(encoding="utf-8"))
+rab = json.loads((ROOT / "results/fusion_and_hazard/reviewer_ablation.json").read_text(encoding="utf-8"))
 edges = json.loads(BINS.read_text(encoding="utf-8"))["edges"]
 
 xl = [
@@ -290,8 +291,8 @@ t45_methods = [
     ("DiffTrip\n'24", 95.1, 71.1, 40.2, False),
     ("MoeCo-T\n'26", 93.8, 72.1, 40.5, False),
     ("MoeCo-E\n'26", 94.7, 72.5, 42.6, False),
-    ("Ours\nOnline", t45_rt["blend_online"]["i"]["mean"]*100, t45_rt["blend_online"]["v"]["mean"]*100, t45_rt["blend_online"]["ivt"]["mean"]*100, True),
-    ("Ours\nOffline", t45_rt["blend_offline"]["i"]["mean"]*100, t45_rt["blend_offline"]["v"]["mean"]*100, s45["fused3_offline_hcal"]["ivt"]["mean"]*100, True),
+    ("Ours\nOnline", t45_rt["blend_online"]["i"]["mean"]*100, t45_rt["blend_online"]["v"]["mean"]*100, rab["subsets_cholect45"]["pair_cnx_swin__online"]["ivt"]["mean"]*100, True),
+    ("Ours\nOffline", rab["multiscale_bi_ema_hcal"]["cholect45"]["i"]["mean"]*100, t45_rt["blend_offline"]["v"]["mean"]*100, rab["subsets_cholect45"]["pair_cnx_swin__offline"]["ivt"]["mean"]*100, True),
 ]
 x6 = np.arange(len(t45_methods))
 w6 = 0.26

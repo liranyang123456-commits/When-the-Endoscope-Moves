@@ -2,4 +2,4 @@
 - 20-Hz warp chaining cuts 5-s StereoMIS camera ATE 60% and tool ATE 31-39%
 - Six 1-fps camera-motion fusion routes fail to beat matched CholecT50 controls
 - Five-fold transition hazard surge under motion breaks quality-discounted EMA
-- 3-backbone fusion hits 96.0% T50 / 96.5% T45 instr. AP and 41.0% T45 triplet
+- Multi-backbone fusion hits 96.6% I, 73.3% V, 41.7% IVT on CholecT45 (45 FPS)

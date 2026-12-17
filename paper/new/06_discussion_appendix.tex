@@ -109,17 +109,18 @@ requires guarding against eleven recurring experimental confounders:
 
 \emph{State-of-the-art positioning and architectural scope.} Across both
 CholecT50 and CholecT45 official 5-fold benchmarks (Tables~\ref{tab:sota}
-and~\ref{tab:sota_t45}), leak-free 3-backbone temporal score fusion surpasses
+and~\ref{tab:sota_t45}), leak-free multi-backbone temporal score fusion surpasses
 published online recognizers cleanly (CholecT50: 95.4\% instrument and 71.3\%
-verb AP with causal RTAD blending vs.\ 89.4\%/60.4\% Rendezvous and
+verb AP with causal RTAD blending, 39.0\% triplet AP with compact CNX+Swin vs.\ 89.4\%/60.4\% Rendezvous and
 92.6\%/66.2\% causal DiffTriplet-RDV) and, under matched offline zero-phase
-\texttt{bi-EMA}, sets new highs on instrument (96.0\% T50; 96.5\% T45), verb
-(72.1\% T50; 73.3\% T45), target (53.8\% logit T50; 53.6\% T45), and
-instrument--target AP (48.8\% T45). With hierarchical calibration
-($S^{\mathrm{hcal}}$), full triplet AP reaches 39.6\% on CholecT50 and 41.0\%
-on CholecT45, outperforming RiT, TDN, SelfD, MT4MTL-KD, TERL-T/B, CurConMix-T/B,
-DiffTriplet-SDSwin, and Swin-Tiny-matched MoeCo-T, while larger Swin-Base
-knowledge-engineered MoE ensembles (MoeCo-B/Ens, 41.7--42.6\% on T45) and
+\texttt{bi-EMA}, sets new highs on instrument (96.05\% T50; 96.59\% T45), verb
+(72.12\% T50; 73.30\% T45), target (53.78\% logit T50; 53.61\% T45), and
+instrument--target AP (49.06\% T45). With hierarchical calibration
+($S^{\mathrm{hcal}}$), full triplet AP reaches 40.38\% on CholecT50 and 41.73\%
+on CholecT45 using compact 2-backbone \texttt{CNX+Swin} at 45.0\,FPS (39.86\%/41.03\%
+for multi-scale 3-BB), outperforming RiT, TDN, SelfD, MT4MTL-KD, TERL-T/B, CurConMix-T/B,
+DiffTriplet-SDSwin, and Swin-Tiny-matched MoeCo-T while matching Swin-Base MoeCo-B (41.7\%);
+only multi-scale Swin-T+B knowledge-engineered MoE ensembles (MoeCo-Ens, 42.6\% on T45) and
 specialized triplet-correlation graphs (42.5\% on T50) retain a modest edge on
 100-class composite triplets. Combining
 attribute-guided MoE triplet decoders with our hazard-aware heterogeneous
@@ -171,12 +172,14 @@ and raises 6-class simulated instrument motion-pattern recognition from
 1-fps camera-motion fusion routes fail to beat matched CholecT50 controls, and
 motion-discounted filtering backfires because instrument transition hazard
 surges $5.32\times$ during camera repositioning (Proposition~\ref{prop:hazard}).
-Replacing fragile 1-fps compensation with leak-free heterogeneous 3-backbone
-temporal score fusion (Proposition~\ref{prop:fusion}) recovers high-motion
-recognition cleanly at 33.3\,FPS on A100, achieving 95.4\% online and 96.0\%
-offline instrument AP (72.1\% verb AP, 53.8\% logit target AP, 39.6\% triplet
-AP) on CholecT50 and 96.55\% instrument, 73.30\% verb, 53.61\% target, 48.77\% IT,
-and 40.97\% triplet AP on CholecT45.
+Replacing fragile 1-fps compensation with leak-free heterogeneous multi-backbone
+temporal score fusion (Proposition~\ref{prop:fusion}) beats equal-budget
+homogeneous ensembles across 5/5 folds ($p\le 0.030$), cuts Q5 verb calibration
+error six-fold, and recovers high-motion recognition cleanly at 33.3--45.0\,FPS
+on A100, achieving 95.4\% online and 96.05\% offline instrument AP (72.12\%
+verb AP, 53.78\% logit target AP, 40.38\% triplet AP) on CholecT50 and 96.59\%
+instrument, 73.30\% verb, 53.61\% target, 49.06\% IT, and 41.73\% triplet AP
+on CholecT45.
 
 \paragraph{Acknowledgments}
 This work was supported by the National Natural Science Foundation of China

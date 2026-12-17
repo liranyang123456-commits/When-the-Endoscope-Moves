@@ -102,6 +102,7 @@ paper/figs/fig_ap_bins.pdf
 paper/figs/*.png
 !paper/figs/raw_render_insets.png
 !paper/figs/raw_render_insets_v2.png
+!paper/figs/raw_arch_renders.png
 
 # Internal agent/planning notes & private editorial correspondence
 docs/PLAN_v3.md

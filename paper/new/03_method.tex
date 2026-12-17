@@ -4,18 +4,25 @@
 
 We develop a unified theoretical, diagnostic, and multi-backbone fusion
 framework for laparoscopic instrument, action, and trajectory understanding
-under camera ego-motion. Section~\ref{sec:method-problem} derives the exact
+under camera ego-motion (architecture detailed in Fig.~\ref{fig:architecture}). Section~\ref{sec:method-problem} derives the exact
 projective geometry and identifiability bounds for two-frame and chained
 multi-frame camera ego-motion estimation, including inverse-warp instrument
 trajectory stabilization. Sections~\ref{sec:method-motion} and~\ref{sec:sim}
 specify our multi-source measurement protocols on CholecT50, StereoMIS, and the
-calibrated 2.5-D simulator (extended to SimTraj-Bench). Section~\ref{sec:method-rec}
-presents the complete neural architecture (Fig.~\ref{fig:architecture}), proves
+calibrated 2.5-D simulator (extended to SimTraj-Bench, Fig.~\ref{fig:sim_showcase}). Section~\ref{sec:method-rec}
+formalizes the parallel visual encoders, proves
 the corruption--transition hazard trade-off for causal filtering and the
 variance-reduction theorem for heterogeneous zero-phase multi-backbone fusion,
 and defines the six-route motion-fusion audit. Section~\ref{sec:method-stats}
 formalizes the paired statistical testing protocol. Primary mathematical
 symbols are summarized in Table~\ref{tab:notation}.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.99\textwidth]{figs/fig_architecture.pdf}
+\caption{Detailed 3-D neural network and multi-backbone fusion architecture with explicit tensor dimensions and parameter counts. \textbf{(a)}~Proposed leak-free recognition pipeline: $448\times 448$ clinical laparoscopic frames feed three complementary visual families (ResNet-50 3-seed CNN, ConvNeXt-Tiny depthwise ConvNet, and Swin-Tiny Vision Transformer) with parallel 4-task heads (6~instruments, 10~verbs, 15~targets, 100~triplets), followed by validation-tuned convex simplex score fusion, online causal EMA or offline zero-phase bi-EMA hazard-aware filtering, and hierarchical component--triplet calibration (with optional RTAD residual blending). \textbf{(b1)}~Video-rate 20-Hz chained LK+RANSAC homography stabilizer for camera and ego-compensated instrument trajectories. \textbf{(b2)}~StillNet encoder--decoder UNet used in the simulator identifiability audit. \textbf{(b3)}~Causal dilated TCN with FiLM motion gating used in the 1-fps camera-motion fusion audit.}
+\label{fig:architecture}
+\end{figure*}
 
 \begin{table*}[!t]
 \centering\small
@@ -387,33 +394,16 @@ pretraining, augmentation, or motion-discounted filtering) helps, and
 (ii)~what temporal, relational, and cross-architecture fusion architecture
 reliably recovers high-motion accuracy without test-set leakage.
 
-\emph{Our approach.} Figure~\ref{fig:architecture} details our complete neural
+\emph{Our approach.} Figure~\ref{fig:architecture}a details our complete neural
 and fusion architecture. First, we prove the exact optimality condition for
 motion-conditioned causal score filtering via a corruption--transition hazard
 trade-off (Proposition~\ref{prop:hazard}). Second, we prove a variance- and
 MSE-reduction theorem for heterogeneous multi-backbone score fusion paired with
 zero-phase bidirectional filtering (Proposition~\ref{prop:fusion}). Third, we
-benchmark this leak-free parameter-free fusion against four trained neural
-temporal/relational decoders (Causal GRU, BiGRU, Bi-Transformer, and a
+benchmark this leak-free parameter-free fusion against five trained neural
+temporal/relational decoders (Causal GRU, BiGRU, Bi-Transformer, two-stage MS-TCN, and a
 Relational Triplet Attention Decoder, RTAD) as well as our controlled six-route
 1-fps ego-motion audit.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.98\textwidth]{figs/fig_architecture.pdf}
-\caption{Detailed neural network and fusion architecture with explicit tensor
-dimensions. \textbf{(a)}~Parallel heterogeneous visual backbones (ResNet-50
-3-seed ensemble, ConvNeXt-T, and Swin-T) ingest $448\times 448$ laparoscopic
-frames, produce 4-task logits (6~instruments, 10~verbs, 15~targets,
-100~triplets), and feed validation-tuned convex score fusion, online causal EMA
-or offline zero-phase bi-EMA temporal filtering, and hierarchical
-component--triplet consistency calibration. \textbf{(b1)}~Video-rate 20-Hz
-chained LK+RANSAC homography stabilizer for camera and ego-compensated
-instrument trajectory recovery. \textbf{(b2)}~StillNet encoder--decoder UNet
-used in the simulator identifiability audit. \textbf{(b3)}~Causal dilated TCN
-with FiLM motion gating used in the 1-fps camera-motion fusion audit.}
-\label{fig:architecture}
-\end{figure*}
 
 \emph{Parallel multi-task visual backbones.} Under the official CholecT50
 5-fold protocol (and evaluated jointly on the official CholecT45 45-video

@@ -92,6 +92,7 @@ def main() -> int:
     sim_tr = load("simtraj/summary.json")
     atf = load("fusion_and_hazard/action_triplet_full.json")
     trs = load("fusion_and_hazard/temporal_relational_sota.json")
+    rab = load("fusion_and_hazard/reviewer_ablation.json")
 
     checks = [
         ("E1 median motion 25.7 px", f"{sa['motion']['flow_med_all']['p50']:.1f}" == "25.7" and "25.7" in TEX),
@@ -157,6 +158,22 @@ def main() -> int:
          "figs/fig_simulator_showcase.pdf" in TEX and (ROOT / "paper/figs/fig_simulator_showcase.pdf").exists()),
         ("Includes 6-action visual gallery figure (fig_action_gallery.pdf)",
          "figs/fig_action_gallery.pdf" in TEX and (ROOT / "paper/figs/fig_action_gallery.pdf").exists()),
+        ("Includes 4-panel reviewer ablation figure (fig_ablation.pdf)",
+         "figs/fig_ablation.pdf" in TEX and (ROOT / "paper/figs/fig_ablation.pdf").exists()),
+        ("E9 Equal-budget M=3 het vs hom online p=0.0083",
+         f"{rab['equal_budget_M3_tests']['online_i']['p']:.4f}" == "0.0083" and "0.0083" in TEX),
+        ("E9 Prop.3 S2+ Q5 transition 81.86%",
+         f"{rab['temporal_filters_q5_trans']['prop3_hazard_boost_S2plus_fix']['mean']*100:.2f}" == "81.86" and "81.86" in TEX),
+        ("E9 Multi-scale bi-EMA T50/T45 instr 96.05%/96.59%",
+         f"{rab['multiscale_bi_ema_hcal']['cholect50']['i']['mean']*100:.2f}" == "96.05"
+         and f"{rab['multiscale_bi_ema_hcal']['cholect45']['i']['mean']*100:.2f}" == "96.59"
+         and "96.05" in TEX and "96.59" in TEX),
+        ("E9 CNX+Swin T50/T45 triplet 40.38%/41.73%",
+         f"{rab['subsets_cholect50']['pair_cnx_swin__offline']['ivt']['mean']*100:.2f}" == "40.38"
+         and f"{rab['subsets_cholect45']['pair_cnx_swin__offline']['ivt']['mean']*100:.2f}" == "41.73"
+         and "40.38" in TEX and "41.73" in TEX),
+        ("E9 Q5 verb ECE 0.0051",
+         f"{rab['calibration_brier_ece']['verb']['f3_off']['Q5']['ece']:.4f}" == "0.0051" and "0.0051" in TEX),
     ]
     for label, ok in checks:
         all_ok &= check(label, ok)
@@ -176,8 +193,8 @@ def main() -> int:
             all_ok &= check(f"PDF ({pdf_path.name}) <= 38 pages", len(doc) <= 38, f"pages={len(doc)}")
             all_ok &= check("PDF zero 'Appendix Appendix' double prefix", "Appendix Appendix" not in full_pdf)
             all_ok &= check("PDF zero unresolved '??' references", "??" not in full_pdf)
-            all_ok &= check("PDF all 15 figures placed before References",
-                            len(fig_pages) == 15 and all(p < ref_page for p in fig_pages.values()),
+            all_ok &= check("PDF all 16 figures placed before References",
+                            len(fig_pages) == 16 and all(p < ref_page for p in fig_pages.values()),
                             f"fig_pages={dict(sorted(fig_pages.items()))}, ref_page={ref_page}")
             all_ok &= check("PDF all funding grant IDs intact without hyphen break",
                             all(g in full_pdf for g in grants))

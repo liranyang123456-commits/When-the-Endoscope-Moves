@@ -25,13 +25,13 @@ Laparoscopic cameras move continuously during surgery, blending camera ego-motio
 | **CholecT50** — DiffTriplet-SDSwin (2024) | Offline diff. | 95.3 ± 1.4 | 70.9 ± 0.8 | 53.1 ± 2.6 | 46.4 ± 4.1 | **48.2 ± 1.8** | **40.3 ± 2.5** |
 | **CholecT50** — **Ours: 3-BB + EMA + hCal** | Online causal | 95.2 ± 1.3 | 70.7 ± 2.3 | 51.4 ± 4.8 | 45.5 ± 4.5 | 45.8 ± 3.4 | 38.3 ± 4.1 |
 | **CholecT50** — **Ours: 3-BB + EMA + RTAD** | Online causal | **95.4 ± 1.5** | **71.3 ± 2.2** | **51.8 ± 4.0** | **45.7 ± 4.5** | **46.8 ± 3.5** | **38.9 ± 4.6** |
-| **CholecT50** — **Ours: 3-BB + bi-EMA + hCal** | Offline | 95.9 ± 1.4 | 71.9 ± 1.8 | 53.0 (53.8 logit) | 46.3 ± 5.0 | 47.5 ± 3.5 | 39.6 ± 4.2 |
-| **CholecT50** — **Ours: 3-BB + bi-EMA + RTAD** | Offline | **96.0 ± 1.5** | **72.1 ± 2.2** | 53.0 ± 5.0 | **46.4 ± 4.4** | 47.4 ± 3.3 | 39.5 ± 4.0 |
+| **CholecT50** — **Ours: 3-BB Multi-Scale bi-EMA + hCal** | Offline | **96.1 ± 1.4** | **72.1 ± 2.3** | 53.1 (53.8 logit) | 46.5 ± 4.4 | 47.4 ± 3.0 | 39.9 ± 3.5 |
+| **CholecT50** — **Ours: CNX+Swin (2-BB) bi-EMA + hCal** | Offline (45 FPS) | 95.9 ± 1.5 | 71.8 ± 1.3 | 52.9 ± 4.7 | **46.6 ± 5.0** | 47.8 ± 3.2 | **40.4 ± 3.6** |
 | **CholecT45** — DiffTriplet-SDSwin (2024) | Offline diff. | 95.1 ± 1.6 | 71.1 ± 1.3 | 51.7 ± 3.3 | 46.2 ± 3.9 | 47.4 ± 2.4 | 40.2 ± 1.9 |
-| **CholecT45** — MoeCo-T (2026, Swin-T) | Offline MoE | 93.8 ± 2.1 | 72.1 ± 1.8 | 51.1 ± 5.1 | 47.5 ± 5.3 | 46.6 ± 2.2 | 40.5 ± 3.5 |
-| **CholecT45** — **Ours: 3-BB + EMA + RTAD** | Online causal | **96.0 ± 1.4** | **72.4 ± 1.6** | **52.1 ± 3.7** | 46.5 ± 4.6 | **47.6 ± 3.3** | **39.9 ± 3.6** |
-| **CholecT45** — **Ours: 3-BB + bi-EMA + hCal** | Offline | **96.5 ± 1.2** | 73.2 ± 1.1 | **53.6 ± 4.9** | 47.2 ± 5.3 | **48.8 ± 3.3** | **41.0 ± 3.3** |
-| **CholecT45** — **Ours: 3-BB + bi-EMA + RTAD** | Offline | **96.5 ± 1.1** | **73.3 ± 1.4** | 53.1 ± 4.3 | 47.2 ± 4.7 | 48.6 ± 3.3 | 40.8 ± 3.1 |
+| **CholecT45** — MoeCo-T / B (2026, Swin-T / B) | Offline MoE | 93.8 / 94.5 | 72.1 / 72.9 | 51.1 / 51.5 | 47.5 / **48.4** | 46.6 / 46.6 | 40.5 / 41.7 |
+| **CholecT45** — **Ours: CNX+Swin Online EMA + hCal** | Online causal | 95.8 ± 1.5 | 71.9 ± 1.3 | 51.9 ± 4.5 | 46.7 ± 4.6 | 47.5 ± 2.9 | **40.2 ± 2.7** |
+| **CholecT45** — **Ours: 3-BB Multi-Scale bi-EMA + hCal** | Offline | **96.6 ± 1.1** | **73.3 ± 1.7** | **53.6 ± 4.6** | 47.1 ± 4.8 | 48.6 ± 3.2 | 41.0 ± 2.8 |
+| **CholecT45** — **Ours: CNX+Swin (2-BB) bi-EMA + hCal** | Offline (45 FPS) | 96.4 ± 1.2 | **73.3 ± 1.3** | 53.3 ± 4.7 | 47.5 ± 5.2 | **49.1 ± 3.0** | **41.7 ± 2.5** |
 
 ## Repository Structure
 
@@ -46,6 +46,7 @@ scripts/                        # End-to-end training, trajectory recovery, audi
   fusion_multibackbone.py       # Proposition 3 verification & leak-free multi-backbone score fusion
   action_triplet_eval.py        # 6-metric CholecT50/T45, 10-verb Q1-Q5, complementarity & A100 latency
   train_triplet_relational.py   # Neural sequence/relational heads (Causal GRU, BiGRU, Bi-Trans, RTAD)
+  fusion_reviewer_ablation.py   # Equal-budget M=3, operators, 8 filters, MS-TCN, Brier/ECE & sensitivity
   verify_manuscript_claims.py   # Automated 1:1 check of manuscript numbers, citations, PDF layout & hygiene
   make_fig_*.py                 # Publication-grade vector PDF figure generators (Figs. 1-15)
 results/                        # Released JSON result summaries reproducing every table & figure
@@ -69,6 +70,7 @@ python -I scripts/make_fig_trajectory.py
 python -I scripts/make_fig_action_recognition.py
 python -I scripts/make_fig_action_gallery.py
 python -I scripts/make_fig_qualitative.py
+python -I scripts/make_fig_ablation.py
 python -I scripts/make_fig_sota.py
 ```
 
