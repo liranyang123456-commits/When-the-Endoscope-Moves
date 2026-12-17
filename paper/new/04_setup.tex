@@ -34,35 +34,24 @@ cross-checked across at least two of these three sources.
 \setlength{\tabcolsep}{4pt}
 \footnotesize
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{5.2cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{5.0cm}}
 \toprule
 Dataset & Content and annotations & Scale and models & Experimental role\\
 \midrule
-CholecT50~\cite{rendezvous2022} &
-50 laparoscopic cholecystectomy videos annotated at 1\,fps: 6 instruments,
-10 verbs, 15 targets, 100 triplets; official 5-fold cross-validation &
-100{,}863 frames; 100{,}801 consecutive pairs (97{,}766 usable view);
-25 official models (ResNet-50: 5 folds $\times$ 3 seeds; ConvNeXt-T: 5 folds;
-Swin-T: 5 folds) &
-Apparent motion and coherent share (E1); high-motion recognition drop and blur
-audit (E5, E6); six-route fusion audit (E7); hazard analysis and multi-backbone
-fusion (E8, E9)\\
+CholecT50 \& CholecT45~\cite{rendezvous2022,nwoye2022splits} &
+50 laparoscopic cholecystectomy videos (45-video CholecT45 subset) annotated at 1\,fps: 6 instruments, 10 verbs, 15 targets, 100 triplets; official 5-fold CV &
+100{,}863 frames; 100{,}801 pairs (97{,}766 usable); 25 backbone models (ResNet-50 $5\times 3$, ConvNeXt-T $\times 5$, Swin-T $\times 5$) $+$ 20 neural temporal/relational models &
+Apparent motion (E1); high-motion instrument \& action drop and blur audit (E5, E6); 6-route fusion audit (E7); Prop.~\ref{prop:hazard}--\ref{prop:fusion} verification \& SOTA fusion on T50/T45 (E8, E9)\\
 \midrule
 StereoMIS~\cite{hayoz2023stereomis} &
-In-vivo porcine stereo video from a da~Vinci Xi with forward-kinematics camera
-poses and binary instrument masks every second frame &
-11 sequences (3 animals), 26--60\,fps, $1280\times 1024$; 10 time-aligned
-sequences, 789 starts, 3{,}156 multi-spacing pairs + 789 20-Hz 1-s chains &
-Physical camera ground truth, coherent tissue drift, 20-Hz homography chaining,
-and velocity-dominance test (E2)\\
+In-vivo porcine stereo video from a da~Vinci Xi with 6-DoF forward-kinematics camera poses, stereo depth, and binary instrument masks every second frame &
+11 sequences (3 animals), 26--60\,fps, $1280\times 1024$; 10 synchronized sequences, 3{,}156 multi-spacing pairs, 789 20-Hz 1-s chains, and 180 continuous 5-s windows (68 with tracked instruments) &
+Physical camera GT, coherent tissue drift, 20-Hz chaining, 5-s continuous camera trajectories, and ego-compensated instrument centroid/tip trajectories (E2)\\
 \midrule
-Simulator~v3 (ours) &
-Procedural 2.5-D scenes combining held-out CholecT50 textures, articulated
-instruments, background deformation, homographic camera, and exact still masks &
-3{,}072-pair grid $\times$ 3 rigidity levels (exact, 1\,px, 2\,px jitter) at
-$320\times 240$; 12{,}000 train / 3{,}000 test pairs per camera policy &
-Still-set identifiability and quasi-static tissue test (E3); camera-policy
-shortcut analysis (E4); simulator encoders for R2/R3\\
+Simulator~v3 \& SimTraj-Bench (ours) &
+Procedural 2.5-D scenes combining held-out CholecT50 textures, articulated instruments (6 motion patterns), tissue deformation, homographic camera, and exact still masks &
+3{,}072-pair identifiability grid $\times$ 3 jitter levels; 12k/3k policy pairs; SimTraj-Bench: 180 20-frame clips ($L1$--$L3$) $+$ 540 train / 270 test motion-pattern clips &
+Still-set identifiability and quasi-static tissue test (E3); camera-policy shortcuts, 20-frame trajectory stabilization, and 6-class instrument motion recognition (E4)\\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -108,13 +97,14 @@ contrasts evaluated on identical frame sets (Table~\ref{tab:audit}).
 Metric & Mathematical definition and interpretation & Experimental role\\
 \midrule
 Video-wise AP (\%) & Area under the precision--recall curve per class $c$ and
-video $v$, averaged over videos where $c$ appears and then across classes &
-Official CholecT50 metric for SOTA benchmarks, E5, E8, and E9\\
+video $v$, averaged over videos where $c$ appears and then across classes,
+reported across all six standard tasks ($\mathrm{AP}_{I}, \mathrm{AP}_{V}, \mathrm{AP}_{T}, \mathrm{AP}_{IV}, \mathrm{AP}_{IT}, \mathrm{AP}_{IVT}$) &
+Official CholecT50 / CholecT45 metric for SOTA benchmarks, E5, E8, and E9\\
 Global AP & Precision--recall area computed on all pooled test frames of a fold
 & Strictly for paired within-protocol route-minus-control audits (E7)\\
 ROC-AUC & Area under the receiver operating characteristic curve; invariant to
 class prevalence shifts across motion quintiles &
-Separates genuine recognition loss from prevalence shifts (E5, E6, E9)\\
+Separates genuine instrument/verb loss from prevalence shifts (E5, E6, E9)\\
 Coherent share $c_\tau$ & Fraction of interior lattice points whose dense flow
 agrees with one RANSAC homography within $\tau$\,px &
 Quantifies single-warp scene explainability on real video (E1, E2)\\
@@ -122,11 +112,11 @@ Still ratio $\alpha$ & Fraction $|\Rset|/|\Om|$ of background pixels with zero
 intrinsic scene motion $S(x)=0$ (exact in simulation) &
 Controls identifiability regime in Prop.~\ref{prop:nonunique} and E3\\
 Estimator skill & $1-\mathrm{err}(\hat{H})/\mathrm{err}(\mathrm{id})$: fraction
-of camera displacement removed relative to predicting zero motion (identity = 0)
-& Primary camera-recovery metric on StereoMIS (E2) and Simulator~v3 (E3)\\
-Ego error (px) & Mean endpoint (or corner) displacement error between estimated
-and true camera warp &
-Grades warp accuracy in policy-shift dose--response analysis (E4)\\
+of camera or trajectory error removed relative to zero-motion baseline (identity = 0)
+& Primary camera and trajectory recovery metric on StereoMIS (E2), Sim.~v3 (E3), SimTraj-Bench (E4)\\
+Trajectory ATE / FDE & Mean (ATE) and final-step (FDE) Euclidean pixel error
+over 5-s (StereoMIS) or 20-frame (SimTraj-Bench) camera and stabilized instrument trajectories &
+Quantifies multi-second camera and instrument trajectory recovery (E2, E4)\\
 Step hazard $\delta^2(m)$ & Empirical probability $\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$
 that an instrument state flips between consecutive 1-fps frames &
 Empirical verification of Proposition~\ref{prop:hazard} (E8)\\

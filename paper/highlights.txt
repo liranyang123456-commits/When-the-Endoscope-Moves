@@ -1,5 +1,5 @@
-- Camera motion lowers instrument AP by 8.5-10.0 points across visual backbones
-- Chaining 20-Hz classical warps lifts fast-camera 1-s skill from 0.05 to 0.77
+- Camera motion lowers instrument AP 8.5-10.0 pts and verb AP 6.5-7.2 pts
+- 20-Hz warp chaining cuts 5-s StereoMIS camera ATE 60% and tool ATE 31-39%
 - Six 1-fps camera-motion fusion routes fail to beat matched CholecT50 controls
 - Five-fold transition hazard surge under motion breaks quality-discounted EMA
-- Leak-free 3-backbone fusion reaches 95.2% online and 95.9% offline AP
+- 3-backbone fusion hits 96.0% T50 / 96.6% T45 instr. AP and 41.0% T45 triplet

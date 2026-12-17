@@ -29,15 +29,15 @@ ID & Core scientific question & Dataset & Experimental design & Output\\
 E1 & How large is the coherent still region in real surgery? & CholecT50 (100{,}801 pairs) &
 Unfiltered aperture-masked RAFT analysis with noise and DOF controls &
 Tab.~\ref{tab:real}, Fig.~\ref{fig:real}\\
-E2 & When does a warp recover the camera, and does 20-Hz chaining work? & StereoMIS &
-Robotic kinematic GT across 4 spacings, 20-Hz chaining, velocity matching &
-Fig.~\ref{fig:stereomis}\\
+E2 & When does a warp recover the camera, and does 20-Hz chaining stabilize 5-s trajectories? & StereoMIS &
+Robotic kinematic GT across 4 spacings, 20-Hz chaining, 5-s camera \& tool trajectories &
+Tab.~\ref{tab:traj}, Figs.~\ref{fig:stereomis}, \ref{fig:trajectory}\\
 E3 & What governs ego-motion identifiability across estimators? & Simulator~v3 &
 3{,}072-pair grid $\times$ 3 tissue-jitter levels vs.\ identity and oracle &
 Tab.~\ref{tab:ident}, Fig.~\ref{fig:identifiability}\\
-E4 & Does camera-policy correlation create shortcuts removable by warps? & Simulator~v3 &
-Controlled camera-policy dial with 4 warp-compensation levels &
-Tab.~\ref{tab:policy}, Fig.~\ref{fig:policy}\\
+E4 & Does camera-policy correlation create shortcuts removable by chained warps? & Sim.~v3 \& SimTraj-Bench &
+Controlled policy dial, 20-frame tool trajectories, 6-class motion recognition &
+Tabs.~\ref{tab:policy}, \ref{tab:traj}, Figs.~\ref{fig:policy}, \ref{fig:trajectory}\\
 E5 & How severely does camera motion degrade instrument recognition? & CholecT50 &
 RAFT motion quintiles across 15 runs with 4 confound controls + CLIP probes &
 Fig.~\ref{fig:motioninst}, Tab.~\ref{tab:probes}\\
@@ -223,6 +223,81 @@ High frame rate thus solves feature-tracking breakdown, whereas geometric
 identifiability at any frame rate requires camera velocity to exceed coherent
 tissue velocity.
 
+Fourth, \emph{continuous 5-s camera and ego-compensated surgical instrument
+trajectory tracking confirms Corollary~\ref{cor:threshold} on real robotic
+video}. Across all 180 non-overlapping 5-s windows of StereoMIS
+(Table~\ref{tab:traj} and Fig.~\ref{fig:trajectory}a--c), direct 1-s sparse
+homographies fail nearly completely (50.7\% step acceptance; camera ATE
+103.21 vs.\ 104.44\,px identity, skill 0.012; FDE 160.11 vs.\ 163.30\,px, skill
+0.020), whereas 20-Hz chained sparse homographies maintain 99.7\% step
+acceptance and slash 5-s camera ATE to 41.64\,px (skill 0.601; FDE 66.71\,px,
+skill 0.592; 20-Hz Farneback chaining 42.25\,px, skill 0.595). On moving
+windows ($\ge 30$\,px, $n=82$), 20-Hz chaining lowers camera ATE from 226.07 to
+74.07\,px (skill 0.672 vs.\ 0.031 for 1-s sparse), reaching skill 0.686 on fast
+windows ($\ge 80$\,px, $n=65$; 271.56 to 85.23\,px). Applying the inverse
+chained warp~\eqref{eq:traj-comp} to stabilize surgical instrument masks across
+the 68 instrument-bearing 5-s windows reduces raw camera-frame centroid ATE
+from 74.50 to 51.14\,px (skill 0.313; Farneback 50.77\,px, skill 0.318) and
+distal-tip ATE from 69.55 to 44.15\,px (skill 0.365), rising to skill 0.385 on
+moving windows (167.29 to 102.85\,px, $n=30$; representative sequence
+P2\_1@f6971 in Fig.~\ref{fig:trajectory}a,b cuts camera ATE from 584.2 to
+71.6\,px and instrument centroid ATE from 388.5 to 90.7\,px). Conversely,
+direct 1-s warps \emph{worsen} instrument trajectories (ATE 95.85\,px, skill
+$-0.287$; moving $-0.293$), and during calm camera windows ($<30$\,px) 20-Hz
+chaining accumulates coherent tissue drift (camera ATE 2.67 to 14.51\,px;
+instrument ATE 1.24 to 10.32\,px), directly matching Corollary~\ref{cor:threshold}.
+
+\begin{table*}[!t]
+\centering\small
+\caption{Continuous multi-second camera trajectory and ego-compensated surgical
+instrument trajectory recovery on real robotic video (StereoMIS, 5-s windows)
+and continuous simulation (SimTraj-Bench, 20-frame sequences). Skill is
+$1-\mathrm{ATE}/\mathrm{ATE}_0$; higher is better and negative values indicate
+worse accuracy than uncompensated raw trajectories.}
+\label{tab:traj}
+\setlength{\tabcolsep}{4.5pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Benchmark & Target \& motion regime & Uncomp.\ ATE (px) & 1-s direct ATE (skill) & 20-Hz chained sparse (skill) & 20-Hz Farneback (skill) & Step ok \\
+\midrule
+\multirow{6}{*}{StereoMIS (5\,s)}
+ & Camera ATE, all windows ($n=180$) & 104.44 & 103.21 (+0.012) & \textbf{41.64 (+0.601)} & 42.25 (+0.595) & 99.7\% \\
+ & Camera FDE, all windows ($n=180$) & 163.30 & 160.11 (+0.020) & \textbf{66.71 (+0.592)} & 69.00 (+0.577) & 99.7\% \\
+ & Camera ATE, moving $\ge 30$\,px ($n=82$) & 226.07 & 219.15 (+0.031) & \textbf{74.07 (+0.672)} & 78.02 (+0.655) & 99.7\% \\
+ & Camera ATE, fast $\ge 80$\,px ($n=65$) & 271.56 & 264.20 (+0.027) & \textbf{85.23 (+0.686)} & 91.88 (+0.662) & 99.7\% \\
+ & Instrument centroid ATE, all ($n=68$) & 74.50 & 95.85 ($-0.287$) & 51.14 (+0.313) & \textbf{50.77 (+0.318)} & 99.7\% \\
+ & Instrument centroid ATE, moving ($n=30$) & 167.29 & 216.26 ($-0.293$) & \textbf{102.85 (+0.385)} & 104.57 (+0.375) & 99.7\% \\
+ & Instrument distal-tip ATE, all ($n=68$) & 69.55 & \multicolumn{1}{c}{--} & \textbf{44.15 (+0.365)} & \multicolumn{1}{c}{--} & 99.7\% \\
+\midrule
+\multirow{3}{*}{SimTraj-Bench (20-f)}
+ & $L1$ camera / inst.\ / tip ATE ($n=60$) & 16.99 / 14.20 / 14.30 & 0.59 / 0.43 / -- (+0.97) & 2.02 / 1.78 / 1.53 (+0.88/+0.87/+0.89) & \multicolumn{1}{c}{--} & 100.0\% \\
+ & $L2$ camera / inst.\ / tip ATE ($n=60$) & 32.42 / 27.12 / 27.24 & 0.90 / 0.74 / -- (+0.97) & 2.17 / 1.77 / 1.60 (+0.93/+0.93/+0.94) & \multicolumn{1}{c}{--} & 99.8\% \\
+ & $L3$ camera / inst.\ / tip ATE ($n=60$) & 56.33 / 47.76 / 47.97 & 6.86 / 5.51 / -- (+0.88) & \textbf{2.71 / 1.82 / 1.85 (+0.95/+0.96/+0.96)} & \multicolumn{1}{c}{--} & 99.6\% \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{figs/fig_trajectory.pdf}
+\caption{Continuous camera and ego-compensated surgical instrument trajectory
+recovery and motion-pattern recognition. \textbf{(a)}~Representative 5-s
+StereoMIS camera trajectory (sequence P2\_1, start frame~6971): 20-Hz chained
+homography tracks da~Vinci Xi kinematics closely (ATE 71.6 vs.\ 584.2\,px
+identity), whereas direct 1-s fitting stalls. \textbf{(b)}~Corresponding
+ego-compensated surgical instrument centroid trajectory in tissue coordinates
+(ATE 90.7 vs.\ 388.5\,px uncompensated). \textbf{(c)}~5-s trajectory skill
+across all, moving, and fast StereoMIS windows for camera, instrument centroid,
+and distal tip. \textbf{(d)}~SimTraj-Bench 6-class instrument motion-pattern
+recognition accuracy at level $L3$ across three camera policies (average of
+\emph{follows} and \emph{independent} training): chained ego-compensation lifts
+accuracy from 50.0--54.4\% to 84.4--92.8\%, approaching the 96.1--96.7\% oracle
+ceiling.}
+\label{fig:trajectory}
+\end{figure*}
+
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.96\textwidth]{figs/fig_stereomis.pdf}
@@ -393,6 +468,32 @@ the gain and learned regression (14.4\,px) recovers 34\%. Because 1-s warps on
 real video leave large residual errors across most pairs (Secs.~\ref{sec:e2}--\ref{sec:e3}),
 this dose--response directly predicts negligible benefit from 1-fps motion
 compensation on clinical video.
+
+\emph{Continuous 20-frame trajectories and 6-class surgical motion-pattern
+recognition on SimTraj-Bench.} Extending from two-frame flow probes to
+continuous 20-frame clips in SimTraj-Bench (Table~\ref{tab:traj} and
+Fig.~\ref{fig:trajectory}d) demonstrates when ego-compensation genuinely
+unlocks instrument motion recognition. Across $L1$--$L3$, chained
+ego-compensation recovers 88.1--95.2\% of 20-frame camera trajectory error and
+87.5--96.2\% of instrument centroid and distal-tip trajectory error, surpassing
+direct 1-s fitting cleanly at high speed $L3$ (camera ATE 2.71 vs.\ 6.86\,px;
+instrument ATE 1.82 vs.\ 5.51\,px; tip ATE 1.85 vs.\ 47.97\,px raw). Feeding
+the resulting 20-frame kinematic trajectories into a 6-class surgical motion
+classifier (\texttt{sweep}, \texttt{grasp-cycle}, \texttt{pull},
+\texttt{dissect-oscillate}, \texttt{insert}, \texttt{withdraw}; chance 16.7\%)
+shows that uncompensated camera-frame trajectories saturate at 50.0--55.6\%
+accuracy when trained under \emph{follows} (48.9--53.3\% under
+\emph{independent}). Stabilizing trajectories with chained homographies
+Eq.~\eqref{eq:traj-comp} boosts recognition across all three test camera
+policies to 83.3\% (\emph{independent}), 93.3\% (\emph{follows}), and 91.1\%
+(\emph{anti}) when trained under \emph{follows} (85.6\%, 92.2\%, and 93.3\%
+under \emph{independent}; average 84.4--92.8\%, Fig.~\ref{fig:trajectory}d),
+approaching the 95.6--96.7\% oracle ceiling. Thus, high-rate camera
+compensation is highly effective for continuous kinematic trajectory and
+motion-pattern recognition once the video-rate and velocity-dominance
+conditions of Corollary~\ref{cor:threshold} are met, whereas 1-fps semantic
+instrument presence recognition on clinical benchmarks operates outside that
+regime.
 
 \begin{table*}[!t]
 \centering\small

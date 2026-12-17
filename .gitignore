@@ -28,6 +28,12 @@ results/stereomis/*
 !results/stereomis/gt1s_aligned/
 results/stereomis/gt1s_aligned/*
 !results/stereomis/gt1s_aligned/*.json
+!results/stereomis/trajectory/
+results/stereomis/trajectory/*
+!results/stereomis/trajectory/*.json
+!results/simtraj/
+results/simtraj/*
+!results/simtraj/*.json
 !results/p1v3/
 results/p1v3/*
 !results/p1v3/*.json

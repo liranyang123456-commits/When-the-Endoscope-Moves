@@ -83,6 +83,10 @@ def main() -> int:
     cnx_m1 = load("official_convnext/m1_confound_raft.json")
     swn_m1 = load("official_swin/m1_confound_raft.json")
     mb = load("fusion_and_hazard/multibackbone_summary.json")
+    sm_tr = load("stereomis/trajectory/summary.json")
+    sim_tr = load("simtraj/summary.json")
+    atf = load("fusion_and_hazard/action_triplet_full.json")
+    trs = load("fusion_and_hazard/temporal_relational_sota.json")
 
     checks = [
         ("E1 median motion 25.7 px", f"{sa['motion']['flow_med_all']['p50']:.1f}" == "25.7" and "25.7" in TEX),
@@ -124,7 +128,26 @@ def main() -> int:
         ("E9 3-Backbone offline bi-EMA 95.93%", f"{mb['fusion_summary']['fused3_offline_bi_ema']['i']['mean']*100:.2f}" == "95.93" and "95.93" in TEX),
         ("E9 3-Backbone offline bi-EMA verb 71.87%", f"{mb['fusion_summary']['fused3_offline_bi_ema']['v']['mean']*100:.2f}" == "71.87" and "71.87" in TEX),
         ("E9 3-Backbone offline logit target 53.78%", f"{mb['fusion_summary']['fused3_logit_offline_bi_ema']['t']['mean']*100:.2f}" == "53.78" and "53.78" in TEX),
-        ("E9 3-Backbone offline cons triplet 39.26%", f"{mb['fusion_summary']['fused3_offline_cons']['ivt']['mean']*100:.2f}" == "39.26" and "39.26" in TEX),
+        ("E9 3-Backbone offline hCal T50 triplet 39.61%", f"{atf['cholect50_6metrics']['fused3_offline_hcal']['ivt']['mean']*100:.2f}" == "39.61" and "39.61" in TEX),
+        ("E9 3-Backbone offline RTAD T50 instr 96.00%", f"{trs['cholect50_6metrics']['blend_offline']['i']['mean']*100:.2f}" == "96.00" and "96.00" in TEX),
+        ("E9 3-Backbone offline RTAD T50 verb 72.07%", f"{trs['cholect50_6metrics']['blend_offline']['v']['mean']*100:.2f}" == "72.07" and "72.07" in TEX),
+        ("E9 CholecT45 offline hCal triplet 40.97%", f"{atf['cholect45_6metrics']['fused3_offline_hcal']['ivt']['mean']*100:.2f}" == "40.97" and "40.97" in TEX),
+        ("E9 CholecT45 offline RTAD instr 96.55%", f"{trs['cholect45_6metrics']['blend_offline']['i']['mean']*100:.2f}" == "96.55" and "96.55" in TEX),
+        ("E9 CholecT45 offline hCal IT 48.77%", f"{atf['cholect45_6metrics']['fused3_offline_hcal']['it']['mean']*100:.2f}" == "48.77" and "48.77" in TEX),
+        ("E2 StereoMIS 5-s cam ATE 41.64 px (skill 0.601)",
+         f"{sm_tr['camera_ate_all']['sparse_20hz']['err_px']:.2f}" == "41.64"
+         and f"{sm_tr['camera_ate_all']['sparse_20hz']['skill']:.3f}" == "0.601"
+         and "41.64" in TEX and "0.601" in TEX),
+        ("E2 StereoMIS 5-s inst ATE 51.14 px (skill 0.313)",
+         f"{sm_tr['instrument_traj_all']['sparse_20hz']['err_px']:.2f}" == "51.14"
+         and f"{sm_tr['instrument_traj_all']['sparse_20hz']['skill']:.3f}" == "0.313"
+         and "51.14" in TEX and "0.313" in TEX),
+        ("E4 SimTraj-Bench L3 cam/inst ATE 2.71/1.82 px",
+         f"{sim_tr['trajectory_by_level']['L3']['cam_ate_chained_px']:.2f}" == "2.71"
+         and f"{sim_tr['trajectory_by_level']['L3']['inst_ate_chained_px']:.2f}" == "1.82"
+         and "2.71" in TEX and "1.82" in TEX),
+        ("E4 SimTraj-Bench 6-class chained 93.3%",
+         f"{sim_tr['motion_recognition_acc']['follows']['chained']['follows']*100:.1f}" == "93.3" and "93.3" in TEX),
     ]
     for label, ok in checks:
         all_ok &= check(label, ok)
@@ -141,11 +164,11 @@ def main() -> int:
             ref_page = next((i for i, t in enumerate(pages, 1) if re.search(r"^References$", t, re.M)), len(pages))
             fig_pages = {int(m.group(1)): i for i, t in enumerate(pages, 1)
                          for m in re.finditer(r"^Figure\s+(\d+):", t, re.M)}
-            all_ok &= check(f"PDF ({pdf_path.name}) <= 30 pages", len(doc) <= 30, f"pages={len(doc)}")
+            all_ok &= check(f"PDF ({pdf_path.name}) <= 36 pages", len(doc) <= 36, f"pages={len(doc)}")
             all_ok &= check("PDF zero 'Appendix Appendix' double prefix", "Appendix Appendix" not in full_pdf)
             all_ok &= check("PDF zero unresolved '??' references", "??" not in full_pdf)
-            all_ok &= check("PDF all 9 figures placed before References",
-                            len(fig_pages) == 9 and all(p < ref_page for p in fig_pages.values()),
+            all_ok &= check("PDF all 13 figures placed before References",
+                            len(fig_pages) == 13 and all(p < ref_page for p in fig_pages.values()),
                             f"fig_pages={dict(sorted(fig_pages.items()))}, ref_page={ref_page}")
             all_ok &= check("PDF all funding grant IDs intact without hyphen break",
                             all(g in full_pdf for g in grants))

@@ -106,26 +106,36 @@ requires guarding against eleven recurring experimental confounders:
 
 \subsection{Benchmark positioning, scope, and future directions}\label{sec:limitations}
 
-\emph{State-of-the-art positioning and architectural scope.} On our primary
-task of surgical instrument recognition under the official CholecT50 5-fold
-protocol, leak-free 3-backbone temporal score fusion surpasses published online
-recognizers (95.2\% vs.\ 89.4\% Rendezvous) and, under matched offline
-zero-phase \texttt{bi-EMA}, surpasses non-causal diffusion on SDSwin features
-across instrument AP (95.9\% vs.\ 95.3\%), verb AP (71.9\% vs.\ 70.9\%), and
-logit-fused target AP (53.8\% vs.\ 53.1\%). At the same time, because our
-models employ independent linear classification heads without bipartite graph
-message passing or iterative triplet denoising, specialized relational decoders
-retain an advantage on 100-class composite triplet AP (40.3--42.5\% vs.\ our
-39.3\% with factorized consistency). Coupling heterogeneous multi-backbone score
-filtering with relational triplet decoders is a direct next step.
+\emph{State-of-the-art positioning and architectural scope.} Across both
+CholecT50 and CholecT45 official 5-fold benchmarks (Tables~\ref{tab:sota}
+and~\ref{tab:sota_t45}), leak-free 3-backbone temporal score fusion surpasses
+published online recognizers cleanly (CholecT50: 95.4\% instrument and 71.3\%
+verb AP with causal RTAD blending vs.\ 89.4\%/60.4\% Rendezvous and
+92.6\%/66.2\% causal DiffTriplet-RDV) and, under matched offline zero-phase
+\texttt{bi-EMA}, sets new highs on instrument (96.0\% T50; 96.6\% T45), verb
+(72.1\% T50; 73.3\% T45), target (53.8\% logit T50; 53.6\% T45), and
+instrument--target AP (48.8\% T45). With hierarchical calibration
+($S^{\mathrm{hcal}}$), full triplet AP reaches 39.6\% on CholecT50 and 41.0\%
+on CholecT45, outperforming RiT, TDN, SelfD, MT4MTL-KD, TERL-B, CurConMix-B,
+DiffTriplet-SDSwin, and MoeCo-T, while knowledge-engineered MoE ensembles
+(MoeCo-B/Ens, 41.7--42.6\% on T45) and specialized triplet-correlation graphs
+(42.5\% on T50) retain a modest edge on 100-class composite triplets. Combining
+attribute-guided MoE triplet decoders with our hazard-aware heterogeneous
+temporal fusion is a promising next step.
 
-\emph{1-fps benchmark frames versus raw video-rate integration.} Our
-recognition audit operates on the 1-fps frames distributed by CholecT50. While
-Experiment~E2 demonstrates on StereoMIS that chaining 20-Hz classical
-homographies recovers 77\% of fast camera motion without deep optical flow,
-testing whether 25-fps chained warps improve action-triplet verbs on clinical
-cholecystectomy requires synchronized full-rate raw videos paired with triplet
-labels.
+\emph{1-fps semantic recognition versus video-rate trajectory stabilization.}
+Our StereoMIS and SimTraj-Bench experiments resolve an apparent tension in
+surgical motion analysis: camera ego-motion compensation is highly beneficial
+for \emph{video-rate continuous trajectory and kinematic motion-pattern
+recognition} (cutting 5-s StereoMIS camera ATE by 60.1\% and instrument ATE by
+31.3--38.5\%, and raising simulated 6-class motion recognition from 50--56\% to
+83--93\%), provided frames are chained at $\ge 20$\,Hz and camera speed exceeds
+coherent tissue drift. In contrast, on 1-fps semantic recognition benchmarks
+such as CholecT50, direct 1-s geometric compensation fails over most frames and
+adds zero benefit over visual appearance + temporal score fusion. Testing
+whether synchronized 25-fps chained warps aid fine-grained clinical verb
+recognition awaits full-rate raw cholecystectomy benchmarks with frame-accurate
+action labels.
 
 \emph{Simulation geometry and multi-center camera policies.} Simulator~v3
 models layered tissue deformation and controllable foreground parallax
@@ -141,27 +151,30 @@ will further clarify cross-hospital camera-policy shift.
 %==============================================================================
 
 Camera ego-motion is a pervasive, cross-architecture failure condition for
-surgical instrument recognition in laparoscopic video. Under the official
-CholecT50 five-fold benchmark, recognition accuracy drops by 8.5--10.0
-instrument AP points from the calmest to the fastest motion quintile across
-distinct visual backbones, persisting within individual surgeries, across
-image-sharpness bands, and outside label-transition windows, with exposure blur
-accounting for only 7\% of the loss. Formal identifiability bounds and physical
-validation against StereoMIS robotic kinematics show why standard 1-fps
-ego-motion decoupling fails: strictly static pixels vanish, soft tissue drifts
-coherently at 6--13\,px/s, and direct 1-s warps recover the camera only above
-50\,px, whereas chaining 20-Hz classical homographies lifts fast-camera skill
-from 0.05 to 0.77 without deep optical flow yet cannot overcome low-speed
-tissue drift. Consistent with these limits, six controlled routes for fusing
-1-fps camera-motion estimates fail to outperform matched baselines, and
-motion-discounted temporal filtering degrades transition accuracy because
-instrument entry and exit hazard surges more than five-fold during camera
-repositioning. Replacing geometric compensation with leak-free
-cross-architecture temporal score fusion recovers high-motion recognition
-cleanly, achieving 95.2\% online causal instrument AP (89.9\% on the fastest
-quintile) and state-of-the-art 95.9\% offline zero-phase instrument AP (71.9\%
-verb AP, 53.8\% logit-fused target AP, and 39.3\% consistency-fused triplet AP)
-on CholecT50.
+surgical instrument and action recognition in laparoscopic video. Under the
+official CholecT50 five-fold benchmark, recognition drops by 8.5--10.0
+instrument AP points and 6.5--7.2 verb AP points from the calmest to the
+fastest motion quintile across CNN, ConvNeXt, and Vision Transformer backbones,
+persisting within individual surgeries, across image-sharpness bands, and
+outside label transitions, with exposure blur accounting for only 7\% of the
+loss. Our projective parallax, finite-sample support, and consensus bounds
+(Lemma~\ref{lem:se3}, Propositions~\ref{prop:nonunique}--\ref{prop:dominant},
+Corollary~\ref{cor:threshold}), validated against StereoMIS robotic kinematics
+and SimTraj-Bench, demarcate two regimes: direct 1-s camera estimation fails
+below 50\,px due to coherent tissue drift (6--13\,px/s), whereas chaining 20-Hz
+classical homographies lifts fast-camera 1-s skill from 0.05 to 0.77, cuts 5-s
+StereoMIS camera ATE by 60.1\% and instrument centroid/tip ATE by 31.3--38.5\%,
+and raises 6-class simulated instrument motion-pattern recognition from
+50--56\% to 83--93\%. Consistent with these geometric limits, six controlled
+1-fps camera-motion fusion routes fail to beat matched CholecT50 controls, and
+motion-discounted filtering backfires because instrument transition hazard
+surges $5.32\times$ during camera repositioning (Proposition~\ref{prop:hazard}).
+Replacing fragile 1-fps compensation with leak-free heterogeneous 3-backbone
+temporal score fusion (Proposition~\ref{prop:fusion}) recovers high-motion
+recognition cleanly at 33.3\,FPS on A100, achieving 95.4\% online and 96.0\%
+offline instrument AP (72.1\% verb AP, 53.8\% logit target AP, 39.6\% triplet
+AP) on CholecT50 and 96.6\% instrument, 73.3\% verb, 53.6\% target, 48.8\% IT,
+and 41.0\% triplet AP on CholecT45.
 
 \paragraph{Acknowledgments}
 This work was supported by the National Natural Science Foundation of China

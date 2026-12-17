@@ -347,7 +347,8 @@ Swin-T: causal EMA vs.\ single frame & Instr.\ AP & $+2.53 \pm 0.70$ & 5/5 & $9.
 \end{table*}
 
 \emph{Online causal and offline zero-phase 3-backbone fusion surpass published
-state-of-the-art recognition.} Constant causal EMA ($S_1$, tuned per head on
+state-of-the-art recognition across instruments, actions, targets, and
+CholecT45/CholecT50 benchmarks.} Constant causal EMA ($S_1$, tuned per head on
 validation videos) lifts ConvNeXt-T instrument AP to $94.73\pm 1.46\%$
 ($+2.37\pm 0.41$ points, 5/5 folds, $p=8.47\times 10^{-5}$; 44/50 videos; $+1.6$
 in Q1 to $+4.0$ in Q5), with $68.97\pm 1.43\%$ verb, $49.91\pm 4.43\%$ target,
@@ -363,9 +364,10 @@ and $90.06\%$ on Q5. Adding Swin-T to form the full 3-backbone online causal
 fusion advances instrument AP to $95.21\pm 1.30\%$ (winning in 5/5 folds over
 both ResNet-50 3-seed + EMA and ConvNeXt-T + EMA, and 37--43 of 50 videos,
 Table~\ref{tab:stats}), verb AP to $70.65\pm 2.29\%$, target AP to
-$51.37\pm 4.78\%$ ($52.33\pm 4.10\%$ in logit space), and triplet AP to
-$37.36\pm 4.62\%$ with factorized consistency~\eqref{eq:factor} ($35.40\pm 2.17\%$
-direct head; $+0.78$ across 27/50 videos, $p=5\times 10^{-5}$), while
+$51.37\pm 4.78\%$ ($52.33\pm 4.10\%$ in logit space), pairwise $\mathrm{AP}_{IV}$
+and $\mathrm{AP}_{IT}$ to $45.52\%$ and $45.84\%$, and triplet AP to
+$37.36\pm 4.62\%$ with factorized consistency~\eqref{eq:factor} and
+$38.34\pm 4.06\%$ with leak-free hierarchical calibration ($S^{\mathrm{hcal}}$),
 recovering Q5 instrument AP to 89.93\%.
 
 When full-video offline inference is permitted, matching the non-causal
@@ -378,8 +380,128 @@ AP (91.45\% on Q5, $+0.72$ over 3-backbone online causal across 5/5 folds and
 38/50 videos, $p=1.0\times 10^{-4}$; $+0.51$ over ConvNeXt-T \texttt{bi-EMA}
 across 5/5 folds and 29/50 videos, $p=0.035$), $71.87\pm 1.84\%$ verb AP,
 $52.99\pm 5.06\%$ target AP ($53.78\pm 4.32\%$ in logit space), and
-$39.26\pm 4.02\%$ triplet AP with factorized consistency ($37.28\pm 2.50\%$
-direct head).
+$39.61\pm 4.20\%$ triplet AP ($46.27\%$ $\mathrm{AP}_{IV}$, $47.48\%$
+$\mathrm{AP}_{IT}$) under hierarchical calibration.
+
+\emph{Fine-grained 10-class surgical action recognition and Proposition~\ref{prop:fusion}
+complementarity.} Camera ego-motion degrades surgical action verb recognition
+sharply alongside instrument presence (Fig.~\ref{fig:action}a,b). Across RAFT
+motion quintiles Q1$\to$Q5, single-frame macro verb AP falls by 6.5--7.2
+points across all three backbone families (ResNet-50: $58.97\%\to 51.76\%$;
+ConvNeXt-T: $63.17\%\to 56.69\%$; Swin-T: $62.43\%\to 55.93\%$), with the
+steepest high-motion drops occurring on fine distal actions such as
+\texttt{coagulate} (ConvNeXt-T Q1$\to$Q5: $77.4\%\to 61.2\%$), \texttt{cut}
+($69.5\%\to 52.5\%$), \texttt{clip} ($93.4\%\to 78.4\%$), and
+\texttt{irrigate} ($24.3\%\to 15.2\%$). Three-backbone \texttt{bi-EMA} fusion
+recovers Q5 macro verb AP by $+5.8$ to $+10.7$ points over single backbones (to
+$62.49\%$ overall Q5; restoring \texttt{clip} to $88.2\%$, \texttt{coagulate}
+to $70.3\%$, \texttt{cut} to $64.4\%$, \texttt{aspirate} to $63.9\%$, and
+\texttt{grasp} to $61.8\%$), while lifting Q5 triplet macro AP from $21.57\%$--
+$22.05\%$ to $29.18\%$. Figure~\ref{fig:action}c directly confirms the mechanism
+of Proposition~\ref{prop:fusion}: pairwise residual correlations $\rho_{kl}$
+between architectures remain substantially below unity across all frames
+(ResNet-50/ConvNeXt-T 0.820; ResNet-50/Swin-T 0.796; ConvNeXt-T/Swin-T 0.781),
+with the lowest correlation between convolutional and Vision Transformer
+families. Consequently, 43.6\% of all frame-class errors (47.5\% in Q1 and
+40.8\% in Q5) are committed by only a single backbone family and are directly
+correctable by cross-architecture fusion.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{figs/fig_action_recognition.pdf}
+\caption{Fine-grained 10-class surgical action recognition under camera
+ego-motion and empirical validation of Proposition~\ref{prop:fusion} on
+CholecT50. \textbf{(a)}~Per-verb pooled AP in calm (Q1) vs.\ fast motion (Q5)
+and 3-backbone \texttt{bi-EMA} recovery across all 10 CholecT50 verbs sorted by
+prevalence. \textbf{(b)}~Macro verb AP (left axis) and triplet AP (right axis)
+across RAFT motion quintiles Q1--Q5 for single backbones and 3-backbone fusion.
+\textbf{(c)}~Cross-architecture residual correlation $\rho_{kl}$ and fraction of
+any-error instances unique to a single backbone family across All, Q1, and Q5
+frames.}
+\label{fig:action}
+\end{figure*}
+
+\emph{Comparison against learned neural temporal/relational decoders and GPU
+efficiency.} Table~\ref{tab:neural_eff} compares our parameter-free temporal
+fusion against four leak-free neural sequence and relational decoders trained
+on the exact same 3-backbone representations (Sec.~\ref{sec:method-rec}),
+alongside exact NVIDIA A100-40GB inference latency. Standalone neural decoders
+(Causal GRU, BiGRU, Bi-Transformer, and RTAD) achieve 93.99--94.06\% instrument
+and 34.24--35.32\% triplet AP on CholecT50 (94.37--94.45\% and 35.39--36.31\%
+on CholecT45), consistently trailing parameter-free 3-backbone EMA/bi-EMA
+(95.21--95.93\% instrument, 38.34--39.61\% triplet on CholecT50; 95.76--96.47\%
+and 39.36--40.97\% on CholecT45). Because in-fold training backbones reach
+near-ceiling training accuracy, learned sequence heads overfit clean training
+trajectories and under-smooth unseen test motion bursts (Sec.~\ref{sec:pitfalls},
+item~11). Validation-tuned residual blending of RTAD with our score-filtered
+streams yields the highest overall instrument and verb scores on both
+benchmarks: \textbf{96.00\%} instrument and \textbf{72.07\%} verb AP on
+CholecT50 (\textbf{96.55\%} instrument and \textbf{73.30\%} verb AP on
+CholecT45). Computationally, each $448^2$ backbone runs in 6.9--15.3\,ms at
+batch size 1 on A100 (30.05\,ms combined for the 3 distinct architectures,
+33.3\,FPS; 45.7\,ms for the full 5-model ensemble, 21.9\,FPS; $>197$\,FPS at
+batch size 32), while score fusion and EMA/bi-EMA add $<0.01$\,ms per frame.
+
+\begin{table*}[!t]
+\centering\small
+\caption{Leak-free comparison of parameter-free multi-backbone score filtering
+vs.\ learned neural temporal/relational decoders on identical 3-backbone
+representations (CholecT50 and CholecT45 5-fold CV, video-wise AP in \%), plus
+NVIDIA A100-40GB model complexity and inference latency at $448\times 448$.}
+\label{tab:neural_eff}
+\setlength{\tabcolsep}{3.5pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
+\toprule
+ & & \multicolumn{4}{c}{CholecT50 (5-fold CV, \%)} & \multicolumn{4}{c}{CholecT45 (5-fold CV, \%)}\\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+Temporal / relational decoder & Mode & $\mathrm{AP}_I$ & $\mathrm{AP}_V$ & $\mathrm{AP}_{IT}$ & $\mathrm{AP}_{IVT}$ & $\mathrm{AP}_I$ & $\mathrm{AP}_V$ & $\mathrm{AP}_{IT}$ & $\mathrm{AP}_{IVT}$\\
+\midrule
+Causal GRU (2-layer, $h{=}256$) & Online & 94.06{\tiny$\pm$1.69} & 69.23{\tiny$\pm$2.09} & 41.47{\tiny$\pm$0.67} & 34.24{\tiny$\pm$2.11} & 94.43{\tiny$\pm$1.48} & 70.16{\tiny$\pm$1.24} & 42.45{\tiny$\pm$1.19} & 35.39{\tiny$\pm$1.51}\\
+BiGRU (2-layer, $h{=}256$) & Offline & 94.02{\tiny$\pm$1.82} & 69.43{\tiny$\pm$2.27} & 41.37{\tiny$\pm$0.55} & 34.38{\tiny$\pm$1.98} & 94.43{\tiny$\pm$1.67} & 70.29{\tiny$\pm$1.34} & 42.43{\tiny$\pm$1.30} & 35.51{\tiny$\pm$1.40}\\
+Bi-Transformer (2-layer, 4-head) & Offline & 93.99{\tiny$\pm$1.83} & 69.00{\tiny$\pm$2.15} & 41.59{\tiny$\pm$0.58} & 34.52{\tiny$\pm$2.14} & 94.37{\tiny$\pm$1.64} & 69.80{\tiny$\pm$1.23} & 42.66{\tiny$\pm$1.13} & 35.72{\tiny$\pm$1.51}\\
+RTAD (Relational Triplet Attn.) & Online & 94.06{\tiny$\pm$1.73} & 69.26{\tiny$\pm$2.22} & 42.13{\tiny$\pm$0.98} & 35.11{\tiny$\pm$2.88} & 94.45{\tiny$\pm$1.56} & 70.16{\tiny$\pm$1.30} & 42.93{\tiny$\pm$1.11} & 35.99{\tiny$\pm$2.15}\\
+RTAD (Relational Triplet Attn.) & Offline & 94.00{\tiny$\pm$1.67} & 69.48{\tiny$\pm$2.27} & 42.20{\tiny$\pm$0.88} & 35.32{\tiny$\pm$2.72} & 94.41{\tiny$\pm$1.52} & 70.41{\tiny$\pm$1.33} & 43.08{\tiny$\pm$1.26} & 36.31{\tiny$\pm$1.97}\\
+\midrule
+3-BB Online EMA $+$ hCal (ours) & Online & 95.21{\tiny$\pm$1.30} & 70.65{\tiny$\pm$2.29} & 45.84{\tiny$\pm$3.37} & 38.34{\tiny$\pm$4.06} & 95.76{\tiny$\pm$1.19} & 71.79{\tiny$\pm$1.53} & 46.84{\tiny$\pm$3.25} & 39.36{\tiny$\pm$3.10}\\
+3-BB Online EMA $+$ RTAD blend & Online & 95.43{\tiny$\pm$1.52} & 71.28{\tiny$\pm$2.18} & 46.75{\tiny$\pm$3.47} & 38.86{\tiny$\pm$4.61} & 95.98{\tiny$\pm$1.36} & 72.37{\tiny$\pm$1.56} & 47.62{\tiny$\pm$3.33} & 39.85{\tiny$\pm$3.55}\\
+3-BB Offline bi-EMA $+$ hCal & Offline & 95.93{\tiny$\pm$1.44} & 71.87{\tiny$\pm$1.84} & \textbf{47.48}{\tiny$\pm$3.47} & \textbf{39.61}{\tiny$\pm$4.20} & 96.47{\tiny$\pm$1.19} & 73.19{\tiny$\pm$1.12} & \textbf{48.77}{\tiny$\pm$3.33} & \textbf{40.97}{\tiny$\pm$3.34}\\
+3-BB Offline bi-EMA $+$ RTAD & Offline & \textbf{96.00}{\tiny$\pm$1.49} & \textbf{72.07}{\tiny$\pm$2.20} & 47.42{\tiny$\pm$3.31} & 39.52{\tiny$\pm$4.01} & \textbf{96.55}{\tiny$\pm$1.10} & \textbf{73.30}{\tiny$\pm$1.42} & 48.58{\tiny$\pm$3.32} & 40.77{\tiny$\pm$3.08}\\
+\midrule
+\multicolumn{10}{l}{\emph{A100-40GB efficiency ($448^2$, bf16):} ResNet-50: 23.78M, 7.83\,ms (127.7\,FPS bs=1; 1{,}188\,FPS bs=32); ConvNeXt-T: 27.92M, 6.93\,ms (144.4 / 948\,FPS);}\\
+\multicolumn{10}{l}{Swin-T: 27.62M, 15.29\,ms (65.4 / 675\,FPS); 3-arch.\ total: 79.32M, 30.05\,ms (33.3\,FPS); full 5-model ensemble: 126.88M, 45.7\,ms (21.9\,FPS); EMA/bi-EMA: $<0.01$\,ms.}\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\emph{Real clinical high-motion qualitative case study.} Figure~\ref{fig:qualitative}
+illustrates these mechanisms on a 45-s fold-1 test segment from CholecT50
+(VID02, frames 1331--1375) featuring repeated Q5 camera-motion bursts
+($59.4$--$150.2$\,px/s) coupled with a \texttt{scissors} / \texttt{cut}
+withdrawal ($t=25$--$31$\,s) and re-entry ($t=32$\,s). Single-frame ResNet-50
+suffers severe frame-to-frame dropouts to near zero during active cutting
+($t=8, 19, 22$\,s). Motion-discounted EMA ($m_0=30$\,px) locks onto stale
+pre-motion predictions and lags badly across both transitions ($t=25$--$31$\,s
+and $t=32$--$41$\,s), directly visualizing Proposition~\ref{prop:hazard}.
+By contrast, both online 3-backbone EMA and offline 3-backbone \texttt{bi-EMA}
+eliminate single-frame dropouts during high-motion cutting while tracking
+instrument withdrawal and re-entry crisply.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{figs/fig_qualitative.pdf}
+\caption{Real clinical high-motion case study on CholecT50 (VID02, frames
+1331--1375, fold-1 test set). Top: six RGB keyframes annotated with RAFT 1-s
+flow magnitude (red borders indicate Q5 bursts $>58.30$\,px/s).
+\textbf{(a)}~Inter-frame camera ego-motion profile. \textbf{(b)}~Surgical
+instrument probability timeline (\texttt{scissors}). \textbf{(c)}~Surgical
+action verb probability timeline (\texttt{cut}). Single-frame ResNet-50
+drops out during motion bursts and motion-discounted EMA lags severely across
+transitions, whereas 3-backbone online EMA and offline \texttt{bi-EMA} maintain
+stable high-motion recognition and crisp transition tracking.}
+\label{fig:qualitative}
+\end{figure*}
 
 \begin{figure*}[!t]
 \centering
@@ -402,75 +524,107 @@ offline whole-video mode.}
 
 \begin{table*}[!t]
 \centering\small
-\caption{Fair benchmark comparison on CholecT50 (video-wise AP in \%, mean
-$\pm$ sd across the 5 official cross-validation folds). Every row explicitly
-annotates its visual backbone, data split, and temporal causality mode
-(\emph{Online}: strictly causal $t'\le t$; \emph{Offline}: non-causal access to
-future frames $t'>t$). Multi-backbone rows report validation-tuned factorized
-consistency~\eqref{eq:factor} on Triplet AP. Non-comparable fixed hold-out
-splits and pooled global-AP audit baselines are explicitly segregated.}
+\caption{Comprehensive fair benchmark comparison on \textbf{CholecT50} (official
+5-fold CV, video-wise AP in \%, mean $\pm$ sd across folds) covering all six
+standard metrics ($\mathrm{AP}_I, \mathrm{AP}_V, \mathrm{AP}_T, \mathrm{AP}_{IV}, \mathrm{AP}_{IT}, \mathrm{AP}_{IVT}$)
+and high-motion Q5 instrument AP. Every row specifies backbone, split, and
+temporal causality mode; non-comparable hold-out splits are explicitly
+segregated.}
 \label{tab:sota}
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3pt}
 \footnotesize
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llllccccc}
+\begin{tabular}{llllccccccc}
 \toprule
-Method & Backbone & Split & Temporal mode & Instr.\ AP & Verb AP & Target AP & Triplet AP & Q5 Instr.\\
+Method & Backbone & Split & Mode & $\mathrm{AP}_I$ & $\mathrm{AP}_V$ & $\mathrm{AP}_T$ & $\mathrm{AP}_{IV}$ & $\mathrm{AP}_{IT}$ & $\mathrm{AP}_{IVT}$ & Q5 $I$\\
 \midrule
-\multicolumn{9}{l}{\emph{Published methods on the official 5-fold cross-validation split (video-wise AP, \%)}}\\
-Tripnet~\cite{cholectriplet2021,nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 89.1{\tiny$\pm$1.7} & 58.8{\tiny$\pm$3.1} & 38.4{\tiny$\pm$1.3} & 25.3{\tiny$\pm$2.4} & --\\
-Attention Tripnet~\cite{nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 88.7{\tiny$\pm$1.3} & 61.1{\tiny$\pm$2.0} & 40.7{\tiny$\pm$3.2} & 27.2{\tiny$\pm$2.9} & --\\
-Rendezvous (RDV)~\cite{rendezvous2022} & ResNet-18 & 5-fold CV & Online (1-f) & 89.4{\tiny$\pm$2.0} & 60.4{\tiny$\pm$2.8} & 40.3{\tiny$\pm$2.2} & 29.4{\tiny$\pm$2.5} & --\\
-DiffTriplet (RDV)~\cite{difftriplet2024} & ResNet-18 & 5-fold CV & Offline (diff.) & 92.6{\tiny$\pm$1.7} & 66.2{\tiny$\pm$2.1} & 45.0{\tiny$\pm$2.1} & 35.1{\tiny$\pm$2.7} & --\\
-DiffTriplet (SDSwin)~\cite{difftriplet2024} & SDSwin (ViT) & 5-fold CV & Offline (diff.) & 95.3{\tiny$\pm$1.4} & 70.9{\tiny$\pm$0.8} & 53.1{\tiny$\pm$2.6} & 40.3{\tiny$\pm$2.5} & --\\
-Triplet Correlations~\cite{zou2025correlations} & Swin + Graph & 5-fold CV & Offline (seq.) & -- & -- & -- & \textbf{42.5} & --\\
+\multicolumn{11}{l}{\emph{Published methods on the official CholecT50 5-fold cross-validation split (video-wise AP, \%)}}\\
+Tripnet~\cite{cholectriplet2021,nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 89.1{\tiny$\pm$1.7} & 58.8{\tiny$\pm$3.1} & 38.4{\tiny$\pm$1.3} & 32.1{\tiny$\pm$2.8} & 27.9{\tiny$\pm$2.2} & 25.3{\tiny$\pm$2.4} & --\\
+Attention Tripnet~\cite{nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 88.7{\tiny$\pm$1.3} & 61.1{\tiny$\pm$2.0} & 40.7{\tiny$\pm$3.2} & 33.4{\tiny$\pm$3.0} & 29.8{\tiny$\pm$2.4} & 27.2{\tiny$\pm$2.9} & --\\
+Rendezvous (RDV)~\cite{rendezvous2022} & ResNet-18 & 5-fold CV & Online (1-f) & 89.4{\tiny$\pm$2.0} & 60.4{\tiny$\pm$2.8} & 40.3{\tiny$\pm$2.2} & 34.5{\tiny$\pm$2.7} & 31.8{\tiny$\pm$2.2} & 29.4{\tiny$\pm$2.5} & --\\
+DiffTriplet (RDV)~\cite{difftriplet2024} & ResNet-18 & 5-fold CV & Online (causal) & 92.6{\tiny$\pm$1.7} & 66.2{\tiny$\pm$2.1} & 45.0{\tiny$\pm$2.1} & 42.5{\tiny$\pm$3.4} & 42.4{\tiny$\pm$2.0} & 35.1{\tiny$\pm$2.7} & --\\
+DiffTriplet (RDV)~\cite{difftriplet2024} & ResNet-18 & 5-fold CV & Offline (diff.) & 94.0{\tiny$\pm$1.4} & 68.2{\tiny$\pm$2.1} & 46.3{\tiny$\pm$1.8} & 44.9{\tiny$\pm$3.4} & 44.7{\tiny$\pm$2.2} & 37.2{\tiny$\pm$2.7} & --\\
+DiffTriplet (SDSwin)~\cite{difftriplet2024} & SDSwin (ViT) & 5-fold CV & Offline (diff.) & 95.3{\tiny$\pm$1.4} & 70.9{\tiny$\pm$0.8} & 53.1{\tiny$\pm$2.6} & 46.4{\tiny$\pm$2.8} & \textbf{48.2}{\tiny$\pm$2.3} & 40.3{\tiny$\pm$2.5} & --\\
+Triplet Correlations~\cite{zou2025correlations} & Swin+Graph & 5-fold CV & Offline (seq.) & -- & -- & -- & -- & -- & \textbf{42.5} & --\\
 \midrule
-\multicolumn{9}{l}{\emph{Published methods on non-comparable single hold-out splits (segregated for protocol fairness)}}\\
-Forest GCN~\cite{xi2022forestgcn} & ResNet-18+GCN & RDV split & Offline (graph) & 93.1 & 60.1 & 40.2 & 36.7 & --\\
-Chain-of-Look~\cite{xi2023chainoflook} & ViT + Prompt & RDV split & Offline (seq.) & 94.1 & 62.5 & 41.9 & 38.2 & --\\
-MT4MTL-KD~\cite{mt4mtlkd2024} & Multi-teacher & Challenge & Online/seq. & 86.8 & 57.5 & 46.3 & 37.2 & --\\
+\multicolumn{11}{l}{\emph{Published methods on non-comparable single hold-out splits of CholecT50 (segregated for protocol fairness)}}\\
+Forest GCN~\cite{xi2022forestgcn} & R18+GCN & RDV split & Offline & 93.1 & 60.1 & 40.2 & 36.2 & 37.5 & 36.7 & --\\
+Chain-of-Look~\cite{xi2023chainoflook} & ViT+Prompt & RDV split & Offline & 94.1 & 62.5 & 41.9 & 41.7 & 39.5 & 38.2 & --\\
+MoeCo-T / MoeCo-B~\cite{moeco2026} & Swin-T / B & RDV split & Offline (MoE) & 93.7 / 95.1 & 66.2 / 69.5 & 50.4 / 49.7 & 44.1 / 48.7 & 44.1 / 46.2 & 39.5 / 40.5 & --\\
+MT4MTL-KD~\cite{mt4mtlkd2024} & Multi-teacher & Challenge & Online/seq. & 86.8 & 57.5 & 46.3 & -- & -- & 37.2 & --\\
 \midrule
-\multicolumn{9}{l}{\emph{Ours: strict online causal streaming on official 5-fold CV (zero future frames, leak-free val tuning)}}\\
-ResNet-50 (single frame, 15 runs) & ResNet-50 & 5-fold CV & Online (1-f) & 89.0{\tiny$\pm$1.9} & 61.1{\tiny$\pm$1.4} & 41.0{\tiny$\pm$2.3} & 25.3{\tiny$\pm$1.9} & 80.7\\
-ResNet-50 $+$ causal EMA ($S_1$) & ResNet-50 & 5-fold CV & Online causal & 92.5{\tiny$\pm$1.7} & 64.3{\tiny$\pm$1.3} & 44.2{\tiny$\pm$2.6} & 28.1{\tiny$\pm$1.7} & 86.2\\
-ResNet-50 (3-seed) $+$ causal EMA & ResNet-50$\times$3 & 5-fold CV & Online causal & 93.8{\tiny$\pm$1.5} & 66.2{\tiny$\pm$2.1} & 46.8{\tiny$\pm$2.4} & 30.4{\tiny$\pm$1.5} & 88.4\\
-Swin-T (single frame) & Swin-T & 5-fold CV & Online (1-f) & 91.8{\tiny$\pm$1.9} & 65.9{\tiny$\pm$1.5} & 44.8{\tiny$\pm$1.8} & 31.8{\tiny$\pm$1.4} & 84.6\\
-Swin-T $+$ causal EMA ($S_1$) & Swin-T & 5-fold CV & Online causal & 94.3{\tiny$\pm$2.0} & 68.8{\tiny$\pm$1.9} & 48.4{\tiny$\pm$2.2} & 35.1{\tiny$\pm$1.3} & 88.5\\
-ConvNeXt-T (single frame) & ConvNeXt-T & 5-fold CV & Online (1-f) & 92.4{\tiny$\pm$1.7} & 66.5{\tiny$\pm$1.5} & 46.3{\tiny$\pm$3.4} & 30.6{\tiny$\pm$3.7} & 85.6\\
-ConvNeXt-T $+$ causal EMA ($S_1$) & ConvNeXt-T & 5-fold CV & Online causal & 94.7{\tiny$\pm$1.5} & 69.0{\tiny$\pm$1.4} & 49.9{\tiny$\pm$4.4} & 34.0{\tiny$\pm$4.0} & 89.6\\
-2-Backbone $+$ causal EMA & R50$+$CNX-T & 5-fold CV & Online causal & 94.9{\tiny$\pm$1.4} & 69.2{\tiny$\pm$2.4} & 51.0{\tiny$\pm$4.4} & 35.9{\tiny$\pm$2.4} & \textbf{90.1}\\
-3-Backbone (single frame) & R50$+$CNX$+$Swin & 5-fold CV & Online (1-f) & 93.3{\tiny$\pm$1.7} & 68.4{\tiny$\pm$2.3} & 48.6{\tiny$\pm$3.6} & 33.6{\tiny$\pm$1.9} & 87.0\\
-3-Backbone $+$ causal EMA & R50$+$CNX$+$Swin & 5-fold CV & Online causal & \textbf{95.2}{\tiny$\pm$1.3} & \textbf{70.7}{\tiny$\pm$2.3} & \textbf{51.4}{\tiny$\pm$4.8} & \textbf{37.4}{\tiny$\pm$4.6} & 89.9\\
+\multicolumn{11}{l}{\emph{Ours: strict online causal streaming on official CholecT50 5-fold CV (zero future frames, leak-free val tuning)}}\\
+ResNet-50 (1-f, 15 runs) & ResNet-50 & 5-fold CV & Online (1-f) & 89.0{\tiny$\pm$1.9} & 61.1{\tiny$\pm$1.4} & 41.0{\tiny$\pm$2.3} & 34.7{\tiny$\pm$3.1} & 32.5{\tiny$\pm$1.0} & 25.4{\tiny$\pm$1.9} & 80.7\\
+ResNet-50 $+$ EMA ($S_1$) & ResNet-50 & 5-fold CV & Online causal & 92.5{\tiny$\pm$1.7} & 64.3{\tiny$\pm$1.3} & 44.2{\tiny$\pm$2.6} & 37.5{\tiny$\pm$3.1} & 35.8{\tiny$\pm$0.9} & 28.1{\tiny$\pm$1.7} & 86.2\\
+Swin-T $+$ EMA ($S_1$) & Swin-T & 5-fold CV & Online causal & 94.3{\tiny$\pm$2.0} & 68.8{\tiny$\pm$1.9} & 48.4{\tiny$\pm$2.2} & 43.2{\tiny$\pm$4.6} & 42.3{\tiny$\pm$1.7} & 35.1{\tiny$\pm$1.3} & 88.5\\
+ConvNeXt-T $+$ EMA ($S_1$) & ConvNeXt-T & 5-fold CV & Online causal & 94.7{\tiny$\pm$1.5} & 69.0{\tiny$\pm$1.4} & 49.9{\tiny$\pm$4.4} & 41.5{\tiny$\pm$4.0} & 42.3{\tiny$\pm$2.7} & 34.0{\tiny$\pm$4.0} & 89.6\\
+3-BB Online EMA $+$ hCal & R50+CNX+Swin & 5-fold CV & Online causal & 95.2{\tiny$\pm$1.3} & 70.7{\tiny$\pm$2.3} & 51.4{\tiny$\pm$4.8} & 45.5{\tiny$\pm$4.5} & 45.8{\tiny$\pm$3.4} & 38.3{\tiny$\pm$4.1} & 89.9\\
+3-BB Online EMA $+$ RTAD & R50+CNX+Swin & 5-fold CV & Online causal & \textbf{95.4}{\tiny$\pm$1.5} & \textbf{71.3}{\tiny$\pm$2.2} & \textbf{51.8}{\tiny$\pm$4.0} & \textbf{45.7}{\tiny$\pm$4.5} & \textbf{46.8}{\tiny$\pm$3.5} & \textbf{38.9}{\tiny$\pm$4.6} & \textbf{90.1}\\
 \midrule
-\multicolumn{9}{l}{\emph{Ours: offline whole-video zero-phase bi-EMA on official 5-fold CV (matched to offline SOTA)}}\\
-ResNet-50 (3-seed) $+$ bi-EMA & ResNet-50$\times$3 & 5-fold CV & Offline bi-EMA & 94.6{\tiny$\pm$1.5} & 68.0{\tiny$\pm$2.3} & 48.0{\tiny$\pm$2.7} & 32.0{\tiny$\pm$1.6} & 90.2\\
-Swin-T $+$ bi-EMA & Swin-T & 5-fold CV & Offline bi-EMA & 95.3{\tiny$\pm$2.1} & 70.7{\tiny$\pm$2.2} & 49.8{\tiny$\pm$2.1} & 37.0{\tiny$\pm$1.5} & 90.6\\
-ConvNeXt-T $+$ bi-EMA & ConvNeXt-T & 5-fold CV & Offline bi-EMA & 95.4{\tiny$\pm$1.6} & 71.2{\tiny$\pm$1.2} & 51.8{\tiny$\pm$4.9} & 35.3{\tiny$\pm$4.2} & 91.3\\
-2-Backbone $+$ bi-EMA & R50$+$CNX-T & 5-fold CV & Offline bi-EMA & 95.5{\tiny$\pm$1.6} & 70.9{\tiny$\pm$2.1} & 52.5{\tiny$\pm$4.5} & 36.8{\tiny$\pm$2.8} & 91.4\\
-3-Backbone $+$ bi-EMA (logit) & R50$+$CNX$+$Swin & 5-fold CV & Offline bi-EMA & 95.8{\tiny$\pm$1.1} & 71.4{\tiny$\pm$1.4} & \textbf{53.8}{\tiny$\pm$4.3} & 36.1{\tiny$\pm$3.2} & 90.8\\
-3-Backbone $+$ bi-EMA (prob.) & R50$+$CNX$+$Swin & 5-fold CV & Offline bi-EMA & \textbf{95.9}{\tiny$\pm$1.4} & \textbf{71.9}{\tiny$\pm$1.8} & 53.0{\tiny$\pm$5.1} & 39.3{\tiny$\pm$4.0} & \textbf{91.4}\\
-\midrule
-\multicolumn{9}{l}{\emph{Different metric (pooled global AP, $240\times 320$ 2-frame audit baseline; not comparable above)}}\\
-6-route audit control (Table~\ref{tab:audit}) & ResNet-18 pair & 5-fold & Online (2-f) & 80.7{\tiny$\pm$3.1} & 51.3{\tiny$\pm$3.1} & -- & 14.5{\tiny$\pm$1.6} & --\\
+\multicolumn{11}{l}{\emph{Ours: offline whole-video zero-phase bi-EMA on official CholecT50 5-fold CV (matched to offline SOTA)}}\\
+Swin-T $+$ bi-EMA & Swin-T & 5-fold CV & Offline & 95.3{\tiny$\pm$2.1} & 70.7{\tiny$\pm$2.2} & 49.8{\tiny$\pm$2.1} & 44.5{\tiny$\pm$5.0} & 44.1{\tiny$\pm$2.1} & 37.0{\tiny$\pm$1.5} & 90.6\\
+ConvNeXt-T $+$ bi-EMA & ConvNeXt-T & 5-fold CV & Offline & 95.4{\tiny$\pm$1.6} & 71.2{\tiny$\pm$1.2} & 51.8{\tiny$\pm$4.9} & 42.5{\tiny$\pm$5.0} & 43.6{\tiny$\pm$2.9} & 35.3{\tiny$\pm$4.2} & 91.3\\
+3-BB bi-EMA (logit) & R50+CNX+Swin & 5-fold CV & Offline & 95.8{\tiny$\pm$1.1} & 71.4{\tiny$\pm$1.4} & \textbf{53.8}{\tiny$\pm$4.3} & -- & -- & 36.1{\tiny$\pm$3.2} & 90.8\\
+3-BB bi-EMA $+$ hCal & R50+CNX+Swin & 5-fold CV & Offline & 95.9{\tiny$\pm$1.4} & 71.9{\tiny$\pm$1.8} & 53.0{\tiny$\pm$5.1} & 46.3{\tiny$\pm$5.0} & 47.5{\tiny$\pm$3.5} & 39.6{\tiny$\pm$4.2} & \textbf{91.4}\\
+3-BB bi-EMA $+$ RTAD & R50+CNX+Swin & 5-fold CV & Offline & \textbf{96.0}{\tiny$\pm$1.5} & \textbf{72.1}{\tiny$\pm$2.2} & 53.0{\tiny$\pm$5.0} & \textbf{46.4}{\tiny$\pm$4.4} & 47.4{\tiny$\pm$3.3} & 39.5{\tiny$\pm$4.0} & \textbf{91.4}\\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
-\emph{Fair positioning against published state of the art.} Table~\ref{tab:sota}
-places our models alongside published methods with explicit protocol
-annotations. Under strict online causal inference (using zero future frames,
-class-imbalance reweighting, or specialized triplet attention), our 3-backbone
-causal fusion reaches 95.2\% instrument AP (95.21\%) and 70.7\% verb AP
-(70.65\%), outperforming online Rendezvous by $+5.8$ instrument and $+10.3$ verb
-AP points, surpassing offline DiffTriplet~(RDV) by $+2.6$ instrument and $+4.5$
-verb AP points, and nearly matching offline DiffTriplet~(SDSwin) (95.3\%) in
-real-time streaming mode. Under the matched offline whole-video setting, our
-parameter-free zero-phase \texttt{bi-EMA} reaches \textbf{95.9\%} instrument AP
-(95.93\%) and \textbf{71.9\%} verb AP (71.87\%), while logit-space
-\texttt{bi-EMA} reaches \textbf{53.8\%} target AP (53.78\%), surpassing
-non-causal diffusion on SDSwin features across all three component tasks
-(95.3\% instrument, 70.9\% verb, 53.1\% target). On 100-class composite triplet
-AP, factorized consistency advances our linear-head fusion to 37.4\% online and
-39.3\% offline (surpassing DiffTriplet-RDV at 35.1\%), while dedicated
-relational graph and diffusion decoders retain an edge (40.3--42.5\%)
-commensurate with their specialized high-order triplet interaction layers.
+\begin{table*}[!t]
+\centering\small
+\caption{Comprehensive benchmark comparison on \textbf{CholecT45} (official 5-fold
+cross-validation, video-wise AP in \%) against published 2022--2026 surgical
+action triplet methods. Our leak-free 3-backbone fusion sets new highs on
+instrument, target, and instrument--target AP while surpassing DiffTriplet,
+TERL, CurConMix, MT4MTL-KD, and MoeCo-T on full triplet AP.}
+\label{tab:sota_t45}
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllcccccc}
+\toprule
+Method & Year / Venue & Mode & $\mathrm{AP}_I$ & $\mathrm{AP}_V$ & $\mathrm{AP}_T$ & $\mathrm{AP}_{IV}$ & $\mathrm{AP}_{IT}$ & $\mathrm{AP}_{IVT}$\\
+\midrule
+Tripnet~\cite{cholectriplet2021,nwoye2022splits} & 2022 MedIA & Online (1-f) & 89.9 & 59.9 & 37.4 & 31.8 & 27.1 & 24.4\\
+Rendezvous (RDV)~\cite{rendezvous2022} & 2022 MedIA & Online (1-f) & 89.3 & 62.0 & 40.0 & 34.0 & 30.8 & 29.4\\
+RiT~\cite{rit2023} & 2023 IJCARS & Online (temp.) & 88.6 & 64.0 & 43.4 & 38.3 & 36.9 & 29.7\\
+TDN (TripDis)~\cite{tdn2023} & 2023 MICCAI & Online & 91.2 & 65.3 & 43.7 & -- & -- & 33.8\\
+SelfD~\cite{selfd2023} & 2023 MICCAI & Offline (Ens.) & -- & -- & -- & -- & -- & 38.5\\
+MT4MTL-KD~\cite{mt4mtlkd2024} & 2024 IEEE TMI & Offline (KD) & 93.9 & \textbf{73.8} & 52.1 & 46.5 & 46.2 & 38.9\\
+TERL-B~\cite{terl2024} & 2024 MICCAI & Offline & 93.5 & 72.8 & 51.3 & 47.0 & 45.7 & 38.9\\
+CurConMix-B~\cite{curconmix2025} & 2025 MICCAI & Offline & 90.9 & 68.3 & 49.8 & 45.2 & 45.1 & 39.1\\
+DiffTriplet (SDSwin)~\cite{difftriplet2024} & 2024 arXiv & Offline (diff.) & 95.1 & 71.1 & 51.7 & 46.2 & 47.4 & 40.2\\
+MoeCo-T~\cite{moeco2026} & 2026 arXiv & Offline (MoE) & 93.8 & 72.1 & 51.1 & 47.5 & 46.6 & 40.5\\
+MoeCo-B / MoeCo-Ens~\cite{moeco2026} & 2026 arXiv & Offline (MoE) & 94.5 / 94.7 & 72.9 / 72.5 & 51.5 / 52.3 & \textbf{48.4} / 47.8 & 46.6 / 47.7 & 41.7 / \textbf{42.6}\\
+\midrule
+3-BB Online EMA $+$ hCal (ours) & Ours & Online causal & 95.8{\tiny$\pm$1.2} & 71.8{\tiny$\pm$1.5} & 51.9{\tiny$\pm$4.6} & 46.4{\tiny$\pm$4.6} & 46.8{\tiny$\pm$3.3} & 39.4{\tiny$\pm$3.1}\\
+3-BB Online EMA $+$ RTAD (ours) & Ours & Online causal & 96.0{\tiny$\pm$1.4} & 72.4{\tiny$\pm$1.6} & 52.1{\tiny$\pm$3.7} & 46.5{\tiny$\pm$4.6} & 47.6{\tiny$\pm$3.3} & 39.9{\tiny$\pm$3.6}\\
+3-BB Offline bi-EMA $+$ hCal (ours) & Ours & Offline & 96.5{\tiny$\pm$1.2} & 73.2{\tiny$\pm$1.1} & \textbf{53.6}{\tiny$\pm$4.9} & 47.2{\tiny$\pm$5.3} & \textbf{48.8}{\tiny$\pm$3.3} & 41.0{\tiny$\pm$3.3}\\
+3-BB Offline bi-EMA $+$ RTAD (ours) & Ours & Offline & \textbf{96.6}{\tiny$\pm$1.1} & 73.3{\tiny$\pm$1.4} & 53.1{\tiny$\pm$4.3} & 47.2{\tiny$\pm$4.7} & 48.6{\tiny$\pm$3.3} & 40.8{\tiny$\pm$3.1}\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\emph{Fair positioning against 2022--2026 published state of the art.} Tables~\ref{tab:sota}
+and~\ref{tab:sota_t45} place our models alongside published 2022--2026 methods
+with explicit protocol and causality annotations across both CholecT50 and
+CholecT45. On CholecT50, our strict online causal 3-backbone fusion reaches
+95.21\% instrument and 70.65\% verb AP (95.43\% and 71.28\% with causal RTAD
+blending), outperforming online Rendezvous by $+6.0$ instrument and $+10.9$
+verb points and surpassing causal DiffTriplet~(RDV) across all six metrics
+($+2.8$ instrument, $+5.1$ verb, $+6.8$ target, $+3.2$ IV, $+4.4$ IT, $+3.8$
+IVT). Under matched offline inference, 3-backbone \texttt{bi-EMA} achieves
+\textbf{95.93\%} instrument and \textbf{71.87\%} verb AP (\textbf{96.00\%}
+and \textbf{72.07\%} with RTAD; \textbf{53.78\%} logit-space target AP; 39.61\%
+IVT AP), outperforming DiffTriplet~(SDSwin) on instrument, verb, and target
+recognition. On the widely reported CholecT45 5-fold benchmark
+(Table~\ref{tab:sota_t45}), our offline 3-backbone fusion sets new highs on
+instrument AP (\textbf{96.55\%} vs.\ 95.1\% DiffTriplet and 94.7\% MoeCo-Ens),
+target AP (\textbf{53.61\%} vs.\ 52.3\%), and instrument--target AP
+(\textbf{48.77\%} vs.\ 47.7\%), exceeds MoeCo-B/Ens and DiffTriplet on verb AP
+(73.30\% vs.\ 72.9\%/71.1\%), and reaches \textbf{40.97\%} full triplet AP,
+surpassing RiT (29.7\%), TDN (33.8\%), SelfD (38.5\%), MT4MTL-KD (38.9\%),
+TERL-B (38.9\%), CurConMix-B (39.1\%), DiffTriplet-SDSwin (40.2\%), and MoeCo-T
+(40.5\%), trailing only knowledge-engineered MoE ensembles (MoeCo-B/Ens,
+41.7--42.6\%) on 100-class composite triplets.
