@@ -3,16 +3,7 @@
 \section{Experimental results}\label{sec:experiments}
 %==============================================================================
 
-Table~\ref{tab:exp} organizes our nine experimental studies in logical
-progression. Experiments~E1--E4 establish the physical, geometric, and causal
-properties of camera ego-motion across real surgical video, robotic kinematics,
-and controlled simulation. Experiments~E5--E6 quantify how camera ego-motion
-degrades surgical instrument recognition and test whether exposure blur
-accounts for the loss. Experiments~E7--E9 evaluate six 1-fps camera-motion
-fusion routes against matched controls, verify the corruption--transition
-hazard trade-off of Proposition~\ref{prop:hazard}, and benchmark cross-backbone
-temporal score fusion across three distinct visual architecture families against
-state-of-the-art methods.
+Table~\ref{tab:exp} maps our nine experiments (E1--E9) onto the unified theoretical and fusion narrative established in Sections~\ref{sec:intro}--\ref{sec:method}. Experiments~E1--E4 test our projective identifiability and trajectory-chaining theory (Lemma~\ref{lem:se3}, Propositions~\ref{prop:nonunique}--\ref{prop:dominant}, Corollary~\ref{cor:threshold}) across 1-fps clinical video, video-rate robotic kinematics, and exact-ground-truth simulation, establishing when camera ego-motion and continuous tissue-frame instrument trajectories are recoverable. Experiments~E5--E6 quantify how severely camera ego-motion degrades surgical instrument and action recognition on CholecT50 and isolate exposure blur from 3-D geometric viewpoint corruption. Experiments~E7--E9 audit six canonical 1-fps camera-motion fusion routes against matched controls, verify the corruption--transition hazard trade-off (Proposition~\ref{prop:hazard}) and cross-architecture variance reduction (Proposition~\ref{prop:fusion}), and benchmark our leak-free three-backbone temporal score fusion against neural sequence decoders and 2022--2026 state-of-the-art methods on CholecT50 and CholecT45.
 
 \begin{table*}[!t]
 \centering\small
@@ -34,13 +25,13 @@ Robotic kinematic GT across 4 spacings, 20-Hz chaining, 5-s camera \& tool traje
 Tab.~\ref{tab:traj}, Figs.~\ref{fig:stereomis}, \ref{fig:trajectory}\\
 E3 & What governs ego-motion identifiability across estimators? & Simulator~v3 &
 3{,}072-pair grid $\times$ 3 tissue-jitter levels vs.\ identity and oracle &
-Tab.~\ref{tab:ident}, Fig.~\ref{fig:identifiability}\\
+Tab.~\ref{tab:ident}, Figs.~\ref{fig:sim_showcase}, \ref{fig:identifiability}\\
 E4 & Does camera-policy correlation create shortcuts removable by chained warps? & Sim.~v3 \& SimTraj-Bench &
 Controlled policy dial, 20-frame tool trajectories, 6-class motion recognition &
-Tabs.~\ref{tab:policy}, \ref{tab:traj}, Figs.~\ref{fig:policy}, \ref{fig:trajectory}\\
-E5 & How severely does camera motion degrade instrument recognition? & CholecT50 &
-RAFT motion quintiles across 15 runs with 4 confound controls + CLIP probes &
-Fig.~\ref{fig:motioninst}, Tab.~\ref{tab:probes}\\
+Tabs.~\ref{tab:policy}, \ref{tab:traj}, Figs.~\ref{fig:sim_showcase}, \ref{fig:policy}, \ref{fig:trajectory}\\
+E5 & How severely does camera motion degrade instrument \& action recognition? & CholecT50 &
+RAFT motion quintiles across 25 runs with 4 confound controls + CLIP probes &
+Figs.~\ref{fig:motioninst}, \ref{fig:action}, Tab.~\ref{tab:probes}\\
 E6 & How much of the high-motion loss is caused by exposure blur? & CholecT50 &
 Synthetic blur dose--response, Q5 sharpness mixture, blur-hardened retraining &
 Fig.~\ref{fig:simblur}\\
@@ -49,10 +40,10 @@ Controlled six-route audit (R1--R6) with identical-capacity baselines &
 Tabs.~\ref{tab:pretext}, \ref{tab:audit}, \ref{tab:temporal}, Fig.~\ref{fig:robustness}\\
 E8 & Why does constant temporal filtering beat motion discounting? & CholecT50 &
 Empirical verification of Prop.~\ref{prop:hazard} ($\sigma^2, \delta^2, V, a^*$) &
-Tab.~\ref{tab:prop3}, Fig.~\ref{fig:sota}\\
-E9 & Does cross-architecture temporal fusion surpass published SOTA? & CholecT50 &
-ResNet-50, ConvNeXt-T, and Swin-T online causal and offline zero-phase fusion &
-Tab.~\ref{tab:sota}, Fig.~\ref{fig:sota}\\
+Tabs.~\ref{tab:prop3}, \ref{tab:stats}, Figs.~\ref{fig:qualitative}, \ref{fig:sota}\\
+E9 & Does 3-backbone fusion surpass neural heads and 2022--2026 SOTA? & CholecT50 \& CholecT45 &
+3-family online/offline fusion, 10-verb audit, neural decoders, latency, SOTA &
+Tabs.~\ref{tab:neural_eff}--\ref{tab:sota_t45}, Figs.~\ref{fig:action}--\ref{fig:sota}\\
 \bottomrule
 \end{tabular}}
 \end{table*}

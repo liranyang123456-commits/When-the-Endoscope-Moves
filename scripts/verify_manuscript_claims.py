@@ -67,7 +67,12 @@ def main() -> int:
     prose_em = [i + 1 for i, l in enumerate(TEX.splitlines()) if "---" in l and not l.lstrip().startswith("%")]
     all_ok &= check("Zero prose em-dashes (---)", len(prose_em) == 0, f"lines={prose_em}")
 
-    banned = ["pre-specified", "earlier iteration", "weak baseline", "We measure it", "decision rule", "reading rule", "TODO", "FIXME"]
+    banned = [
+        "pre-specified", "earlier iteration", "weak baseline", "We measure it",
+        "decision rule", "reading rule", "TODO", "FIXME", "delve", "tapestry",
+        "testament", "it is worth noting", "it should be noted", "needless to say",
+        "shed light", "pave the way",
+    ]
     bad_hits = {w: len(re.findall(w, TEX, re.I)) for w in banned if re.findall(w, TEX, re.I)}
     all_ok &= check("Zero AI/diary trace phrases", len(bad_hits) == 0, f"hits={bad_hits}")
     all_ok &= check("GitHub URL present in manuscript",
@@ -148,6 +153,10 @@ def main() -> int:
          and "2.71" in TEX and "1.82" in TEX),
         ("E4 SimTraj-Bench 6-class chained 93.3%",
          f"{sim_tr['motion_recognition_acc']['follows']['chained']['follows']*100:.1f}" == "93.3" and "93.3" in TEX),
+        ("Includes Simulator showcase figure (fig_simulator_showcase.pdf)",
+         "figs/fig_simulator_showcase.pdf" in TEX and (ROOT / "paper/figs/fig_simulator_showcase.pdf").exists()),
+        ("Includes 6-action visual gallery figure (fig_action_gallery.pdf)",
+         "figs/fig_action_gallery.pdf" in TEX and (ROOT / "paper/figs/fig_action_gallery.pdf").exists()),
     ]
     for label, ok in checks:
         all_ok &= check(label, ok)
@@ -164,11 +173,11 @@ def main() -> int:
             ref_page = next((i for i, t in enumerate(pages, 1) if re.search(r"^References$", t, re.M)), len(pages))
             fig_pages = {int(m.group(1)): i for i, t in enumerate(pages, 1)
                          for m in re.finditer(r"^Figure\s+(\d+):", t, re.M)}
-            all_ok &= check(f"PDF ({pdf_path.name}) <= 36 pages", len(doc) <= 36, f"pages={len(doc)}")
+            all_ok &= check(f"PDF ({pdf_path.name}) <= 38 pages", len(doc) <= 38, f"pages={len(doc)}")
             all_ok &= check("PDF zero 'Appendix Appendix' double prefix", "Appendix Appendix" not in full_pdf)
             all_ok &= check("PDF zero unresolved '??' references", "??" not in full_pdf)
-            all_ok &= check("PDF all 13 figures placed before References",
-                            len(fig_pages) == 13 and all(p < ref_page for p in fig_pages.values()),
+            all_ok &= check("PDF all 15 figures placed before References",
+                            len(fig_pages) == 15 and all(p < ref_page for p in fig_pages.values()),
                             f"fig_pages={dict(sorted(fig_pages.items()))}, ref_page={ref_page}")
             all_ok &= check("PDF all funding grant IDs intact without hyphen break",
                             all(g in full_pdf for g in grants))

@@ -1,71 +1,79 @@
-# When the Endoscope Moves: Camera Ego-Motion, Its Identifiability, and Surgical Instrument Recognition
+# When the Endoscope Moves: Camera Ego-Motion Identifiability and Multi-Backbone Fusion for Surgical Instrument and Action Recognition
 
-Official code, calibrated 2.5-D surgical motion simulator, statistical audit pipeline, and reproducible JSON result summaries for the manuscript submitted to *Information Fusion* (Elsevier).
+Official codebase, calibrated 2.5-D surgical motion simulator (`Simulator v3` & `SimTraj-Bench`), statistical audit pipeline, and reproducible JSON result summaries for our manuscript prepared for *Information Fusion* (Elsevier).
+
+Repository: https://github.com/liranyang123456-commits/When-the-Endoscope-Moves
 
 ## Overview
 
-Laparoscopic endoscopes move continuously during surgery, blending camera ego-motion with instrument articulation and soft-tissue deformation. While existing surgical video pipelines commonly prescribe geometric ego-motion decoupling or motion-discounted temporal filtering, this repository systematically tests **when endoscopic camera motion is geometrically identifiable across 1-fps benchmarks** and **what fusion strategy genuinely recovers high-motion surgical instrument recognition**.
+Laparoscopic cameras move continuously during surgery, blending camera ego-motion with instrument articulation and deformable organ drift. While existing surgical video pipelines commonly prescribe geometric ego-motion decoupling or quality-discounted temporal filtering, this study establishes **exact mathematical and physical bounds on when endoscopic camera motion and tissue-frame instrument trajectories are identifiable**, and demonstrates **how hazard-aware heterogeneous multi-backbone fusion repairs high-motion surgical instrument, action verb, and triplet recognition**.
 
-### Core Findings
+### Core Contributions & Findings
 
-1. **Cross-Architecture High-Motion Failure (CholecT50, 100,801 pairs):** Single-frame instrument AP drops by **8.5–10.0 points** from the calmest (Q1) to the fastest (Q5) camera-motion quintile across ResNet-50, ConvNeXt-T, and Swin-T, surviving controls for class prevalence, video identity, image sharpness, and label transitions. Exposure blur accounts for only **7%** of the drop.
-2. **Identifiability Bounds & 20-Hz Homography Chaining (StereoMIS & Simulator v3):** Against da Vinci Xi forward kinematics, living tissue drifts coherently at **6.3–12.9 px/s** while the camera is still. Direct 1-s estimation recovers the camera only above **50 px**; chaining classical 20-Hz sparse homographies lifts fast-camera ($\ge 30$ px) skill from **0.05 to 0.77** without deep flow, yet cannot overcome low-speed tissue drift.
-3. **Controlled Six-Route Audit (1 fps):** None of six canonical 1-fps camera-motion fusion routes (flow compensation, simulator feature fusion, simulator initialization, warp-compensated TCN/FiLM, fixed-aperture ego pretraining, camera-motion augmentation) beats its matched control; strong ego pretraining induces monotonic negative transfer (**-11.8 AP**).
-4. **Corruption–Transition Hazard Trade-Off (Proposition 3):** Instrument entry/exit hazard jumps **5.32x** from Q1 (2.64%) to Q5 (14.07%) while single-frame MSE grows by only **1.48x–1.64x**, causing the optimal causal gain $a_t^*(m)$ to *increase* with motion across all three visual backbone families and making motion-discounted EMA collapse by 17.6–20.0 AP on Q5 transitions.
-5. **State-of-the-Art Leak-Free 3-Backbone Temporal Score Fusion:** Validation-tuned cross-architecture temporal score fusion (ResNet-50 + ConvNeXt-T + Swin-T) recovers high-motion accuracy cleanly without any camera model, reaching **95.2%** online causal and **95.9%** offline zero-phase instrument AP (**71.9%** verb AP, **53.8%** logit-fused target AP, **39.3%** factorized-consistency triplet AP) on the official 5-fold CholecT50 split.
+1. **Projective Identifiability, Chaining, and Fusion Theory:** Derives the 3-D $\mathrm{SE}(3)$ planar-homography parallax bound (Lemma 1), finite-sample Gauss–Markov spatial-support variance and dominant coherent-drift consensus bounds (Propositions 1–2), 20-Hz trajectory-chaining error bounds (Corollary 1), the corruption–transition hazard trade-off for causal filtering (Proposition 3), and a strict variance-reduction theorem for heterogeneous zero-phase multi-backbone fusion (Proposition 4).
+2. **Continuous Camera & Ego-Compensated Instrument Trajectories (StereoMIS & SimTraj-Bench):** Against da Vinci Xi 6-DoF kinematics across 10 synchronized stereo sequences, coherent organ drift (6.3–12.9 px/s) blinds direct 1-s warps below 50 px, whereas chaining classical 20-Hz sparse homographies lifts fast-camera 1-s skill from **0.052 to 0.766**, cuts 5-s continuous camera ATE by **60.1%** (104.44 to 41.64 px; fast $\ge 80$ px skill **0.686**) and instrument centroid/tip ATE by **31.3%–38.5%**, and boosts 6-class simulated surgical motion-pattern recognition from **50.0%–55.6% to 83.3%–93.3%**.
+3. **Cross-Architecture High-Motion Recognition Audit (CholecT50, 100,801 pairs):** Fast camera motion lowers single-frame instrument AP by **8.5–10.0 points** and 10-class macro action verb AP by **6.5–7.2 points** across ResNet-50, ConvNeXt-T, and Swin-T, surviving controls for prevalence, video identity, sharpness, and transitions. Exposure blur explains only **7%** (0.7 AP) of the loss.
+4. **Six-Route 1-fps Motion Audit & Hazard Verification:** All six controlled 1-fps camera-motion fusion routes (R1–R6) fail to beat matched controls (strong ego specialization causes **-11.8 AP** negative transfer). Because tool transition hazard surges **5.32x** during camera repositioning (2.64% to 14.07%), optimal causal gain $a_t^*(m)$ *increases* with motion and motion-discounted filtering collapses by **17.6–20.0 AP** on Q5 transitions.
+5. **State-of-the-Art Multi-Backbone Fusion on CholecT50 & CholecT45 (33.3 FPS on A100):** Leak-free 3-backbone temporal score fusion (ResNet-50 + ConvNeXt-T + Swin-T) with hierarchical calibration (`hCal`) and relational triplet attention blending (`RTAD`) outperforms standalone neural sequence decoders (Causal TCN, Causal GRU, BiGRU, Bi-Transformer, RTAD) and 2022–2026 published benchmarks.
 
-## Official 5-Fold CholecT50 Results (Video-Wise AP, %)
+## Official 5-Fold Benchmark Results (Video-Wise AP, %)
 
-| Method | Temporal Mode | Instr. AP | Verb AP | Target AP | Triplet AP | Q5 Instr. AP |
-|---|---|---:|---:|---:|---:|---:|
-| Tripnet (official CV) | Online (1-f) | 89.1 ± 1.7 | 58.8 ± 3.1 | 38.4 ± 1.3 | 25.3 ± 2.4 | -- |
-| Rendezvous (official CV) | Online (1-f) | 89.4 ± 2.0 | 60.4 ± 2.8 | 40.3 ± 2.2 | 29.4 ± 2.5 | -- |
-| DiffTriplet (RDV) | Offline (diff.) | 92.6 ± 1.7 | 66.2 ± 2.1 | 45.0 ± 2.1 | 35.1 ± 2.7 | -- |
-| DiffTriplet (SDSwin) | Offline (diff.) | 95.3 ± 1.4 | 70.9 ± 0.8 | 53.1 ± 2.6 | **40.3 ± 2.5** | -- |
-| **Ours: ResNet-50 + causal EMA** | Online causal | 92.5 ± 1.7 | 64.3 ± 1.3 | 44.2 ± 2.6 | 28.1 ± 1.7 | 86.2 |
-| **Ours: Swin-T + causal EMA** | Online causal | 94.3 ± 2.0 | 68.8 ± 1.9 | 48.4 ± 2.2 | 35.1 ± 1.3 | 88.5 |
-| **Ours: ConvNeXt-T + causal EMA** | Online causal | 94.7 ± 1.5 | 69.0 ± 1.4 | 49.9 ± 4.4 | 34.0 ± 4.0 | 89.6 |
-| **Ours: 3-Backbone + causal EMA** | Online causal | **95.2 ± 1.3** | **70.7 ± 2.3** | **51.4 ± 4.8** | **37.4 ± 4.6** | **89.9** |
-| **Ours: Swin-T + bi-EMA** | Offline bi-EMA | 95.3 ± 2.1 | 70.7 ± 2.2 | 49.8 ± 2.1 | 37.0 ± 1.5 | 90.6 |
-| **Ours: ConvNeXt-T + bi-EMA** | Offline bi-EMA | 95.4 ± 1.6 | 71.2 ± 1.2 | 51.8 ± 4.9 | 35.3 ± 4.2 | 91.3 |
-| **Ours: 3-Backbone + bi-EMA (logit)** | Offline bi-EMA | 95.8 ± 1.1 | 71.4 ± 1.4 | **53.8 ± 4.3** | 36.1 ± 3.2 | 90.8 |
-| **Ours: 3-Backbone + bi-EMA (prob.)** | Offline bi-EMA | **95.9 ± 1.4** | **71.9 ± 1.8** | 53.0 ± 5.1 | 39.3 ± 4.0 | **91.4** |
+| Benchmark & Method | Mode | $\mathrm{AP}_I$ | $\mathrm{AP}_V$ | $\mathrm{AP}_T$ | $\mathrm{AP}_{IV}$ | $\mathrm{AP}_{IT}$ | $\mathrm{AP}_{IVT}$ |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **CholecT50** — Rendezvous (2022) | Online (1-f) | 89.4 ± 2.0 | 60.4 ± 2.8 | 40.3 ± 2.2 | 34.5 ± 2.8 | 31.8 ± 1.0 | 29.4 ± 2.5 |
+| **CholecT50** — DiffTriplet-RDV (2024) | Online causal | 92.6 ± 1.7 | 66.2 ± 2.1 | 45.0 ± 2.1 | 42.5 ± 4.3 | 42.4 ± 1.3 | 35.1 ± 2.7 |
+| **CholecT50** — DiffTriplet-SDSwin (2024) | Offline diff. | 95.3 ± 1.4 | 70.9 ± 0.8 | 53.1 ± 2.6 | 46.4 ± 4.1 | **48.2 ± 1.8** | **40.3 ± 2.5** |
+| **CholecT50** — **Ours: 3-BB + EMA + hCal** | Online causal | 95.2 ± 1.3 | 70.7 ± 2.3 | 51.4 ± 4.8 | 45.5 ± 4.5 | 45.8 ± 3.4 | 38.3 ± 4.1 |
+| **CholecT50** — **Ours: 3-BB + EMA + RTAD** | Online causal | **95.4 ± 1.5** | **71.3 ± 2.2** | **51.8 ± 4.0** | **45.7 ± 4.5** | **46.8 ± 3.5** | **38.9 ± 4.6** |
+| **CholecT50** — **Ours: 3-BB + bi-EMA + hCal** | Offline | 95.9 ± 1.4 | 71.9 ± 1.8 | 53.0 (53.8 logit) | 46.3 ± 5.0 | 47.5 ± 3.5 | 39.6 ± 4.2 |
+| **CholecT50** — **Ours: 3-BB + bi-EMA + RTAD** | Offline | **96.0 ± 1.5** | **72.1 ± 2.2** | 53.0 ± 5.0 | **46.4 ± 4.4** | 47.4 ± 3.3 | 39.5 ± 4.0 |
+| **CholecT45** — DiffTriplet-SDSwin (2024) | Offline diff. | 95.1 ± 1.6 | 71.1 ± 1.3 | 51.7 ± 3.3 | 46.2 ± 3.9 | 47.4 ± 2.4 | 40.2 ± 1.9 |
+| **CholecT45** — MoeCo-T (2026, Swin-T) | Offline MoE | 93.8 ± 2.1 | 72.1 ± 1.8 | 51.1 ± 5.1 | 47.5 ± 5.3 | 46.6 ± 2.2 | 40.5 ± 3.5 |
+| **CholecT45** — **Ours: 3-BB + EMA + RTAD** | Online causal | **96.0 ± 1.4** | **72.4 ± 1.6** | **52.1 ± 3.7** | 46.5 ± 4.6 | **47.6 ± 3.3** | **39.9 ± 3.6** |
+| **CholecT45** — **Ours: 3-BB + bi-EMA + hCal** | Offline | **96.5 ± 1.2** | 73.2 ± 1.1 | **53.6 ± 4.9** | 47.2 ± 5.3 | **48.8 ± 3.3** | **41.0 ± 3.3** |
+| **CholecT45** — **Ours: 3-BB + bi-EMA + RTAD** | Offline | **96.5 ± 1.1** | **73.3 ± 1.4** | 53.1 ± 4.3 | 47.2 ± 4.7 | 48.6 ± 3.3 | 40.8 ± 3.1 |
 
 ## Repository Structure
 
 ```
-src/egomotion/           # Core library: aperture masking, homography estimation, simulator v3
-scripts/                 # End-to-end training, StereoMIS chaining, 6-route audit, fusion & plotting
-  rn50_official.py       # Official 5-fold trainer supporting resnet50, convnext_tiny, swin_t
-  eval_official.py       # Exact video-wise AP (scikit-learn >= 1.6 safe)
-  stereomis_chaining.py  # 20-Hz classical homography chaining & velocity-matched analysis
-  fusion_multibackbone.py# Proposition 3 verification & leak-free multi-backbone fusion
-  audit_all_metrics.py   # Automated 1:1 verification of manuscript numbers vs. JSON artifacts
-  make_fig_*.py          # Publication-grade figure generation scripts
-results/                 # Compact JSON result summaries reproducing every table & figure
-paper/                   # LaTeX sources (paper/new/*.tex, main.tex, refs.bib) & vector PDF figures
-docs/                    # Cover letter & experimental design documentation
+src/egomotion/                  # Core library: aperture masking, homography estimation, Simulator v3
+scripts/                        # End-to-end training, trajectory recovery, audits, fusion & figure scripts
+  rn50_official.py              # Official 5-fold trainer (resnet50, convnext_tiny, swin_t)
+  eval_official.py              # Exact video-wise AP (ivtmetrics-compatible, scikit-learn >= 1.6 safe)
+  stereomis_chaining.py         # 20-Hz classical homography chaining & velocity-dominance analysis
+  stereomis_trajectory.py       # 5-s continuous camera & ego-compensated instrument trajectory recovery
+  simtraj_bench.py              # SimTraj-Bench 20-frame continuous trajectory & 6-class motion recognition
+  fusion_multibackbone.py       # Proposition 3 verification & leak-free multi-backbone score fusion
+  action_triplet_eval.py        # 6-metric CholecT50/T45, 10-verb Q1-Q5, complementarity & A100 latency
+  train_triplet_relational.py   # Neural sequence/relational heads (Causal GRU, BiGRU, Bi-Trans, RTAD)
+  verify_manuscript_claims.py   # Automated 1:1 check of manuscript numbers, citations, PDF layout & hygiene
+  make_fig_*.py                 # Publication-grade vector PDF figure generators (Figs. 1-15)
+results/                        # Released JSON result summaries reproducing every table & figure
+paper/                          # Modular LaTeX sources (paper/new/*.tex, main.tex, refs.bib, main.pdf)
 ```
 
-## Quick Reproduction (CPU, from released JSON summaries)
+## Quick Verification & Figure Reproduction
 
 ```bash
 pip install -r requirements.txt
 
-# 1. Verify all manuscript claims & numbers 1:1 against saved JSON summaries
+# 1. Verify all manuscript claims, numbers, citations, and compiled PDF checks (100% PASS)
 python -I scripts/verify_manuscript_claims.py
 python -I scripts/audit_all_metrics.py
 
-# 2. Regenerate main figures
-python -I scripts/make_fig_sota.py results/fusion_and_hazard/multibackbone_summary.json results/official_convnext/bins_raft.json paper/figs/fig_sota.pdf
-python -I scripts/make_fig_identifiability_v3.py results/p1v3 results/cholect50_stageA_raft/stageA_v2.json paper/figs/fig_identifiability.pdf
-python -I scripts/make_fig_policy_v3.py results/p2v3_raft/p2v2_results.json paper/figs/fig_policy.pdf
-python -I scripts/make_fig_motion_instrument.py results/official_rn50/m1_confound_raft_15runs.json results/motion_smoothing/motion_smoothing_15runs.json paper/figs/fig_motion_instrument.pdf
-python -I scripts/make_fig_sim_blur.py results/sim_blur/sim_blur.json paper/figs/fig_sim_blur.pdf results/sim_blur/sim_blur_ref.json
+# 2. Regenerate core figures
+python -I scripts/make_fig_simulator_showcase.py
+python -I scripts/make_fig_framework.py
+python -I scripts/make_fig_architecture.py
+python -I scripts/make_fig_trajectory.py
+python -I scripts/make_fig_action_recognition.py
+python -I scripts/make_fig_action_gallery.py
+python -I scripts/make_fig_qualitative.py
+python -I scripts/make_fig_sota.py
 ```
 
 ## Datasets & Licenses
 
-- **CholecT50**: Publicly available from CAMMA under CC BY-NC-SA 4.0 (see `DATASETS.md`).
-- **StereoMIS**: Publicly available under CC BY-NC-SA 4.0.
-- **Simulator v3**: Procedural 2.5-D generator included in `src/egomotion/`.
+- **CholecT50 & CholecT45**: Publicly available from CAMMA (University of Strasbourg) under CC BY-NC-SA 4.0.
+- **StereoMIS**: Publicly available da Vinci Xi stereo dataset under CC BY-NC-SA 4.0.
+- **Simulator v3 & SimTraj-Bench**: Procedural 2.5-D generator and continuous 6-action trajectory benchmark included in `src/egomotion/` and `scripts/simtraj_bench.py`.

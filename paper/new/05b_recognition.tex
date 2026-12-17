@@ -4,17 +4,7 @@
 
 \subsection{Instrument recognition degrades severely under camera ego-motion}\label{sec:e5}
 
-Mechanism M1 (Sec.~\ref{sec:method-problem}) posits that endoscopic camera
-repositioning corrupts the visual observations on which surgical instruments
-must be identified. To test this hypothesis directly under the official
-CholecT50 benchmark protocol, we stratify every test frame with a usable
-endoscope aperture into quintiles of the RAFT median pixel displacement of the
-1-s pair ending on that frame (quintile boundaries 12.3, 20.4, 32.5, and
-58.3\,px; quintile medians 8.5, 16.1, 25.7, 42.4, and 89.5\,px). Pooling test
-predictions across all 15 official ResNet-50 runs (5 folds $\times$ 3 seeds;
-293{,}307 frame predictions), we evaluate per-fold quintile instrument AP,
-pooled macro AP, and prevalence-invariant ROC-AUC. Because rapid camera movement
-co-varies with surgical workflow, we apply four confound controls:
+Mechanism M1 (Sec.~\ref{sec:method-problem}) predicts that endoscopic camera repositioning corrupts the visual observations required to identify both operating instruments and their surgical actions. To test this prediction directly under the official CholecT50 benchmark protocol, we stratify every test frame with a usable endoscope aperture into quintiles of the RAFT median pixel displacement of the 1-s pair ending on that frame (quintile boundaries 12.3, 20.4, 32.5, and 58.3\,px; quintile medians 8.5, 16.1, 25.7, 42.4, and 89.5\,px). Across all 15 official ResNet-50 runs (5 folds $\times$ 3 seeds; 293{,}307 frame predictions), we evaluate per-fold quintile instrument and verb AP, pooled macro AP, and prevalence-invariant ROC-AUC, extending the same audit to ConvNeXt-T and Swin-T in Sec.~\ref{sec:e8-backbone}. Because rapid camera movement co-varies with surgical workflow, we apply four confound controls:
 (i)~within-video top-versus-bottom quintile contrasts tested via sign-flip
 permutation across all 50 videos; (ii)~stratification inside tertiles of
 intra-aperture image sharpness (Laplacian variance at the $448^2$ input;
@@ -63,10 +53,7 @@ local tool articulation. Across tertiles of $d_{\mathrm{disp}}$ ($<$21.0,
 residual flow ($<$3.5, 3.5--9.3, $>$9.3\,px) at fixed $d_{\mathrm{disp}}$
 alters ROC-AUC by at most 0.010; within videos, the top quintile of
 $d_{\mathrm{disp}}$ underperforms the bottom quintile in 48 of 50 videos
-($p=5\times 10^{-5}$). By our StereoMIS validation (Sec.~\ref{sec:e2}), 1-s
-displacements above 47\,px reflect genuine camera repositioning. Secondary verb
-recognition degrades more modestly (ROC-AUC 0.904 in Q3 to 0.882 in Q5; 35 of
-50 videos worse in Q5 than Q1, mean $-0.022$, $p=6.5\times 10^{-4}$). Across
+($p=5\times 10^{-5}$). By our StereoMIS validation (Sec.~\ref{sec:e2}), 1-s displacements above 47\,px reflect genuine camera repositioning. Action verb recognition suffers an analogous drop: per-fold macro verb AP falls by 7.2 points on ResNet-50 from Q1 to Q5 (59.0\% to 51.8\%; Fig.~\ref{fig:action}b), while verb ROC-AUC declines from 0.904 in Q3 to 0.882 in Q5 (35 of 50 videos worse in Q5 than Q1, mean $-0.022$, $p=6.5\times 10^{-4}$). Across
 the six instrument categories, slender shafts suffer the steepest high-motion
 penalties (Q1$\to$Q5 ROC-AUC: \texttt{scissors} $0.962\to 0.907$,
 \texttt{bipolar} $0.980\to 0.937$, \texttt{grasper} $0.945\to 0.907$; pooled AP:

@@ -5,27 +5,11 @@
 
 \subsection{Implementation environment}\label{sec:env}
 
-All training, optical-flow extraction, simulator rendering, and statistical
-audits were executed on a dedicated compute node equipped with a single NVIDIA
-A100-PCIE-40GB GPU (driver 595.71.05), 11 CPU cores, and 91\,GiB host memory.
-The software stack comprises Ubuntu Linux, Python 3.10.12, PyTorch 2.6.0 with
-CUDA 12.4, \texttt{torchvision} 0.21.0 (official ImageNet-1K pretrained weights
-and RAFT-large optical flow), OpenCV 4.11.0, NumPy 2.2.6, and SciPy 1.15.2.
-RAFT dense flow runs at 113 frame pairs/s at the $320\times 240$ working
-resolution, completing all 100{,}801 CholecT50 pairs in approximately 15
-minutes. Every training run, bootstrap draw, and simulation seed is fixed and
-recorded in the released repository, enabling exact regeneration of all tables
-and figures directly from saved JSON summaries.
+All deep model training, dense optical-flow extraction, simulator rendering, and multi-fold statistical evaluations were executed on Linux compute nodes equipped with an NVIDIA A100-PCIE-40GB GPU (driver 595.71.05, up to 96 logical CPU threads and 91\,GiB host RAM). The software environment comprises Ubuntu Linux, Python 3.10.12, PyTorch 2.6.0 with CUDA 12.4, \texttt{torchvision} 0.21.0 (official ImageNet-1K pretrained weights and RAFT-large optical flow), OpenCV 4.11.0, NumPy 2.2.6, and SciPy 1.15.2. At the $320\times 240$ working resolution, RAFT-large processes 113 frame pairs/s, completing all 100{,}801 CholecT50 pairs in approximately 15 minutes. All random seeds for backbone training, sequence decoding, simulation, and $2\times 10^4$-draw permutation/bootstrap tests are fixed and released in our public repository (\url{https://github.com/liranyang123456-commits/When-the-Endoscope-Moves}), allowing exact one-command regeneration of every table and figure from saved JSON artifacts.
 
 \subsection{Datasets and experimental splits}\label{sec:datasets}
 
-Table~\ref{tab:datasets} summarizes the three complementary data sources.
-CholecT50 provides clinical scale and the standardized instrument-recognition
-benchmark but lacks camera pose ground truth; StereoMIS provides physical
-camera poses from robotic forward kinematics across high frame rates but is
-porcine and smaller; Simulator~v3 provides exact pixel-level stillness and
-controlled camera-policy shifts under known geometry. Every major conclusion is
-cross-checked across at least two of these three sources.
+Table~\ref{tab:datasets} details the datasets, frame counts, annotation structures, and experimental roles across our study. CholecT50 (and its official 45-video subset CholecT45) provides clinical scale and standardized surgical instrument, action verb, anatomical target, and triplet benchmarks at 1\,fps, but lacks physical camera pose labels. StereoMIS provides video-rate (26--60\,Hz) stereo laparoscopic sequences with physical 6-DoF da~Vinci~Xi forward-kinematics camera poses, stereo depth, and every-second-frame binary tool masks across ~90.9k stereo frames. Simulator~v3 and its continuous 20-frame extension SimTraj-Bench (Fig.~\ref{fig:sim_showcase}) provide exact pixel-level still masks $\Rset$, controllable quasi-static tissue jitter, and six articulated surgical motion patterns across independent and coupled camera policies. Every scientific claim is cross-validated across at least two of these sources.
 
 \begin{table*}[!t]
 \centering\small
@@ -114,9 +98,11 @@ Controls identifiability regime in Prop.~\ref{prop:nonunique} and E3\\
 Estimator skill & $1-\mathrm{err}(\hat{H})/\mathrm{err}(\mathrm{id})$: fraction
 of camera or trajectory error removed relative to zero-motion baseline (identity = 0)
 & Primary camera and trajectory recovery metric on StereoMIS (E2), Sim.~v3 (E3), SimTraj-Bench (E4)\\
-Trajectory ATE / FDE & Mean (ATE) and final-step (FDE) Euclidean pixel error
+Trajectory ATE / FDE (px) & Mean (ATE) and final-step (FDE) Euclidean pixel error
 over 5-s (StereoMIS) or 20-frame (SimTraj-Bench) camera and stabilized instrument trajectories &
 Quantifies multi-second camera and instrument trajectory recovery (E2, E4)\\
+Motion-pattern acc.\ (\%) & Top-1 classification accuracy across 6 surgical instrument motion patterns from 20-frame tool trajectories &
+Evaluates kinematic action recognition across camera policies (E4)\\
 Step hazard $\delta^2(m)$ & Empirical probability $\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$
 that an instrument state flips between consecutive 1-fps frames &
 Empirical verification of Proposition~\ref{prop:hazard} (E8)\\

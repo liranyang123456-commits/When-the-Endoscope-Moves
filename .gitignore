@@ -77,6 +77,8 @@ results/official_swin/*
 !results/fusion_and_hazard/
 results/fusion_and_hazard/*
 !results/fusion_and_hazard/*.json
+!results/fusion_and_hazard/action_gallery.npz
+!results/fusion_and_hazard/qualitative_clip.npz
 
 # LaTeX build artifacts & historical backups
 paper/*.aux
@@ -97,8 +99,9 @@ paper/sec_*_v3.tex
 paper/drafts/
 paper/figs/*_v2fb.pdf
 paper/figs/fig_ap_bins.pdf
-paper/figs/raw_render_insets.png
 paper/figs/*.png
+!paper/figs/raw_render_insets.png
+!paper/figs/raw_render_insets_v2.png
 
 # Internal agent/planning notes & private editorial correspondence
 docs/PLAN_v3.md

@@ -46,9 +46,10 @@ instrument AP by 2.81--3.36 points (verb AP by 4.84--5.46 points) yet leaves the
 perspective and truncates tool shafts at the aperture rim rather than merely
 blurring or translating pixels. Combining all three visual architecture families
 with validation-tuned temporal score filtering compounds architectural diversity
-with temporal continuity, achieving state-of-the-art 95.2\% online causal and
-95.9\% offline zero-phase instrument AP (89.9\% and 91.4\% on Q5) with zero
-test-set leakage and negligible computational overhead.
+with temporal continuity (Proposition~\ref{prop:fusion}), achieving 95.2--95.4\%
+online causal and 95.9--96.0\% offline zero-phase instrument AP on CholecT50
+(95.8--96.0\% online and 96.5\% offline on CholecT45; 89.9--91.4\% on Q5)
+at 33.3\,FPS on a single A100 GPU with zero test-set leakage.
 
 \subsection{Eleven methodological safeguards for endoscopic motion-fusion benchmarks}\label{sec:pitfalls}
 
@@ -112,14 +113,15 @@ and~\ref{tab:sota_t45}), leak-free 3-backbone temporal score fusion surpasses
 published online recognizers cleanly (CholecT50: 95.4\% instrument and 71.3\%
 verb AP with causal RTAD blending vs.\ 89.4\%/60.4\% Rendezvous and
 92.6\%/66.2\% causal DiffTriplet-RDV) and, under matched offline zero-phase
-\texttt{bi-EMA}, sets new highs on instrument (96.0\% T50; 96.6\% T45), verb
+\texttt{bi-EMA}, sets new highs on instrument (96.0\% T50; 96.5\% T45), verb
 (72.1\% T50; 73.3\% T45), target (53.8\% logit T50; 53.6\% T45), and
 instrument--target AP (48.8\% T45). With hierarchical calibration
 ($S^{\mathrm{hcal}}$), full triplet AP reaches 39.6\% on CholecT50 and 41.0\%
-on CholecT45, outperforming RiT, TDN, SelfD, MT4MTL-KD, TERL-B, CurConMix-B,
-DiffTriplet-SDSwin, and MoeCo-T, while knowledge-engineered MoE ensembles
-(MoeCo-B/Ens, 41.7--42.6\% on T45) and specialized triplet-correlation graphs
-(42.5\% on T50) retain a modest edge on 100-class composite triplets. Combining
+on CholecT45, outperforming RiT, TDN, SelfD, MT4MTL-KD, TERL-T/B, CurConMix-T/B,
+DiffTriplet-SDSwin, and Swin-Tiny-matched MoeCo-T, while larger Swin-Base
+knowledge-engineered MoE ensembles (MoeCo-B/Ens, 41.7--42.6\% on T45) and
+specialized triplet-correlation graphs (42.5\% on T50) retain a modest edge on
+100-class composite triplets. Combining
 attribute-guided MoE triplet decoders with our hazard-aware heterogeneous
 temporal fusion is a promising next step.
 
@@ -140,7 +142,7 @@ action labels.
 \emph{Simulation geometry and multi-center camera policies.} Simulator~v3
 models layered tissue deformation and controllable foreground parallax
 ($0.5\times$--$2.0\times$) under homographic camera warps rather than full 3-D
-organ meshes. Furthermore, because CholecT50 originates from a single clinical
+organ meshes. Because CholecT50 originates from a single clinical
 center with uniform camera-handling statistics (ICC 0.04), camera-policy
 shortcut removal (mechanism M2) is established in controlled simulation; extending
 motion-stratified evaluation to multi-center surgical cohorts~\cite{multibypass140}
@@ -173,8 +175,8 @@ Replacing fragile 1-fps compensation with leak-free heterogeneous 3-backbone
 temporal score fusion (Proposition~\ref{prop:fusion}) recovers high-motion
 recognition cleanly at 33.3\,FPS on A100, achieving 95.4\% online and 96.0\%
 offline instrument AP (72.1\% verb AP, 53.8\% logit target AP, 39.6\% triplet
-AP) on CholecT50 and 96.6\% instrument, 73.3\% verb, 53.6\% target, 48.8\% IT,
-and 41.0\% triplet AP on CholecT45.
+AP) on CholecT50 and 96.55\% instrument, 73.30\% verb, 53.61\% target, 48.77\% IT,
+and 40.97\% triplet AP on CholecT45.
 
 \paragraph{Acknowledgments}
 This work was supported by the National Natural Science Foundation of China

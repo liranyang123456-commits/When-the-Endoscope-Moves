@@ -34,10 +34,10 @@ $K, (R, \mathbf{t})$ & Camera intrinsics and 3D $\mathrm{SE}(3)$ ego-motion & $a
 $H\in\mathcal{H}, \mathbf{h}$ & $3\times 3$ planar homography (8 DOF) and vectorization & $m_t, m_0$ & Inter-frame motion magnitude and scale parameter\\
 $W_H(x), S_{\mathrm{par}}(x)$ & Camera planar warp $\pi(H\tilde{x})-x$ and depth parallax & $\delta^2(m)$ & Conditional step transition hazard $\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$\\
 $S(x),\varepsilon(x)$ & Total non-planar scene flow and estimation noise & $\sigma^2(m)$ & Conditional squared single-frame error $\E[(p_t-y_t)^2\mid m_t{=}m]$\\
-$\Rset,\alpha, \kappa(A_{\Rset})$ & Still set $\{x\in\Om:S(x)=0\}$, ratio $|\Rset|/|\Om|$, DLT cond.~no. & $V_{t-1}, a_t^*(m)$ & Prior filtered squared error and MSE-optimal causal gain\\
+$\Rset,\alpha, \kappa(J_{\Rset})$ & Still set $\{x\in\Om:S(x)=0\}$, ratio $|\Rset|/|\Om|$, Jacobian cond.~no. & $V_{t-1}, a_t^*(m)$ & Prior filtered squared error and MSE-optimal causal gain\\
 $L, N(H), c_\tau$ & Lattice, inlier count within $\tau$\,px, coherent share $N(\hat{H})/|L|$ & $q_t^{\mathrm{bi}}, \rho_{kl}$ & Offline zero-phase bi-EMA score and residual correlation\\
 $d_{\mathrm{disp}}, F_{\mathrm{cam}}$ & Fitted-warp corner displacement and StereoMIS camera flow & $S_{t,j}^{\mathrm{cons}}, S_{t,j}^{\mathrm{hcal}}$ & Factorized consistency and hierarchical calibrated triplet score\\
-$\hat{H}_{\mathrm{chain}}, \hat{u}_t^{\mathrm{tis}}$ & Composed 20-Hz homography and stabilized tool trajectory & $M, \mathbf{w}, \gamma$ & Backbone count, convex fusion weights, and factor exponent\\
+$\hat{H}_{\mathrm{chain}}, \hat{u}_t^{\mathrm{tis}}$ & Composed 20-Hz homography and stabilized tool trajectory & $M, \mathbf{w}\in\Delta^{M-1}, \gamma$ & Backbone count, simplex fusion weights, and factor exponent\\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -90,9 +90,9 @@ and the out-of-plane parallax residual is bounded by
   \|S_{\mathrm{par}}(x)\|_2 \;\le\;
   \frac{f_{\max}\,\|\mathbf{t}\|_2\,|\Delta\rho(x)|}{\underline{\lambda}(x)},
 \end{equation}
-with $f_{\max}$ the maximum focal scale of $K$ and $\underline{\lambda}(x)>0$
-the projective depth ratio at $t$. Consequently, under pure camera rotation
-($\mathbf{t}=\mathbf{0}$) or flat tissue ($\Delta\rho\equiv 0$), $S_{\mathrm{par}}\equiv 0$.
+with $f_{\max}=\max(f_x,f_y)$ the largest focal scale of $K$ and $\underline{\lambda}(x)=\min\bigl((H\tilde{x})_3,(H\tilde{x}+\Delta\rho(x)K\mathbf{t})_3\bigr)>0$
+the minimum projective depth factor at $t$. Under pure camera rotation
+($\mathbf{t}=\mathbf{0}$) or planar tissue ($\Delta\rho\equiv 0$), $S_{\mathrm{par}}\equiv 0$.
 \end{lemma}
 
 \begin{proof}
@@ -119,8 +119,8 @@ flow on $\Om$ decomposes as
 \begin{equation}\label{eq:mixture}
   F(x) \;=\; W_H(x) \;+\; S(x) \;+\; \varepsilon(x),
 \end{equation}
-where $\varepsilon(x)$ is zero-mean isotropic flow noise with variance
-$\sigma_\varepsilon^2 I_2$. We define the rigid \emph{still set} and \emph{still ratio} as
+where $\varepsilon(x)$ is zero-mean isotropic flow noise with covariance
+$\sigma_\varepsilon^2 I_2$ ($I_2$ denoting the $2\times 2$ identity matrix). Denoting pixel-area cardinality by $|\cdot|$, we define the rigid \emph{still set} and \emph{still ratio} as
 \begin{equation}\label{eq:staticset}
   \Rset \;=\; \{\,x\in\Om \,:\, S(x)=0\,\}, \qquad \alpha \;=\; \frac{|\Rset|}{|\Om|}.
 \end{equation}
@@ -147,8 +147,8 @@ $\Om$.
           \;\ge\; \frac{8\,\sigma_\varepsilon^2}{\lambda_{\max}(J_{\Rset}^\top J_{\Rset})}
           \;\propto\; \frac{\kappa(J_{\Rset})^2\,\sigma_\varepsilon^2}{n_{\Rset}\,\mathrm{Var}_x(\Rset)},
         \end{equation}
-        where $\kappa(J_{\Rset})$ is the condition number and
-        $\mathrm{Var}_x(\Rset)$ the spatial spread of $\Rset$ across $\Om$.
+        where $\kappa(J_{\Rset})=\sqrt{\lambda_{\max}(J_{\Rset}^\top J_{\Rset})/\lambda_{\min}(J_{\Rset}^\top J_{\Rset})}$ is the spectral condition number ($\lambda_{\max},\lambda_{\min}$ denoting largest and smallest eigenvalues) and
+        $\mathrm{Var}_x(\Rset)$ the spatial coordinate variance of pixels in $\Rset$ across $\Om$.
 \end{enumerate}
 \end{proposition}
 
@@ -177,16 +177,16 @@ as a body across the field of view:
 \begin{proposition}[Consensus returns the dominant coherent motion]\label{prop:dominant}
 Let $L\subset\Om$ be a finite evaluation lattice, let
 $N(H)=\sum_{x\in L}\ind{\|F(x)-W_H(x)\|_2\le\tau}$ count lattice points
-consistent with $H$ within Euclidean tolerance $\tau>0$, and let
+consistent with $H$ within Euclidean tolerance $\tau>0$ (where $\ind{\cdot}\in\{0,1\}$ is the indicator function), and let
 $\hat{H}=\arg\max_{H\in\mathcal{H}}N(H)$. Suppose there exists a coherently
 moving tissue region $T\subseteq\Om$ and a homography $H_T\in\mathcal{H}$ such
 that $\|F(x)-W_{H_T}(x)\|_2\le\tau$ for all $x\in T\cap L$, and no competing
 hypothesis achieves support exceeding $\max(|\Rset\cap L|, |T\cap L|)$. Then
 $\hat{H}=H_T$ whenever $|T\cap L|>|\Rset\cap L|$, regardless of the true
-camera homography $H$. Furthermore, if tissue drifts coherently at speed
+camera homography $H$. If tissue drifts coherently at speed
 $v_{\mathrm{tis}}$ while the camera induces speed $v_{\mathrm{cam}}$, the
 resulting estimation error satisfies $\mathrm{err}(\hat{H})\ge v_{\mathrm{tis}}$,
-so positive skill~\eqref{eq:skill} is attainable only when
+so positive skill~\eqref{eq:skill} requires
 $v_{\mathrm{cam}} > v_{\mathrm{tis}}$.
 \end{proposition}
 
@@ -228,8 +228,9 @@ $\hat{H}_{0\leftarrow t}=\prod_{j=1}^t \hat{H}_j^{-1}$ be the chained estimate.
         whose trajectory error against the true tissue-frame path
         $u_t^{\mathrm{tis}}=\pi(H_{0\leftarrow t}\tilde{u}_t^{\mathrm{cam}})$
         satisfies
-        $\|\hat{u}_t^{\mathrm{tis}}-u_t^{\mathrm{tis}}\|_2 \le L_\pi \|\hat{H}_{0\leftarrow t}-H_{0\leftarrow t}\|_F\,\|\tilde{u}_t^{\mathrm{cam}}\|_2$.
-        Hence 20-Hz chaining strictly improves instrument trajectory accuracy
+        $\|\hat{u}_t^{\mathrm{tis}}-u_t^{\mathrm{tis}}\|_2 \le L_\pi \|\hat{H}_{0\leftarrow t}-H_{0\leftarrow t}\|_F\,\|\tilde{u}_t^{\mathrm{cam}}\|_2$
+        (with $L_\pi$ the perspective Lipschitz constant on $\Om$ and $\|\cdot\|_F$ the Frobenius matrix norm).
+        Video-rate 20-Hz chaining therefore improves instrument trajectory accuracy
         whenever camera motion dominates tissue drift ($v_{\mathrm{cam}}>v_{\mathrm{tis}}$),
         but accumulates tissue drift when the camera is nearly still.
 \end{enumerate}
@@ -359,7 +360,8 @@ regressing normalized corner offsets in \emph{ego-only}, \emph{full} joint
 stillness+ego, and \emph{guided} stillness-pooled variants, trained for 3{,}000
 steps, batch 48, $\alpha\sim U(0,1)$).
 
-For continuous trajectory and motion-pattern recognition (\textbf{SimTraj-Bench}),
+For continuous trajectory and motion-pattern recognition (\textbf{SimTraj-Bench},
+visualized in Fig.~\ref{fig:sim_showcase}),
 we generate 20-frame video sequences across $L1$--$L3$ (60 clips/level for
 trajectory evaluation; 180 train / 90 test clips per camera policy at $L3$ for
 6-class instrument motion-pattern classification). Each clip is evaluated on
@@ -368,6 +370,13 @@ kinematic motion-pattern accuracy using raw camera-frame trajectories,
 chained ego-compensated trajectories~\eqref{eq:traj-comp}, and oracle
 ground-truth compensation across \emph{independent}, \emph{follows}, and
 \emph{anti} camera policies.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{figs/fig_simulator_showcase.pdf}
+\caption{Visual overview of the calibrated 2.5-D surgical simulator (Simulator~v3) and the continuous 20-frame SimTraj-Bench motion-pattern dataset constructed on held-out CholecT50 laparoscopic tissue textures. \textbf{Top row (a--d):} Single-pair pixel-level ground truth showing (a)~the rendered laparoscopic view $I_t$ with metallic articulated tool inside the circular aperture $\Om$, (b)~exact ground-truth decomposition into the rigid still set $\Rset$ ($\alpha=0.40$), deforming organ surface, and foreground tool, (c)~mixed apparent optical flow $F(x)=W_H(x)+S(x)$, and (d)~ego-motion-removed scene flow $S(x)$ where $\Rset$ vanishes and tool articulation is isolated. \textbf{Bottom row (1--6):} Representative 20-frame clips of all six surgical instrument action patterns under fast $L3$ camera motion, comparing corrupted raw camera-frame trajectories, ground-truth tissue-frame paths, and 20-Hz chained ego-compensated trajectories.}
+\label{fig:sim_showcase}
+\end{figure*}
 
 \subsection{Neural architectures, hazard-aware filtering, and multi-backbone fusion}\label{sec:method-rec}
 
@@ -501,8 +510,8 @@ estimators with conditional error variances $\sigma_k^2(m)$ and pairwise
 residual correlations $\rho_{kl}(m)=\mathrm{Corr}(\eta_t^{(k)},\eta_t^{(l)}\mid m_t{=}m)$,
 and let $\Sigma(m)$ denote the $M\times M$ error covariance matrix.
 \begin{enumerate}
-  \item \emph{Cross-architecture variance reduction:} For any simplex weight
-        vector $\mathbf{w}\in\Delta^{M-1}$, the fused observation error variance
+  \item \emph{Cross-architecture variance reduction:} For any weight
+        vector $\mathbf{w}$ in the probability simplex $\Delta^{M-1}=\{\mathbf{w}\in\mathbb{R}_{\ge 0}^M:\sum_{k=1}^M w_k=1\}$, the fused observation error variance
         is $\sigma_{\mathbf{w}}^2(m)=\mathbf{w}^\top\Sigma(m)\mathbf{w}$.
         Whenever the backbones are imperfectly correlated ($\rho_{kl}(m)<1$ for
         some pair), the optimal simplex fusion strictly lowers error variance
@@ -564,11 +573,12 @@ component--triplet factorized consistency:
   S_{t,j}^{\mathrm{cons}} \;=\; \left(q_{t,j}^{\mathrm{IVT}}\right)^{\gamma}
   \left(q_{t,i(j)}^{I}\, q_{t,v(j)}^{V}\, q_{t,r(j)}^{T}\right)^{1-\gamma},
 \end{equation}
-and a leak-free hierarchical calibration ($S_{t,j}^{\mathrm{hcal}}$) that
-blends probability- and logit-filtered triplet streams with validation-tuned
-component weights $(w_I,w_V,w_T)$ and training-fold empirical triplet support.
-All fusion weights $\mathbf{w}$, smoothing rates $a$, and calibration
-parameters are chosen per fold exclusively on the five validation videos.
+where $(i(j),v(j),r(j))$ denote the instrument, verb, and target indices of triplet $j\in\{1,\dots,100\}$, and leak-free hierarchical calibration:
+\begin{equation}\label{eq:hcal}
+  S_{t,j}^{\mathrm{hcal}} \;=\; \mu_j\,\Bigl(\lambda\,q_{t,j}^{\mathrm{IVT}} + (1-\lambda)\,q_{t,j}^{\mathrm{IVT,log}}\Bigr)^{g_0}
+  \Bigl(\bigl(q_{t,i(j)}^{I}\bigr)^{w_I}\bigl(q_{t,v(j)}^{V}\bigr)^{w_V}\bigl(q_{t,r(j)}^{T}\bigr)^{w_T}\Bigr)^{1-g_0},
+\end{equation}
+where $q_{t,j}^{\mathrm{IVT,log}}$ is the filtered logit-stream triplet probability, $(\lambda,g_0)\in[0,1]^2$ and $(w_I,w_V,w_T)\in\Delta^2$ weight the direct and component streams, and $\mu_j\in\{0.5,1\}$ attenuates triplets absent from the training split of that fold. Pairwise instrument--verb and instrument--target scores are obtained via standard max-pooling $S_{t,p}^{\mathrm{IV}}=\max_{j:(i(j),v(j))=p} S_{t,j}$ and $S_{t,q}^{\mathrm{IT}}=\max_{j:(i(j),r(j))=q} S_{t,j}$. All fusion weights $\mathbf{w}$, smoothing rates $a$, and calibration parameters are tuned per fold exclusively on the five validation videos.
 
 \emph{Neural temporal and relational decoders for fair comparison.}
 To verify whether learned sequence or relational models outperform score-level
