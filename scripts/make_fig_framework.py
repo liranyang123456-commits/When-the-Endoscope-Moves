@@ -156,7 +156,7 @@ def build():
     place_real_img(ax, A["sm_left"], lx + 0.011, c1a_y + 0.064, 0.091, 0.172, zorder=4)
     place_real_img(ax, A["sm_mask"], lx + 0.108, c1a_y + 0.064, 0.091, 0.172, zorder=4)
     ax.text(lx + lw / 2, c1a_y + 0.041, "da Vinci Xi 6-DoF Pose & Stereo Depth",
-            ha="center", va="center", fontsize=5.8, fontweight="bold", color=PAL["ink"], zorder=5)
+            ha="center", va="center", fontsize=5.75, color=PAL["ink"], zorder=5)
     ax.text(lx + lw / 2, c1a_y + 0.018, "10 stereo videos (20–60 Hz) + tool masks",
             ha="center", va="center", fontsize=5.5, color=PAL["slate"], zorder=5)
 
@@ -168,7 +168,7 @@ def build():
     place_real_img(ax, A["sim_f"], lx + 0.011, c1b_y + 0.064, 0.091, 0.172, zorder=4)
     place_real_img(ax, A["sim_m"], lx + 0.108, c1b_y + 0.064, 0.091, 0.172, zorder=4)
     ax.text(lx + lw / 2, c1b_y + 0.041, "Exact Pixel Stillness & Deformation GT",
-            ha="center", va="center", fontsize=5.8, fontweight="bold", color=PAL["ink"], zorder=5)
+            ha="center", va="center", fontsize=5.75, color=PAL["ink"], zorder=5)
     ax.text(lx + lw / 2, c1b_y + 0.018, "Controlled rigid support & 6 motion classes",
             ha="center", va="center", fontsize=5.5, color=PAL["slate"], zorder=5)
 
@@ -180,7 +180,7 @@ def build():
     place_real_img(ax, A["ch_hook"], lx + 0.011, c1c_y + 0.064, 0.091, 0.172, zorder=4)
     place_real_img(ax, A["ch_flow"], lx + 0.108, c1c_y + 0.064, 0.091, 0.172, zorder=4)
     ax.text(lx + lw / 2, c1c_y + 0.041, "50 Surgeries at 1 fps (100,801 Pairs)",
-            ha="center", va="center", fontsize=5.8, fontweight="bold", color=PAL["ink"], zorder=5)
+            ha="center", va="center", fontsize=5.75, color=PAL["ink"], zorder=5)
     ax.text(lx + lw / 2, c1c_y + 0.018, "Camera, organ drift & tool motion mixed",
             ha="center", va="center", fontsize=5.5, color=PAL["slate"], zorder=5)
 
@@ -208,7 +208,7 @@ def build():
     curved_arrow(ax, a1x + 0.065, b2a_y + 0.208, a1x + 0.083, b2a_y + 0.208, rad=-0.16, lw=1.25, ms=8.5)
     curved_arrow(ax, a1x + 0.134, b2a_y + 0.208, a1x + 0.152, b2a_y + 0.208, rad=-0.16, lw=1.25, ms=8.5)
     ax.text(a1x + sub_w / 2, b2a_y + 0.086, "RGB Pair  →  Rigid Support  →  1-s Flow",
-            ha="center", va="center", fontsize=5.35, fontweight="bold", color=PAL["accent"], zorder=7)
+            ha="center", va="center", fontsize=5.35, color=PAL["ink"], zorder=7)
     ax.text(
         a1x + sub_w / 2, b2a_y + 0.043,
         "Organ drift (6.3–12.9 px/s) blinds 1-s warps <50 px\n"
@@ -228,7 +228,7 @@ def build():
                 [b2a_y + ky, b2a_y + ky + 0.006, b2a_y + ky + 0.002],
                 "-o", color="white", mec=PAL["header"], ms=2.4, lw=0.85, zorder=8)
     ax.text(a2x + 0.057, b2a_y + 0.086, "20-Hz LK+RANSAC",
-            ha="center", va="center", fontsize=5.25, fontweight="bold", color=PAL["accent"], zorder=7)
+            ha="center", va="center", fontsize=5.25, color=PAL["ink"], zorder=7)
     draw_mini_traj_inset(fig, [a2x + 0.113, b2a_y + 0.100, 0.097, 0.200], A["sm_clip"])
     ax.text(
         a2x + sub_w / 2, b2a_y + 0.043,
@@ -272,14 +272,14 @@ def build():
     ]
     for r_lbl, r_kind, r_yc in rows_3d:
         ax.text(a1x + 0.033, r_yc, r_lbl, ha="center", va="center",
-                fontsize=5.4, fontweight="bold", color=PAL["header"], zorder=6)
+                fontsize=5.4, color=PAL["ink"], zorder=6)
         draw_cnn_row(ax, a1x + 0.064, r_yc, w_tot=0.114, h_max=0.052, kind=r_kind, zorder=5)
         draw_cuboid(ax, a1x + 0.189, r_yc - 0.018, 0.016, 0.034, dx=0.005, dy=0.007,
                     fc=PAL["sub_pill"], stripe=True, zorder=6)
         ax.plot([a1x + 0.178, a1x + 0.189], [r_yc, r_yc], color=PAL["cub_edge"], lw=0.85, zorder=5)
 
     ax.text(a1x + sub_w / 2, b2b_y + 0.084, "Parallel 4-Task Heads: I(6) | V(10) | T(15) | IVT(100)",
-            ha="center", va="center", fontsize=5.3, fontweight="bold", color=PAL["accent"], zorder=7)
+            ha="center", va="center", fontsize=5.3, color=PAL["ink"], zorder=7)
     ax.text(
         a1x + sub_w / 2, b2b_y + 0.042,
         "43.6% of errors unique to a single architecture\n"
@@ -302,7 +302,7 @@ def build():
     draw_cuboid(ax, a2x + 0.084, b2b_y + 0.168, 0.019, 0.092, dx=0.0055, dy=0.0085,
                 fc=PAL["cub_3"], stripe=True, zorder=6)
     ax.text(a2x + 0.056, b2b_y + 0.108, "Simplex + EMA/bi-EMA\n+ hCal / RTAD", ha="center", va="center",
-            fontsize=5.1, fontweight="bold", color=PAL["header"], linespacing=1.25, zorder=7)
+            fontsize=5.1, color=PAL["ink"], linespacing=1.25, zorder=7)
     draw_mini_ema_inset(fig, [a2x + 0.113, b2b_y + 0.102, 0.097, 0.198], A["qc"])
     ax.text(
         a2x + sub_w / 2, b2b_y + 0.042,
@@ -360,9 +360,9 @@ def build():
     for ti, (tn, tv) in enumerate(tools_demo):
         by = c1b_y + 0.206 - ti * 0.043
         ax.text(rx + 0.151, by + 0.013, f"{tn}: {tv:.2f}", ha="center", va="center",
-                fontsize=4.95, fontweight="bold", color=PAL["ink"], zorder=5)
-        rbox(ax, rx + 0.109, by - 0.006, 0.085, 0.011, fc="#E2E8F0", ec="none", r=0.002, zorder=4)
-        rbox(ax, rx + 0.109, by - 0.006, 0.085 * tv, 0.011, fc=PAL["accent"] if ti < 2 else "#94A3B8", ec="none", r=0.002, zorder=5)
+                fontsize=4.95, color=PAL["ink"], zorder=5)
+        rbox(ax, rx + 0.109, by - 0.006, 0.085, 0.011, fc="#EDF2F7", ec="none", r=0.002, zorder=4)
+        rbox(ax, rx + 0.109, by - 0.006, 0.085 * tv, 0.011, fc="#8BB5DC" if ti < 2 else "#CBD5E1", ec="none", r=0.002, zorder=5)
     ax.text(
         rx + rw / 2, c1b_y + 0.049,
         "High-Motion Q5 Drop Fully Repaired\n"
@@ -381,9 +381,9 @@ def build():
     for ti, (tn, tv) in enumerate(acts_demo):
         by = c1c_y + 0.206 - ti * 0.043
         ax.text(rx + 0.151, by + 0.013, f"{tn}: {tv:.2f}", ha="center", va="center",
-                fontsize=4.95, fontweight="bold", color=PAL["ink"], zorder=5)
-        rbox(ax, rx + 0.109, by - 0.006, 0.085, 0.011, fc="#E2E8F0", ec="none", r=0.002, zorder=4)
-        rbox(ax, rx + 0.109, by - 0.006, 0.085 * tv, 0.011, fc=PAL["header"] if ti < 2 else "#94A3B8", ec="none", r=0.002, zorder=5)
+                fontsize=4.95, color=PAL["ink"], zorder=5)
+        rbox(ax, rx + 0.109, by - 0.006, 0.085, 0.011, fc="#EDF2F7", ec="none", r=0.002, zorder=4)
+        rbox(ax, rx + 0.109, by - 0.006, 0.085 * tv, 0.011, fc="#8BB5DC" if ti < 2 else "#CBD5E1", ec="none", r=0.002, zorder=5)
     ax.text(
         rx + rw / 2, c1c_y + 0.049,
         "10 Action Verbs, IV/IT & 100 Triplets\n"

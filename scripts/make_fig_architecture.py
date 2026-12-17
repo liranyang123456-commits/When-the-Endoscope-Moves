@@ -145,13 +145,13 @@ def build():
     place_tilted_frame(ax, A["f_prev"], s0x + 0.026, cy + 0.274, 0.054, 0.182, shear_y=0.16, zorder=4)
     place_tilted_frame(ax, A["f_curr"], s0x + 0.044, cy + 0.268, 0.056, 0.182, shear_y=0.16, zorder=5)
     ax.text(s0x + s0w / 2, cy + 0.240, "RGB Sequence (1 fps)", ha="center", va="center",
-            fontsize=5.75, fontweight="bold", color=PAL["header"], zorder=6)
+            fontsize=5.7, color=PAL["ink"], zorder=6)
     ax.text(s0x + s0w / 2, cy + 0.212, "448×448×3 | CholecT50/T45", ha="center", va="center",
             fontsize=5.25, color=PAL["slate"], zorder=6)
     rbox(ax, s0x + 0.007, cy + 0.010, s0w - 0.014, 0.184, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=0.8, ls="--", zorder=3)
     place_real_img(ax, A["f_flow"], s0x + 0.012, cy + 0.064, s0w - 0.024, 0.120, zorder=4)
     ax.text(s0x + s0w / 2, cy + 0.034, "1-s RAFT Flow (Audit Only)\nZero Flow at Inference",
-            ha="center", va="center", fontsize=5.05, fontweight="bold", color=PAL["accent"], linespacing=1.25, zorder=5)
+            ha="center", va="center", fontsize=5.05, color=PAL["ink"], linespacing=1.25, zorder=5)
 
     # --- Stage 2: Classic 3D Heterogeneous Visual Encoders & 4-Task Heads ---
     s1x, s1w = 0.153, 0.274
@@ -169,20 +169,20 @@ def build():
         rh = 0.138
         rbox(ax, s1x + 0.007, ry, s1w - 0.014, rh, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, r=0.007, zorder=3)
         ax.text(s1x + s1w / 2, ry + rh - 0.015, f"{title}  ({spec})",
-                ha="center", va="center", fontsize=5.35, fontweight="bold", color=PAL["header"], zorder=6)
+                ha="center", va="center", fontsize=5.35, color=PAL["ink"], zorder=6)
         yc_row = ry + 0.058
         draw_cnn_row(ax, s1x + 0.015, yc_row, w_tot=0.160, h_max=0.068, kind=kind, zorder=5)
         # 4 parallel 3D task-head slabs cleanly padded INSIDE sub-box
         hx = s1x + 0.192
         rbox(ax, hx - 0.004, ry + 0.010, 0.073, 0.098, fc="white", ec=PAL["stage_bd"], lw=0.75, r=0.005, zorder=4)
         ax.text(hx + 0.0325, ry + 0.096, "4-Task Heads", ha="center", va="center",
-                fontsize=4.95, fontweight="bold", color=PAL["accent"], zorder=6)
+                fontsize=4.95, color=PAL["ink"], zorder=6)
         for hi, hh in enumerate((0.022, 0.028, 0.034, 0.044)):
             bx_h = hx + 0.002 + hi * 0.0162
             draw_cuboid(ax, bx_h, ry + 0.032, 0.010, hh, dx=0.003, dy=0.004,
                         fc=PAL["cub_2"] if hi < 3 else PAL["cub_3"], lw=0.55, zorder=6)
         ax.text(hx + 0.0325, ry + 0.019, "6 | 10 | 15 | 100", ha="center", va="center",
-                fontsize=4.65, fontweight="bold", color=PAL["slate"], zorder=6)
+                fontsize=4.65, color=PAL["slate"], zorder=6)
         curved_arrow(ax, s1x + 0.174, yc_row, hx - 0.005, yc_row, rad=-0.08, lw=1.1, ms=7.8, halo=False)
         head_centers_y.append(yc_row)
 
@@ -206,7 +206,7 @@ def build():
                 fc=PAL["cub_3"], stripe=True, zorder=6)
     curved_arrow(ax, s2x + 0.097, y_sum, s2x + 0.113, y_sum, rad=0.0, lw=1.15, ms=8.0, halo=False)
     ax.text(s2x + s2w / 2, cy + 0.220, "Fused Score Stream (T×131)",
-            ha="center", va="center", fontsize=5.3, fontweight="bold", color=PAL["header"], zorder=6)
+            ha="center", va="center", fontsize=5.3, color=PAL["ink"], zorder=6)
 
     rbox(ax, s2x + 0.007, cy + 0.102, s2w - 0.014, 0.098, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, zorder=3)
     ax.text(s2x + s2w / 2, cy + 0.151,
@@ -215,7 +215,7 @@ def build():
     rbox(ax, s2x + 0.007, cy + 0.014, s2w - 0.014, 0.074, fc=PAL["sub_pill"], ec=PAL["stage_bd"], lw=0.85, ls="--", zorder=3)
     ax.text(s2x + s2w / 2, cy + 0.051,
             "Leak-Free Val Tuning\n5 Val Videos / Fold (Zero Test)",
-            ha="center", va="center", fontsize=5.3, fontweight="bold", color=PAL["header"], linespacing=1.3, zorder=5)
+            ha="center", va="center", fontsize=5.3, color=PAL["ink"], linespacing=1.3, zorder=5)
 
     # --- Stage 4: Hazard-Aware Temporal Filtering ---
     s3x, s3w = 0.633, 0.180
@@ -228,13 +228,13 @@ def build():
 
     rbox(ax, s3x + 0.007, cy + 0.110, s3w - 0.014, 0.088, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, zorder=3)
     ax.text(s3x + s3w / 2, cy + 0.178, "Online Causal EMA / Prop. 3 Boost", ha="center", va="center",
-            fontsize=5.45, fontweight="bold", color=PAL["header"], zorder=5)
+            fontsize=5.45, fontweight="normal", color=PAL["ink"], zorder=5)
     ax.text(s3x + s3w / 2, cy + 0.138, "Zero future lookahead (<0.01 ms)\nAvoids 5.32× Q5 transition-lag collapse",
             ha="center", va="center", fontsize=5.15, color=PAL["ink"], linespacing=1.28, zorder=5)
 
     rbox(ax, s3x + 0.007, cy + 0.014, s3w - 0.014, 0.086, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, zorder=3)
     ax.text(s3x + s3w / 2, cy + 0.080, "Offline Zero-Phase bi-EMA", ha="center", va="center",
-            fontsize=5.6, fontweight="bold", color=PAL["header"], zorder=5)
+            fontsize=5.55, fontweight="normal", color=PAL["ink"], zorder=5)
     ax.text(s3x + s3w / 2, cy + 0.041, "Forward + backward pass (<0.01 ms)\nSymmetric noise suppression",
             ha="center", va="center", fontsize=5.2, color=PAL["ink"], linespacing=1.28, zorder=5)
 
@@ -246,9 +246,9 @@ def build():
 
     rbox(ax, s4x + 0.007, cy + 0.244, s4w - 0.014, 0.220, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.85, zorder=3)
     ax.text(s4x + s4w / 2, cy + 0.444, "Hierarchical Calibration",
-            ha="center", va="center", fontsize=5.7, fontweight="bold", color=PAL["header"], zorder=5)
+            ha="center", va="center", fontsize=5.65, fontweight="normal", color=PAL["ink"], zorder=5)
     for ci, (cl, cy_c) in enumerate([("I(6)", 0.404), ("V(10)", 0.371), ("T(15)", 0.338), ("IVT", 0.305)]):
-        ax.text(s4x + 0.023, cy + cy_c + 0.009, cl, ha="center", va="center", fontsize=4.7, fontweight="bold", color=PAL["ink"])
+        ax.text(s4x + 0.023, cy + cy_c + 0.009, cl, ha="center", va="center", fontsize=4.7, color=PAL["ink"])
         draw_cuboid(ax, s4x + 0.039, cy + cy_c, 0.016, 0.019, dx=0.004, dy=0.0045,
                     fc=PAL["cub_2"] if ci < 3 else PAL["cub_3"], zorder=5)
         scurve_arrow(ax, s4x + 0.059, cy + cy_c + 0.009, s4x + 0.079, cy + 0.364,
@@ -301,14 +301,14 @@ def build():
                 [bot_y + ky, bot_y + ky + 0.006, bot_y + ky + 0.002],
                 "-o", color="white", mec=PAL["header"], ms=2.3, lw=0.85, zorder=8)
     ax.text(bx + 0.067, bot_y + 0.113, "20-Hz StereoMIS Stack", ha="center", va="center",
-            fontsize=5.1, fontweight="bold", color=PAL["header"], zorder=7)
+            fontsize=5.1, color=PAL["ink"], zorder=7)
 
     scurve_arrow(ax, bx + 0.122, bot_y + 0.220, bx + 0.143, bot_y + 0.220, arch=0.010, lw=1.35, ms=9.0)
     for hi_m in range(3):
         draw_cuboid(ax, bx + 0.146 + hi_m * 0.013, bot_y + 0.184 + hi_m * 0.010, 0.022, 0.056,
                     dx=0.005, dy=0.007, fc=PAL["cub_2"], grid=3, zorder=5 + hi_m)
     ax.text(bx + 0.170, bot_y + 0.154, "Chained 3×3\n8-DOF Warps", ha="center", va="center",
-            fontsize=5.0, fontweight="bold", color=PAL["accent"], linespacing=1.2, zorder=7)
+            fontsize=5.0, color=PAL["ink"], linespacing=1.2, zorder=7)
     scurve_arrow(ax, bx + 0.197, bot_y + 0.220, bx + 0.214, bot_y + 0.220, arch=0.010, lw=1.35, ms=9.0)
     add_b1_traj_inset(fig, [bx + 0.216, bot_y + 0.122, 0.088, 0.182], A["sm_clip"])
 
@@ -329,7 +329,7 @@ def build():
 
     place_tilted_frame(ax, A["sim_f"], bx + 0.014, bot_y + 0.148, 0.045, 0.152, shear_y=0.17, zorder=5)
     ax.text(bx + 0.036, bot_y + 0.122, "Pair 6×240×320", ha="center", va="center",
-            fontsize=4.9, fontweight="bold", color=PAL["header"], zorder=6)
+            fontsize=4.9, color=PAL["ink"], zorder=6)
     scurve_arrow(ax, bx + 0.061, bot_y + 0.222, bx + 0.077, bot_y + 0.222, arch=0.008, lw=1.2, ms=8.2)
 
     unet_specs = [
@@ -349,12 +349,12 @@ def build():
     curved_arrow(ax, bx + 0.089, bot_y + 0.286, bx + 0.208, bot_y + 0.286, rad=-0.22, lw=1.1, ms=7.8, ls="--", halo=False)
     curved_arrow(ax, bx + 0.117, bot_y + 0.269, bx + 0.180, bot_y + 0.269, rad=-0.20, lw=1.1, ms=7.8, ls="--", halo=False)
     ax.text(bx + 0.148, bot_y + 0.319, "Skip Connections", ha="center", va="center",
-            fontsize=4.9, color=PAL["accent"], fontweight="bold", zorder=7)
+            fontsize=4.9, color=PAL["ink"], zorder=7)
 
     scurve_arrow(ax, bx + 0.222, bot_y + 0.236, bx + 0.246, bot_y + 0.258, lw=1.2, ms=8.2)
     place_real_img(ax, A["sim_m"], bx + 0.248, bot_y + 0.212, 0.055, 0.096, zorder=5)
     ax.text(bx + 0.275, bot_y + 0.320, "Still Mask (1×240×320)", ha="center", va="center",
-            fontsize=4.75, fontweight="bold", color=PAL["header"], zorder=6)
+            fontsize=4.75, color=PAL["ink"], zorder=6)
 
     # Clean non-overlapping curved path underneath U-Net from bottleneck E3(128) -> MLP
     curved_arrow(ax, bx + 0.148, bot_y + 0.184, bx + 0.238, bot_y + 0.142, rad=0.28, lw=1.2, ms=8.2)
@@ -362,7 +362,7 @@ def build():
         draw_cuboid(ax, bx + 0.242 + mi * 0.020, bot_y + 0.126, 0.011, mh,
                     dx=0.004, dy=0.006, fc=PAL["cub_head"] if mi < 2 else PAL["cub_3"], zorder=6)
     ax.text(bx + 0.269, bot_y + 0.111, "MLP (128→128→8 Offsets)", ha="center", va="center",
-            fontsize=4.75, fontweight="bold", color=PAL["accent"], zorder=6)
+            fontsize=4.75, color=PAL["ink"], zorder=6)
 
     rbox(ax, bx + 0.007, bot_y + 0.008, cw - 0.014, 0.080, zorder=2)
     ax.text(
@@ -381,16 +381,16 @@ def build():
 
     draw_cuboid(ax, bx + 0.020, bot_y + 0.238, 0.024, 0.056, dx=0.006, dy=0.008, fc=PAL["cub_2"], stripe=True, zorder=5)
     ax.text(bx + 0.035, bot_y + 0.314, "App. 256-d", ha="center", va="center",
-            fontsize=4.9, fontweight="bold", color=PAL["header"], zorder=6)
+            fontsize=4.9, color=PAL["ink"], zorder=6)
 
     place_real_img(ax, A["f_flow"], bx + 0.014, bot_y + 0.130, 0.038, 0.064, zorder=4)
     draw_cuboid(ax, bx + 0.057, bot_y + 0.136, 0.016, 0.048, dx=0.005, dy=0.007, fc=PAL["cub_1"], zorder=5)
     ax.text(bx + 0.043, bot_y + 0.113, "Flow 16/84-d", ha="center", va="center",
-            fontsize=4.85, fontweight="bold", color=PAL["accent"], zorder=6)
+            fontsize=4.85, color=PAL["ink"], zorder=6)
 
     # FiLM Gate label placed ABOVE circle so bottom arrow has 100% clear space!
     ax.text(bx + 0.096, bot_y + 0.258, "FiLM Gate", ha="center", va="center",
-            fontsize=4.85, fontweight="bold", color=PAL["header"], zorder=7)
+            fontsize=4.85, color=PAL["ink"], zorder=7)
     draw_op_circle(ax, bx + 0.096, bot_y + 0.222, r=0.014, symbol="γ,β", asp=asp, fs=5.3, zorder=8)
     scurve_arrow(ax, bx + 0.050, bot_y + 0.266, bx + 0.085, bot_y + 0.228, lw=1.1, ms=7.8, halo=False)
     scurve_arrow(ax, bx + 0.077, bot_y + 0.162, bx + 0.088, bot_y + 0.209, lw=1.1, ms=7.8, halo=False)
@@ -412,7 +412,7 @@ def build():
         curved_arrow(ax, t_end, y_from, t_end, y_to, rad=0.0, lw=0.95, ms=6.6, halo=False, zorder=11)
         curved_arrow(ax, t_end - span, y_from, t_end, y_to, rad=-0.16, lw=0.95, ms=6.6, halo=False, zorder=11)
     ax.text(tcn_x + tcn_w / 2, bot_y + 0.318, "6 Causal Dilated Layers (RF = 127 s)",
-            ha="center", va="center", fontsize=5.0, fontweight="bold", color=PAL["header"], zorder=8)
+            ha="center", va="center", fontsize=5.0, color=PAL["ink"], zorder=8)
     scurve_arrow(ax, bx + 0.107, bot_y + 0.222, tcn_x - 0.002, bot_y + 0.146, lw=1.15, ms=8.0, halo=False)
 
     # Right: Clean S-curve fan-out from top causal output to 4 Multi-Label Head 3D bars
@@ -423,7 +423,7 @@ def build():
         draw_cuboid(ax, out_hx, bot_y + hy_o, 0.013, 0.022, dx=0.004, dy=0.005,
                     fc=PAL["cub_2"] if hi < 3 else PAL["cub_3"], zorder=6)
         ax.text(out_hx + 0.026, bot_y + hy_o + 0.011, hl, ha="center", va="center",
-                fontsize=4.85, fontweight="bold", color=PAL["header"], zorder=7)
+                fontsize=4.85, color=PAL["ink"], zorder=7)
 
     rbox(ax, bx + 0.007, bot_y + 0.008, cw - 0.014, 0.080, zorder=2)
     ax.text(

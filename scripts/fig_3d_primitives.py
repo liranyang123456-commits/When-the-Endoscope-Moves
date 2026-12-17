@@ -14,23 +14,26 @@ from matplotlib.path import Path as MplPath
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Polygon, Ellipse
 import matplotlib.patheffects as pe
 
-# Unified single-light-color academic palette (cool ice-slate blue + deep navy + charcoal)
+# Unified single-light-color Elsevier / Information Fusion academic palette
+# All containers, banners, and 3D cuboids stay light; all text uses one consistent soft charcoal.
 PAL = {
-    "stage_bg": "#F1F6FB",      # The ONE unified light background tint
-    "stage_bd": "#9BB7D4",      # Clean steel-blue container border
+    "stage_bg": "#F5F8FC",      # Ultra-light airy ice-blue container tint
+    "stage_bd": "#B6CBE0",      # Soft steel-blue container border
     "card_bg": "#FFFFFF",       # Crisp white inner module cards
-    "card_bd": "#C5D6E8",       # Subtle light slate-blue inner card border
-    "sub_pill": "#E1ECF7",      # Unified light tint for sub-headers & highlights
-    "sub_pill_bd": "#A6C1DC",   # Border for light sub-header pills
-    "header": "#1D3E63",        # Deep academic navy for main stage banners
-    "accent": "#285985",        # Primary steel-navy accent (curved arrows, titles)
-    "cub_1": "#DCEAF7",         # 3D cuboid light face 1
-    "cub_2": "#BFD7EE",         # 3D cuboid medium-light face 2
-    "cub_3": "#9ABDE2",         # 3D cuboid deeper-light face 3
-    "cub_head": "#E7EEF5",      # 3D cuboid neutral cool-slate for linear heads
-    "cub_edge": "#27496D",      # Crisp vector outline for 3D cuboids
-    "ink": "#0F172A",           # Primary body text
-    "slate": "#475569",         # Secondary caption text
+    "card_bd": "#CFDDE9",       # Subtle light-blue inner card border
+    "header_bg": "#DCEAF7",     # Soft light-blue main stage banner (NO dark heavy bar)
+    "header_bd": "#9BB8D4",     # Clean border for main stage banner
+    "sub_pill": "#EDF4FB",      # Lighter ice-blue tint for sub-headers & highlights
+    "sub_pill_bd": "#C4D7E8",   # Subtle border for sub-header pills
+    "header": "#263547",        # Single consistent charcoal-slate text color (titles)
+    "accent": "#4A749C",        # Soft steel-blue for arrows & plot accents ONLY
+    "cub_1": "#EDF4FB",         # 3D cuboid light face 1
+    "cub_2": "#DCEAF7",         # 3D cuboid light face 2
+    "cub_3": "#C7DDF2",         # 3D cuboid light face 3
+    "cub_head": "#E8EFF6",      # 3D cuboid neutral light-slate for linear heads
+    "cub_edge": "#5D7D9C",      # Soft vector outline for 3D cuboids
+    "ink": "#263547",           # Same unified charcoal-slate for all body text
+    "slate": "#4A5B6C",         # Slightly softer charcoal for secondary captions
 }
 
 
@@ -84,13 +87,13 @@ def rbox(ax, x, y, w, h, fc=PAL["card_bg"], ec=PAL["card_bd"], lw=0.95, r=0.008,
 
 
 def banner(ax, x, y, w, h, text, dark=True, fs=7.1, zorder=4):
-    fc = PAL["header"] if dark else PAL["sub_pill"]
-    ec = "none" if dark else PAL["sub_pill_bd"]
-    tc = "white" if dark else PAL["header"]
-    lw = 0.0 if dark else 0.75
+    fc = PAL["header_bg"] if dark else PAL["sub_pill"]
+    ec = PAL["header_bd"] if dark else PAL["sub_pill_bd"]
+    tc = PAL["ink"]
+    lw = 0.85 if dark else 0.70
     rbox(ax, x, y, w, h, fc=fc, ec=ec, lw=lw, r=0.0055, zorder=zorder)
     ax.text(x + w / 2, y + h / 2, text, ha="center", va="center",
-            color=tc, fontsize=fs, fontweight="bold", zorder=zorder + 1)
+            color=tc, fontsize=fs, fontweight="bold" if dark else "normal", zorder=zorder + 1)
 
 
 def curved_arrow(ax, x0, y0, x1, y1, rad=0.0, color=PAL["accent"], lw=1.65,
@@ -261,7 +264,7 @@ def draw_cuboid(ax, x, y, w, h, dx=0.008, dy=0.012, fc=PAL["cub_2"],
             ax.plot([sx, sx + dx], [y + h, y + h + dy], color=ec, lw=0.38, alpha=0.42, zorder=zorder + 0.2)
     if label:
         ax.text(x + w / 2, y + h / 2, label, ha="center", va="center",
-                fontsize=label_fs, fontweight="bold", color=PAL["header"], zorder=zorder + 0.6)
+                fontsize=label_fs, fontweight="normal", color=PAL["ink"], zorder=zorder + 0.6)
 
 
 def draw_cnn_row(ax, x0, yc, w_tot, h_max, kind="resnet", zorder=5):
@@ -362,6 +365,6 @@ def place_tilted_frame(ax, img_rgb: np.ndarray, x: float, y: float, w: float, h:
 
 
 def draw_op_circle(ax, cx, cy, r, symbol, asp, fc=PAL["sub_pill"], ec=PAL["cub_edge"], fs=6.6, zorder=8):
-    el = Ellipse((cx, cy), width=2 * r / asp, height=2 * r, facecolor=fc, edgecolor=ec, lw=0.85, zorder=zorder)
+    el = Ellipse((cx, cy), width=2 * r / asp, height=2 * r, facecolor=fc, edgecolor=ec, lw=0.80, zorder=zorder)
     ax.add_patch(el)
-    ax.text(cx, cy, symbol, ha="center", va="center", fontsize=fs, fontweight="bold", color=PAL["header"], zorder=zorder + 1)
+    ax.text(cx, cy, symbol, ha="center", va="center", fontsize=fs, fontweight="normal", color=PAL["ink"], zorder=zorder + 1)
