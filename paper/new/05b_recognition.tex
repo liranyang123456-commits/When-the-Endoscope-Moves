@@ -15,15 +15,14 @@ from warp-removed residual median flow. Linear probes on frozen
 CLIP~\cite{radford2021} embeddings provide an architecture-independent
 reference.
 
-As shown in Fig.~\ref{fig:motioninst}a, single-frame recognition accuracy
+As shown in Fig.~\ref{fig:motioninst}a--b, single-frame recognition accuracy
 degrades sharply with inter-frame motion. From the calmest to the fastest
 motion quintile (Q1 to Q5), pooled instrument AP drops by 10.0 percentage
 points, from 0.893 to 0.793 (mean per-fold quintile video-wise AP falls from
 91.1\% to 80.7\%), while instrument ROC-AUC declines monotonically across all
 five quintiles (0.972, 0.968, 0.965, 0.956, and 0.939; net drop 0.033). Part of
 the raw AP decline reflects scene composition: because assistants reposition the
-scope between actions, at least one instrument is visible in 81.5\% of Q5 frames
-compared with 91.6--95.9\% in Q1--Q4 (Fig.~\ref{fig:motioninst}c). However,
+scope between actions, at least one instrument is visible in 81.5\% of Q5 frames compared with 91.6--95.9\% in Q1--Q4 (Fig.~\ref{fig:motioninst}c). However,
 prevalence-invariant ROC-AUC confirms a true loss of discriminative accuracy,
 and restricting pooled AP strictly to frames containing at least one instrument
 still yields an 8.3-point drop (0.900 to 0.818).
@@ -36,8 +35,7 @@ $p=5\times 10^{-5}$). Second, \emph{within sharpness tertiles}, although Q5
 frames exhibit modestly lower median Laplacian variance than Q1 frames (7{,}288
 vs.\ 8{,}932), instrument ROC-AUC drops across motion quintiles inside every
 sharpness band: from 0.977 to 0.953 in the sharpest third, 0.972 to 0.943 in
-the middle third, and 0.958 to 0.916 in the blurriest third
-(Fig.~\ref{fig:motioninst}b). Third, \emph{away from label transitions},
+the middle third, and 0.958 to 0.916 in the blurriest third (Fig.~\ref{fig:motioninst}c). Third, \emph{away from label transitions},
 excluding the $\pm 1$-s boundary frames (which account for 23.0\% of Q5 vs.\ 5.7\%
 of Q1) still leaves a substantial ROC-AUC drop from 0.974 to 0.950 across
 stationary-label frames, holding inside 43 of 50 videos (mean $-0.017$,
@@ -66,49 +64,10 @@ Farneback flow artificially flattens the curve (Sec.~\ref{sec:pitfalls}).
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.96\textwidth]{figs/fig_motion_instrument.pdf}
-\caption{Degradation of surgical instrument recognition with camera motion on
-CholecT50 (ResNet-50, official 5-fold protocol, 15 runs; test frames stratified
-into quintiles of 1-s RAFT median pixel displacement). (a)~Per-fold quintile
-instrument AP (\%) for single-frame inference and constant causal score
-filtering ($S_1$, validation-tuned per fold), with callouts indicating temporal
-recovery. (b)~Single-frame instrument ROC-AUC across motion quintiles within
-tertiles of intra-aperture Laplacian sharpness. (c)~Percentage of frames
-containing at least one active instrument.}
+\includegraphics[width=0.98\textwidth]{figs/fig_motion_instrument.pdf}
+\caption{Surgical instrument recognition under camera ego-motion on CholecT50 (official 5-fold protocol; test frames stratified into quintiles of 1-s RAFT median pixel displacement). \textbf{(a)}~Per-instrument pooled AP across all six CholecT50 tools comparing calm (Q1) vs.\ fast motion (Q5) and causal EMA recovery, highlighting steep losses on slender shafts (\texttt{scissors}, \texttt{bipolar}, \texttt{clipper}). \textbf{(b)}~Cross-architecture per-fold instrument AP across Q1--Q5 for single-frame ResNet-50, Swin-T, and ConvNeXt-T vs.\ online causal and offline zero-phase 3-backbone fusion ($+10.7$~AP in Q5). \textbf{(c)}~Sharpness-tertile confound control showing monotonic single-frame ROC-AUC decline inside every sharpness band, annotated with within-video consistency across all three architectures and active-instrument prevalence.}
 \label{fig:motioninst}
 \end{figure*}
-
-\begin{table*}[!t]
-\centering\small
-\caption{Linear probes on frozen visual and motion representations across 5
-video folds of CholecT50 (macro AP, fold mean; between-fold sd 0.002--0.020).
-Decoupling routes R4 and R2 are compared directly against matched controls.}
-\label{tab:probes}
-\footnotesize
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{lccc}
-\toprule
-Feature representation & Instrument AP & Verb AP & Triplet AP\\
-\midrule
-CLIP frame embedding (2{,}112-d) & 0.4140 & 0.2748 & 0.0571\\
-Pooled RAFT flow, $6\times 6$ grid descriptor (84-d) & 0.2654 & 0.1689 & 0.0272\\
-CLIP $+$ grid flow descriptor (84-d) & 0.4191 & 0.2765 & 0.0577\\
-CLIP $+$ pooled flow descriptor (16-d) & 0.4178 & 0.2775 & 0.0576\\
-\midrule
-\multicolumn{4}{l}{\emph{Route R4: structured flow after 1-s camera compensation}}\\
-\quad CLIP $+$ pooled flow, blind RANSAC warp removed & 0.4159 & 0.2750 & 0.0576\\
-\quad CLIP $+$ grid flow, blind RANSAC warp removed & 0.4152 & 0.2756 & 0.0571\\
-\quad CLIP $+$ pooled flow, warp removed only when motion $\ge$50\,px & 0.4151 & 0.2747 & 0.0572\\
-\quad CLIP $+$ grid flow relative to dominant dense homography & 0.4187 & 0.2769 & 0.0576\\
-\midrule
-\multicolumn{4}{l}{\emph{Route R2: simulator-trained decoupling encoder features}}\\
-\quad CLIP $+$ simulator-trained encoder (128-d) & 0.4330 & 0.2848 & 0.0611\\
-\quad CLIP $+$ random-weights encoder, identical architecture (control) & 0.4392 & 0.2875 & 0.0608\\
-\quad Simulator-trained encoder alone (128-d) & 0.3496 & 0.2242 & 0.0463\\
-\quad Random-weights encoder alone (128-d, control) & 0.3629 & 0.2289 & 0.0469\\
-\bottomrule
-\end{tabular}
-\end{table*}
 
 \subsection{Exposure motion blur explains less than one-tenth of the high-motion drop}\label{sec:e6}
 

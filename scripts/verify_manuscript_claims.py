@@ -192,8 +192,8 @@ def main() -> int:
             pages = [p.get_text("text") for p in doc]
             full_pdf = "\n".join(pages)
             ref_page = next((i for i, t in enumerate(pages, 1) if re.search(r"^References$", t, re.M)), len(pages))
-            fig_pages = {int(m.group(1)): i for i, t in enumerate(pages, 1)
-                         for m in re.finditer(r"^Figure\s+(\d+):", t, re.M)}
+            fig_pages = {m.group(1): i for i, t in enumerate(pages, 1)
+                         for m in re.finditer(r"^Figure\s+((?:[A-Z]\.)?\d+):", t, re.M)}
             all_ok &= check(f"PDF ({pdf_path.name}) <= 38 pages", len(doc) <= 38, f"pages={len(doc)}")
             all_ok &= check("PDF zero 'Appendix Appendix' double prefix", "Appendix Appendix" not in full_pdf)
             all_ok &= check("PDF zero unresolved '??' references", "??" not in full_pdf)

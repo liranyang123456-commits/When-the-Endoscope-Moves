@@ -98,29 +98,6 @@ fit training videos tightly (training instrument AP 0.965--0.999 vs.\ 0.80--0.89
 on validation), a temporal network trained on in-fold features rarely encounters
 test-like prediction errors (\ref{app:oof}).
 
-\begin{table}[!t]
-\centering\small
-\caption{Verification of pretext learnability for fixed-aperture injected
-camera warps (validation corner error divided by identity-predictor error on a
-30{,}000-pair subsample, fold~0). Eroding and fixing the circular aperture
-prevents the 0.28 rim-reading shortcut while allowing genuine motion learning.}
-\label{tab:pretext}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{lcc}
-\toprule
-Pretraining configuration & Steps & Val.\ err.\ / id.\\
-\midrule
-Learning rate $3\times 10^{-5}$ & 4{,}000 & 0.30\\
-Learning rate $10^{-4}$ & 4{,}000 & 0.20\\
-Learning rate $3\times 10^{-4}$ & 4{,}000 & 0.17\\
-Learning rate $10^{-3}$ & 4{,}000 & 0.13\\
-Learning rate $10^{-4}$ & 8{,}000 & 0.15\\
-\bottomrule
-\end{tabular}}
-\end{table}
-
 \emph{End-to-end ego-motion pretraining (R3, R5) and motion augmentation (R6)
 yield null or negative transfer.} Against identical-capacity controls
 (Table~\ref{tab:audit}), simulator initialization (R3) changes instrument AP by
@@ -129,7 +106,7 @@ $-0.005\pm 0.011$ ($p=0.25$, 1 of 5 folds), while camera-motion augmentation
 folds; $-0.033\pm 0.020$, $p=0.011$ when augmenting 100\% of pairs) and triplet
 AP by $-0.008\pm 0.004$ ($p=0.005$). Most revealing is fixed-aperture
 injected-warp pretraining (R5): once the circular rim is locked so the encoder
-must genuinely track tissue displacement (Table~\ref{tab:pretext}), stronger
+must genuinely track tissue displacement (Table~\ref{tab:pretext} in \ref{app:oof}), stronger
 ego-motion pretraining induces a monotonic \emph{negative} transfer
 dose--response. Lowering validation ego error to 0.35, 0.24, and 0.17 of
 identity shifts downstream instrument AP by $-0.003$ ($p=0.52$), $-0.011$
@@ -138,7 +115,7 @@ $-0.020$, and $-0.079$). Early filters tuned to global tissue translation
 suppress the fine local shaft and tip cues required to classify instruments.
 Injecting synthetic 2-D test-time camera steps up to 16\,px at 240-px
 height (32\,px at 480-px scale, the 59th percentile of real RAFT motion;
-Fig.~\ref{fig:robustness}) lowers the control recognizer's instrument AP by
+Fig.~\ref{fig:robustness} in \ref{app:oof}) lowers the control recognizer's instrument AP by
 only 0.009 (0.721 to 0.713), ten times smaller than the real 10.0-point Q5
 drop, confirming that spatial pooling already handles 2-D planar translation
 whereas real 3-D camera repositioning alters perspective and aperture cropping.
@@ -174,16 +151,6 @@ R6 & Camera-motion augmentation & \multicolumn{4}{r}{0.728 $\to$ 0.724 ($-0.004$
 \bottomrule
 \end{tabular}
 \end{table*}
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.88\textwidth]{figs/fig_robustness.pdf}
-\caption{Test-time sensitivity of fine-tuned ResNet-18 pair recognizers to
-injected 2-D camera displacements from 0 to 16\,px at 240-px height (0--32\,px
-at 480-px height, inside the fixed eroded aperture) for (a)~verb AP and
-(b)~instrument AP (shaded bands: $\pm 1$\,sd across 5 folds).}
-\label{fig:robustness}
-\end{figure*}
 
 \subsection{Empirical verification of the corruption--transition hazard trade-off}\label{sec:e8}
 
@@ -498,9 +465,9 @@ instruments and six distinct surgical actions (\texttt{grasper+retract},
 zooms, global camera displacement overwhelms local tool cues, causing
 single-frame ResNet-50 confidences to drop below 0.15 on both instrument and
 action verb across five of the six cases (e.g., 0.01 on \texttt{retract}
-at 100.3\,px/s in VID23 and 0.06 on \texttt{coagulate} at 137.5\,px/s in VID25),
-while motion-discounted EMA ($m_0=30$\,px) stalls during tool entries (0.10 on
-\texttt{clipper} in VID23 f638; 0.08 on \texttt{aspirate} in VID14 f1608). Both
+at 100.3\,px/s in VID23, 0.06 on \texttt{coagulate} at 137.5\,px/s in VID25, and 0.07/0.10 on \texttt{clipper}/\texttt{clip} at 281.1\,px/s in VID23 f638),
+while motion-discounted EMA ($m_0=30$\,px) stalls during tool entries (dropping to 0.05 on
+\texttt{retract} in VID23 f604, and to 0.23 on \texttt{irrigator} and 0.11 on \texttt{aspirate} in VID14 f1608). Both
 online causal and offline zero-phase 3-backbone fusion restore high confidence
 across instrument (0.79--0.94), surgical action verb (0.69--0.87), and
 composite triplet predictions. Figure~\ref{fig:qualitative} traces a continuous
@@ -624,11 +591,9 @@ CNX+Swin (2-BB) bi-EMA $+$ hCal & CNX-T+Swin-T & 5-fold CV & Offline & 95.9{\tin
 \begin{table*}[!t]
 \centering\small
 \caption{Comprehensive benchmark comparison on \textbf{CholecT45} (official 5-fold
-cross-validation, video-wise AP in \%, one-decimal format matching published
-tables; two-decimal values 96.47\% and 96.55\% appear in Table~\ref{tab:neural_eff})
-against 2022--2026 surgical action triplet methods. Our leak-free 3-backbone
-fusion sets new highs on instrument, target, and instrument--target AP while
-surpassing DiffTriplet, TERL, CurConMix, MT4MTL-KD, and MoeCo-T on full triplet AP.}
+cross-validation, video-wise AP in \%) against 2022--2026 surgical action triplet methods. Our primary leak-free 3-backbone
+fusion sets new highs on instrument and target AP while its compact 2-backbone \texttt{CNX+Swin} variant sets new highs on instrument--target AP and
+surpasses DiffTriplet, TERL, CurConMix, MT4MTL-KD, and MoeCo-T on full triplet AP.}
 \label{tab:sota_t45}
 \setlength{\tabcolsep}{4pt}
 \footnotesize
@@ -660,7 +625,7 @@ CNX+Swin (2-BB) bi-EMA $+$ hCal (ours) & CNX-T+Swin-T & 5-fold CV & Offline & 96
 \end{tabular}}
 \end{table*}
 
-\emph{Comprehensive fusion ablations: equal-budget diversity, fusion operators, temporal filter families, calibration, and sensitivity.} To address the core design choices of surgical information fusion directly, Table~\ref{tab:ablation_fusion} and Fig.~\ref{fig:ablation} report five systematic ablations on CholecT50 under strict leak-free 5-fold validation. First, under an \emph{equal model budget} ($M=3$ networks), fusing one model from each architecture family (ResNet-50 + ConvNeXt-T + Swin-T) outperforms a 3-seed homogeneous ResNet-50 ensemble in all 5/5 folds by $+1.41$ online and $+1.30$ offline instrument AP (95.19\% vs.\ 93.79\%, $t=4.86, p=0.0083$; 95.92\% vs.\ 94.62\%, $t=3.29, p=0.0303$) and by $+4.37$ online verb AP (70.58\% vs.\ 66.21\%, $t=5.22, p=0.0064$; Fig.~\ref{fig:ablation}a), confirming that architectural heterogeneity rather than parameter count drives the gain. Second, across \emph{fusion operators}, parameter-free uniform probability averaging (96.02\% instrument, 72.45\% verb on T50; 96.58\%/73.63\% on T45), geometric logit pooling (40.26\% T50 / 41.13\% T45 triplet AP), temperature-calibrated averaging (53.70\% T50 target AP), and simplex probability fusion perform within 0.2--0.6 points of one another while decisively outperforming max pooling (95.43\%) and rank averaging (94.04\%), proving that gains stem from genuine error decorrelation rather than meta-parameter tuning. Third, comparing \emph{eight temporal filter families} on high-motion Q5 frames (Fig.~\ref{fig:ablation}b) directly confirms Proposition~\ref{prop:hazard}: whereas motion-discounted EMA ($S_2^-$) collapses Q5 transition AP to 54.84\%, \emph{increasing} causal gain with motion ($S_2^+$, boosting $a_t$ by $+0.25$ at high flow) lifts Q5 transition AP from 76.65\% ($S_1$) to \textbf{81.86\%} ($+5.21$ points) while keeping overall Q5 AP at 90.09\%, and offline zero-phase \texttt{bi-EMA} achieves the best balance (91.91\% overall Q5, 93.39\% stationary, 84.03\% transitions), outperforming causal/symmetric boxcar, median, and Gaussian smoothers. Fourth, \emph{probabilistic calibration} improves dramatically under fusion (Fig.~\ref{fig:ablation}c): Q5 instrument Brier score falls from 0.0389 (ResNet-50) to \textbf{0.0279} (3-BB offline), while Q5 verb 15-bin ECE drops six-fold from 0.0312 (Swin-T) to \textbf{0.0051} (3-BB offline). Fifth, sweeping temporal gain $a\in[0.05,1.0]$ (Fig.~\ref{fig:ablation}d) reveals a broad, flat optimality plateau across $a\in[0.20,0.55]$ where 3-backbone offline instrument AP varies by less than 0.3 points (95.75--96.05\%), demonstrating low hyperparameter sensitivity.
+\emph{Comprehensive fusion ablations: equal-budget diversity, fusion operators, temporal filter families, calibration, and sensitivity.} To address the core design choices of surgical information fusion directly, Table~\ref{tab:ablation_fusion} and Fig.~\ref{fig:ablation} report five systematic ablations on CholecT50 under strict leak-free 5-fold validation. First, under an \emph{equal model budget} ($M=3$ networks), fusing one model from each architecture family (ResNet-50 + ConvNeXt-T + Swin-T) outperforms a 3-seed homogeneous ResNet-50 ensemble in all 5/5 folds by $+1.41$ online and $+1.30$ offline instrument AP (95.19\% vs.\ 93.79\%, $t=4.86, p=0.0083$; 95.92\% vs.\ 94.62\%, $t=3.29, p=0.0303$) and by $+4.37$ online verb AP (70.58\% vs.\ 66.21\%, $t=5.22, p=0.0064$; Fig.~\ref{fig:ablation}a), confirming that architectural heterogeneity rather than parameter count drives the gain. Second, across \emph{fusion operators}, parameter-free uniform probability averaging (96.02\% instrument, 72.45\% verb on T50; 96.58\%/73.63\% on T45), geometric logit pooling (40.26\% T50 / 41.13\% T45 triplet AP), temperature-calibrated averaging (53.70\% T50 target AP), and simplex probability fusion perform within 0.2--0.6 points of one another while decisively outperforming max pooling (95.43\%) and rank averaging (94.04\%), proving that gains stem from genuine error decorrelation rather than meta-parameter tuning. Third, comparing \emph{eight temporal filter families} on high-motion Q5 frames (Fig.~\ref{fig:ablation}b) directly confirms Proposition~\ref{prop:hazard}: whereas motion-discounted EMA ($S_2^-$) collapses Q5 transition AP to 54.84\%, \emph{increasing} causal gain with motion ($S_2^+$, boosting $a_t$ by $+0.25$ at high flow) lifts Q5 transition AP from 76.65\% ($S_1$) to \textbf{81.86\%} ($+5.21$ points) while keeping overall Q5 AP at 90.09\%, and offline zero-phase \texttt{bi-EMA} achieves the best balance (91.91\% overall Q5, 93.39\% stationary, 84.03\% transitions), outperforming causal/symmetric boxcar, median, and Gaussian smoothers. Fourth, \emph{probabilistic calibration} improves substantially under fusion (Fig.~\ref{fig:ablation}c): Q5 instrument Brier score falls from 0.0389 (ResNet-50) to \textbf{0.0279} (3-BB offline), while Q5 verb 15-bin ECE drops six-fold from 0.0312 (Swin-T) to \textbf{0.0051} (3-BB offline); note that offline instrument ECE rises slightly above 1-frame fusion (0.0231 vs.\ 0.0080) because bidirectional smoothing tempers extreme 0/1 confidence near tool boundaries while still achieving the lowest overall Brier error. Fifth, sweeping temporal gain $a\in[0.05,1.0]$ (Fig.~\ref{fig:ablation}d) reveals a broad, flat optimality plateau across $a\in[0.20,0.55]$ where 3-backbone offline instrument AP varies by less than 0.3 points (95.75--96.05\%), demonstrating low hyperparameter sensitivity.
 
 \begin{table*}[!t]
 \centering\small
@@ -713,19 +678,4 @@ CholecT45. On CholecT50, our strict online causal fusion reaches
 (CNX+Swin at 45.0\,FPS), outperforming online Rendezvous by $+6.0$ instrument
 and $+10.9$ verb points and surpassing causal DiffTriplet~(RDV) across all six
 metrics ($+2.8$ instrument, $+5.1$ verb, $+6.8$ target, $+3.2$ IV, $+4.4$ IT,
-$+3.9$ IVT). Under matched offline inference, multi-scale 3-backbone \texttt{bi-EMA}
-reaches \textbf{96.05\%} instrument and \textbf{72.12\%} verb AP (72.45\% under
-uniform probability fusion; \textbf{53.78\%} logit-space target AP), while compact
-2-backbone \texttt{CNX+Swin} reaches \textbf{40.38\%} triplet and \textbf{46.56\%}
-instrument--verb AP, surpassing DiffTriplet~(SDSwin) on instrument, verb,
-target, instrument--verb, and full triplet recognition. On the widely reported
-CholecT45 5-fold benchmark (Table~\ref{tab:sota_t45}), our offline fusion sets
-new highs on instrument AP (\textbf{96.59\%} vs.\ 95.1\% DiffTriplet and 94.7\%
-MoeCo-Ens), target AP (\textbf{53.61\%} vs.\ 52.3\%), and instrument--target AP
-(\textbf{49.06\%} vs.\ 47.7\%), surpasses MoeCo-B/Ens and DiffTriplet on verb AP
-(73.30\% / 73.63\% uniform vs.\ 72.9\%/71.1\%), and reaches \textbf{41.73\%}
-full triplet AP with compact \texttt{CNX+Swin} (41.03\% with multi-scale 3-BB;
-40.15\% even in strict online causal mode), matching Swin-Base MoeCo-B (41.7\%)
-using only Tiny backbones at 45.0\,FPS and trailing only the multi-scale
-Swin-T+B knowledge-engineered MoE ensemble MoeCo-Ens (42.6\%) on 100-class
-composite triplets.
+$+3.9$ IVT). Under matched offline inference, our primary unified 3-backbone system (multi-scale \texttt{bi-EMA} $+$ \texttt{hCal}, 33.3\,FPS) reaches \textbf{96.05\%} instrument, \textbf{72.12\%} verb (72.45\% under uniform probability fusion), 53.06\% target (\textbf{53.78\%} in logit space), and 39.86\% triplet AP on CholecT50, while its compact 2-backbone \texttt{CNX+Swin} variant (45.0\,FPS, dropping the weaker ResNet-50 triplet head) reaches \textbf{40.38\%} triplet and \textbf{46.56\%} instrument--verb AP, surpassing DiffTriplet~(SDSwin) on instrument, verb, target, instrument--verb, and full triplet recognition. On the widely reported CholecT45 5-fold benchmark (Table~\ref{tab:sota_t45}), our primary 3-backbone offline system sets new highs on instrument AP (\textbf{96.59\%} vs.\ 95.1\% DiffTriplet and 94.7\% MoeCo-Ens) and target AP (\textbf{53.61\%} vs.\ 52.3\%) with 73.28--73.30\% verb and 41.03\% triplet AP, while the compact \texttt{CNX+Swin} variant achieves \textbf{49.06\%} instrument--target AP and \textbf{41.73\%} full triplet AP (40.15\% even in strict online causal mode), matching Swin-Base MoeCo-B (41.7\%) using only Tiny backbones at 45.0\,FPS and trailing only the multi-scale Swin-T+B knowledge-engineered MoE ensemble MoeCo-Ens (42.6\%) on 100-class composite triplets.

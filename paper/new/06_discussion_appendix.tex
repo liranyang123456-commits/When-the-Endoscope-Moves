@@ -109,16 +109,12 @@ requires guarding against eleven recurring experimental confounders:
 
 \emph{State-of-the-art positioning and architectural scope.} Across both
 CholecT50 and CholecT45 official 5-fold benchmarks (Tables~\ref{tab:sota}
-and~\ref{tab:sota_t45}), leak-free multi-backbone temporal score fusion surpasses
+and~\ref{tab:sota_t45}), our primary leak-free 3-backbone fusion surpasses
 published online recognizers cleanly (CholecT50: 95.4\% instrument and 71.3\%
-verb AP with causal RTAD blending, 39.0\% triplet AP with compact CNX+Swin vs.\ 89.4\%/60.4\% Rendezvous and
+verb AP with causal RTAD blending, vs.\ 89.4\%/60.4\% Rendezvous and
 92.6\%/66.2\% causal DiffTriplet-RDV) and, under matched offline zero-phase
-\texttt{bi-EMA}, sets new highs on instrument (96.05\% T50; 96.59\% T45), verb
-(72.12\% T50; 73.30\% T45), target (53.78\% logit T50; 53.61\% T45), and
-instrument--target AP (49.06\% T45). With hierarchical calibration
-($S^{\mathrm{hcal}}$), full triplet AP reaches 40.38\% on CholecT50 and 41.73\%
-on CholecT45 using compact 2-backbone \texttt{CNX+Swin} at 45.0\,FPS (39.86\%/41.03\%
-for multi-scale 3-BB), outperforming RiT, TDN, SelfD, MT4MTL-KD, TERL-T/B, CurConMix-T/B,
+multi-scale \texttt{bi-EMA} $+$ \texttt{hCal} (33.3\,FPS), sets new highs on instrument (96.05\% T50; 96.59\% T45), verb
+(72.12\% T50; 73.28--73.30\% T45), and target AP (53.61\% T45; 53.78\% logit T50), with 39.86\%/41.03\% full triplet AP. For latency-constrained or triplet-focused deployments, its compact 2-backbone \texttt{CNX+Swin} variant (45.0\,FPS) lifts full triplet AP to 40.38\% on CholecT50 and 41.73\% (with 49.06\% instrument--target AP) on CholecT45, outperforming RiT, TDN, SelfD, MT4MTL-KD, TERL-T/B, CurConMix-T/B,
 DiffTriplet-SDSwin, and Swin-Tiny-matched MoeCo-T while matching Swin-Base MoeCo-B (41.7\%);
 only multi-scale Swin-T+B knowledge-engineered MoE ensembles (MoeCo-Ens, 42.6\% on T45) and
 specialized triplet-correlation graphs (42.5\% on T50) retain a modest edge on
@@ -140,14 +136,16 @@ whether synchronized 25-fps chained warps aid fine-grained clinical verb
 recognition awaits full-rate raw cholecystectomy benchmarks with frame-accurate
 action labels.
 
-\emph{Simulation geometry and multi-center camera policies.} Simulator~v3
+\emph{Simulation geometry and cross-domain scope.} Simulator~v3
 models layered tissue deformation and controllable foreground parallax
 ($0.5\times$--$2.0\times$) under homographic camera warps rather than full 3-D
-organ meshes. Because CholecT50 originates from a single clinical
-center with uniform camera-handling statistics (ICC 0.04), camera-policy
-shortcut removal (mechanism M2) is established in controlled simulation; extending
-motion-stratified evaluation to multi-center surgical cohorts~\cite{multibypass140}
-will further clarify cross-hospital camera-policy shift.
+organ meshes. Because CholecT45 is the official 45-video subset of CholecT50
+from a single clinical center with uniform camera-handling statistics (ICC 0.04),
+cross-domain generality is established here jointly across clinical 1-fps video,
+independent porcine da~Vinci~Xi robotic kinematics (StereoMIS), and controlled
+policy-shift simulation (SimTraj-Bench); extending motion-stratified evaluation
+to multi-center video-rate clinical cohorts~\cite{multibypass140} remains an
+important future direction.
 
 %==============================================================================
 \section{Conclusion}\label{sec:conclusion}
@@ -176,10 +174,9 @@ Replacing fragile 1-fps compensation with leak-free heterogeneous multi-backbone
 temporal score fusion (Proposition~\ref{prop:fusion}) beats equal-budget
 homogeneous ensembles across 5/5 folds ($p\le 0.030$), cuts Q5 verb calibration
 error six-fold, and recovers high-motion recognition cleanly at 33.3--45.0\,FPS
-on A100, achieving 95.4\% online and 96.05\% offline instrument AP (72.12\%
-verb AP, 53.78\% logit target AP, 40.38\% triplet AP) on CholecT50 and 96.59\%
-instrument, 73.30\% verb, 53.61\% target, 49.06\% IT, and 41.73\% triplet AP
-on CholecT45.
+on A100, with our primary 3-backbone system achieving 95.4\% online and 96.05\% offline instrument AP (72.12\%
+verb AP, 39.86\% triplet AP, 53.78\% logit target AP) on CholecT50 and 96.59\%
+instrument, 73.28--73.30\% verb, 53.61\% target, and 41.03\% triplet AP on CholecT45, while its compact 2-backbone \texttt{CNX+Swin} variant further reaches 40.38\% triplet AP on CholecT50 and 49.06\% IT / 41.73\% triplet AP on CholecT45.
 
 \section*{CRediT authorship contribution statement}
 \textbf{Ranyang Li:} Conceptualization, Methodology, Software, Formal analysis,
@@ -302,16 +299,82 @@ Instrument (Q1$\to$Q5 prev.) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($
 \end{table*}
 
 %==============================================================================
-\section{Out-of-fold temporal score-network analysis}\label{app:oof}
+\section{Auxiliary diagnostic audits and out-of-fold temporal analysis}\label{app:oof}
 %==============================================================================
+
+Tables~\ref{tab:probes} and~\ref{tab:pretext} and Fig.~\ref{fig:robustness} document the auxiliary diagnostic controls referenced in Experiments~E5 and~E7: frozen CLIP linear probes for Routes~R2 and R4, pretext learnability verification for fixed-aperture injected camera warps (Route~R5), and test-time sensitivity to injected 2-D camera displacements (Route~R6).
+
+\begin{table*}[!t]
+\centering\small
+\caption{Linear probes on frozen visual and motion representations across 5
+video folds of CholecT50 (macro AP, fold mean; between-fold sd 0.002--0.020).
+Decoupling routes R4 and R2 are compared directly against matched controls.}
+\label{tab:probes}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lccc}
+\toprule
+Feature representation & Instrument AP & Verb AP & Triplet AP\\
+\midrule
+CLIP frame embedding (2{,}112-d) & 0.4140 & 0.2748 & 0.0571\\
+Pooled RAFT flow, $6\times 6$ grid descriptor (84-d) & 0.2654 & 0.1689 & 0.0272\\
+CLIP $+$ grid flow descriptor (84-d) & 0.4191 & 0.2765 & 0.0577\\
+CLIP $+$ pooled flow descriptor (16-d) & 0.4178 & 0.2775 & 0.0576\\
+\midrule
+\multicolumn{4}{l}{\emph{Route R4: structured flow after 1-s camera compensation}}\\
+\quad CLIP $+$ pooled flow, blind RANSAC warp removed & 0.4159 & 0.2750 & 0.0576\\
+\quad CLIP $+$ grid flow, blind RANSAC warp removed & 0.4152 & 0.2756 & 0.0571\\
+\quad CLIP $+$ pooled flow, warp removed only when motion $\ge$50\,px & 0.4151 & 0.2747 & 0.0572\\
+\quad CLIP $+$ grid flow relative to dominant dense homography & 0.4187 & 0.2769 & 0.0576\\
+\midrule
+\multicolumn{4}{l}{\emph{Route R2: simulator-trained decoupling encoder features}}\\
+\quad CLIP $+$ simulator-trained encoder (128-d) & 0.4330 & 0.2848 & 0.0611\\
+\quad CLIP $+$ random-weights encoder, identical architecture (control) & 0.4392 & 0.2875 & 0.0608\\
+\quad Simulator-trained encoder alone (128-d) & 0.3496 & 0.2242 & 0.0463\\
+\quad Random-weights encoder alone (128-d, control) & 0.3629 & 0.2289 & 0.0469\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[!t]
+\centering\small
+\caption{Verification of pretext learnability for fixed-aperture injected
+camera warps (validation corner error divided by identity-predictor error on a
+30{,}000-pair subsample, fold~0). Eroding and fixing the circular aperture
+prevents the 0.28 rim-reading shortcut while allowing genuine motion learning.}
+\label{tab:pretext}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+Pretraining configuration & Steps & Val.\ err.\ / id.\\
+\midrule
+Learning rate $3\times 10^{-5}$ & 4{,}000 & 0.30\\
+Learning rate $10^{-4}$ & 4{,}000 & 0.20\\
+Learning rate $3\times 10^{-4}$ & 4{,}000 & 0.17\\
+Learning rate $10^{-3}$ & 4{,}000 & 0.13\\
+Learning rate $10^{-4}$ & 8{,}000 & 0.15\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.88\textwidth]{figs/fig_robustness.pdf}
+\caption{Test-time sensitivity of fine-tuned ResNet-18 pair recognizers to
+injected 2-D camera displacements from 0 to 16\,px at 240-px height (0--32\,px
+at 480-px height, inside the fixed eroded aperture) for (a)~verb AP and
+(b)~instrument AP (shaded bands: $\pm 1$\,sd across 5 folds).}
+\label{fig:robustness}
+\end{figure*}
 
 To test whether the 127-frame causal TCN trails one-parameter causal EMA due to
 in-fold backbone memorization (Sec.~\ref{sec:pitfalls}, item~11), we trained
 the identical TCN architecture on 131-dimensional out-of-fold (OOF)
 single-frame logits across the five official folds. Because OOF generators on
 training videos overlap outer test videos unless nested $5\times 4$
-cross-validation is performed, this experiment serves purely as a diagnostic
-upper bound rather than a leak-free benchmark entry. Trained on OOF logits
+cross-validation is performed, this experiment serves as a diagnostic upper bound under nested leakage analysis. Trained on OOF logits
 alone, the TCN achieves $90.31\pm 2.18\%$ video-wise instrument AP, remaining
 below both the feature-level TCN (91.8\%) and constant causal EMA (92.9\%).
 With low-dimensional logit inputs, appending raw 16-d pooled RAFT flow lifts

@@ -44,7 +44,7 @@ $S(x),\varepsilon(x)$ & Total non-planar scene flow and estimation noise & $\sig
 $\Rset,\alpha, \kappa(J_{\Rset})$ & Still set $\{x\in\Om:S(x)=0\}$, ratio $|\Rset|/|\Om|$, Jacobian cond.~no. & $V_{t-1}, a_t^*(m)$ & Prior filtered squared error and MSE-optimal causal gain\\
 $L, N(H), c_\tau$ & Lattice, inlier count within $\tau$\,px, coherent share $N(\hat{H})/|L|$ & $q_t^{\mathrm{bi}}, \rho_{kl}$ & Offline zero-phase bi-EMA score and residual correlation\\
 $d_{\mathrm{disp}}, F_{\mathrm{cam}}$ & Fitted-warp corner displacement and StereoMIS camera flow & $S_{t,j}^{\mathrm{cons}}, S_{t,j}^{\mathrm{hcal}}$ & Factorized consistency and hierarchical calibrated triplet score\\
-$\hat{H}_{\mathrm{chain}}, \hat{u}_t^{\mathrm{tis}}$ & Composed 20-Hz homography and stabilized tool trajectory & $M, \mathbf{w}\in\Delta^{M-1}, \gamma$ & Backbone count, simplex fusion weights, and factor exponent\\
+$\hat{H}_{\mathrm{chain}}, \hat{H}_{0\leftarrow t}, \hat{u}_t^{\mathrm{tis}}$ & Composed/inverse 20-Hz warps and stabilized tool trajectory & $M, \mathbf{w}\in\Delta^{M-1}, \gamma$ & Backbone count, simplex fusion weights, and factor exponent\\
 \bottomrule
 \end{tabular}}
 \end{table*}
