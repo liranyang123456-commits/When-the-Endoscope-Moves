@@ -1,35 +1,33 @@
-"""3D-Rendered Neural Network & Multi-Backbone Fusion Architecture Figure (Figure 2).
+"""Clean, Unified Single-Tint Academic Neural & Fusion Architecture Figure (Figure 2).
 
-Follows the same museum-grade 3D-module + real-image + concise-text visual language
-as Figure 1 while conveying exact neural architecture details, tensor dimensions,
-and overall system logic:
-  Panel (a) Proposed Leak-Free Multi-Backbone Temporal Score Fusion & Calibration Network:
-      Real 448x448x3 Clinical Video -> 3D Heterogeneous Visual Encoders
-      (ResNet-50 x3 + ConvNeXt-Tiny + Swin-Tiny, parallel 4-task heads: 6/10/15/100)
-      -> 3D Simplex Score-Fusion Prism (leak-free val weights)
-      -> 3D Dual-Mode Wave Filter (Online Causal EMA / Offline Zero-Phase bi-EMA)
-      -> Hierarchical Triplet Calibration & RTAD Blend -> 6 Official Benchmark Outputs.
-  Panel (b) 3D-Rendered Trajectory & Controlled Audit Modules:
-      (b1) 20-Hz Chained Sparse Homography & Inverse-Warp Tool Trajectory Stabilizer
-      (b2) StillNet UNet Joint Stillness-Mask & Corner-Offset Auditor (R2/R3/E3)
-      (b3) Causal Dilated TCN + FiLM Motion Conditioning Auditor (R4)
+Polished details:
+  - Single light academic tint (#F1F6FB / #E1ECF7) + deep navy (#1D3E63) + white cards.
+  - Standard CVPR / PlotNeuralNet 3D cuboids for all neural networks.
+  - Smooth Bezier S-curve arrows throughout with zero text or box collisions.
+  - Border-cropped real surgical frames + vector-annotated RAFT optical flow.
+  - All text center-aligned and cleanly padded inside sub-boxes.
 
 Outputs: paper/figs/fig_architecture.pdf and paper/figs/fig_architecture.png
 """
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 import numpy as np
 from PIL import Image
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
-import matplotlib.patheffects as pe
 
-ROOT = Path(__file__).resolve().parents[1]
-RAW_ARCH = ROOT / "paper/figs/raw_arch_renders.png"
-AG_NPZ = ROOT / "results/fusion_and_hazard/action_gallery.npz"
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from fig_3d_primitives import (  # noqa: E402
+    PAL, crop_surgical_frame, render_flow_field,
+    rbox, banner, curved_arrow, scurve_arrow, draw_cuboid, draw_cnn_row,
+    place_real_img, place_tilted_frame, draw_op_circle,
+)
+
+ROOT = HERE.parent
 OUT_PDF = ROOT / "paper/figs/fig_architecture.pdf"
 OUT_PNG = ROOT / "paper/figs/fig_architecture.png"
 
@@ -39,106 +37,80 @@ plt.rcParams.update({
     "ps.fonttype": 42,
 })
 
-C_NAVY = "#0f2942"
-C_BLUE = "#165db8"
-C_BLUE_BG = "#f1f7ff"
-C_BLUE_BD = "#8ab8f0"
-C_ORANGE = "#c85212"
-C_ORANGE_BG = "#fff7f2"
-C_ORANGE_BD = "#f2b38a"
-C_VIOLET = "#5b21b6"
-C_VIOLET_BG = "#f7f3ff"
-C_VIOLET_BD = "#bfa6f5"
-C_TEAL = "#0a7862"
-C_TEAL_BG = "#eefaf6"
-C_TEAL_BD = "#82d1bf"
-C_INK = "#0f172a"
-C_SLATE = "#475569"
-C_BORDER = "#cbd5e1"
-C_GRAY_BG = "#f8fafc"
 
+def load_assets():
+    ag = np.load(ROOT / "results/fusion_and_hazard/action_gallery.npz", allow_pickle=True)
+    qc = np.load(ROOT / "results/fusion_and_hazard/qualitative_clip.npz", allow_pickle=True)
+    sm_clip = np.load(ROOT / "results/stereomis/trajectory/best_clip.npz", allow_pickle=True)
 
-def trim_white(sub: np.ndarray, thr: int = 242, pad: int = 3) -> np.ndarray:
-    non_w = np.any(sub < thr, axis=2)
-    ys, xs = np.where(non_w)
-    if len(ys) == 0:
-        return sub
-    y0 = max(0, int(ys.min()) - pad)
-    y1 = min(sub.shape[0], int(ys.max()) + pad)
-    x0 = max(0, int(xs.min()) - pad)
-    x1 = min(sub.shape[1], int(xs.max()) + pad)
-    return sub[y0:y1, x0:x1]
+    f_prev = crop_surgical_frame(ag["imgs_prev"][2], 0.14, 0.06)
+    f_curr = crop_surgical_frame(ag["imgs_curr"][2], 0.14, 0.06)
+    f_alt = crop_surgical_frame(ag["imgs_curr"][1], 0.14, 0.06)
+    f_flow = render_flow_field(ag["flow_rgbs"][1], ag["flow_uvs"][1], 0.14, 0.06)
 
+    sm_mask_ov = np.asarray(Image.open(ROOT / "data/raw/stereomis_p3_mask_overlay.jpg").convert("RGB"))
+    sm_full = np.asarray(Image.open(ROOT / "data/raw/stereomis_p3_f9000.jpg").convert("RGB"))
+    h_half = sm_full.shape[0] // 2
+    sm_left = sm_full[:h_half, :]
+    sm_right = sm_full[h_half:, :]
 
-def load_3d_modules():
-    im = np.asarray(Image.open(RAW_ARCH).convert("RGB"))
-    # Measured white gutter cuts on 1024x1536 grid: row=507, col1=484, col2=993
+    sim_f_p = ROOT / "paper/figs/_sim_frame_thumb.png"
+    sim_m_p = ROOT / "paper/figs/_sim_mask_thumb.png"
+    sim_f = crop_surgical_frame(np.asarray(Image.open(sim_f_p).convert("RGB")), 0.13, 0.10) if sim_f_p.exists() else f_curr
+    sim_m = crop_surgical_frame(np.asarray(Image.open(sim_m_p).convert("RGB")), 0.13, 0.10) if sim_m_p.exists() else f_flow
+
     return {
-        "backbones": trim_white(im[:504, :522]),
-        "prism": trim_white(im[:504, 522:990]),
-        "wave": trim_white(im[:504, 994:]),
-        "chaining": trim_white(im[510:, :484]),
-        "unet": trim_white(im[510:, 488:990]),
-        "tcn": trim_white(im[510:, 994:]),
+        "f_prev": f_prev, "f_curr": f_curr, "f_alt": f_alt, "f_flow": f_flow,
+        "sm_left": sm_left, "sm_right": sm_right, "sm_mask": sm_mask_ov,
+        "sim_f": sim_f, "sim_m": sim_m,
+        "qc": qc, "sm_clip": sm_clip,
     }
 
 
-def rbox(ax, x, y, w, h, fc, ec, lw=1.0, r=0.010, ls="-", zorder=2):
-    p = FancyBboxPatch((x, y), w, h, boxstyle=f"round,pad=0.0012,rounding_size={r}",
-                       facecolor=fc, edgecolor=ec, lw=lw, ls=ls, zorder=zorder)
-    ax.add_patch(p)
-    return p
+def add_filter_signal_inset(fig, rect, qc):
+    t = np.arange(len(qc["frames"]))
+    r50 = qc["r50_i"].astype(float)
+    fon = qc["f3_on_i"].astype(float)
+    foff = qc["f3_off_i"].astype(float)
+    gt = qc["gt_i"].astype(float)
+    ax_s = fig.add_axes(rect)
+    ax_s.set_facecolor("#F8FAFC")
+    ax_s.fill_between(t, 0, gt, color="#E2E8F0", alpha=0.75)
+    ax_s.plot(t, r50, color="#94A3B8", lw=0.9, ls=":", label="1-f")
+    ax_s.plot(t, fon, color=PAL["accent"], lw=1.25, ls="--", label="EMA")
+    ax_s.plot(t, foff, color=PAL["header"], lw=1.45, label="bi-EMA")
+    ax_s.set_xlim(0, len(t) - 1); ax_s.set_ylim(-0.20, 1.08)
+    ax_s.set_xticks([]); ax_s.set_yticks([])
+    for sp in ax_s.spines.values():
+        sp.set_edgecolor(PAL["card_bd"])
+        sp.set_linewidth(0.75)
+    ax_s.legend(loc="lower left", ncol=3, fontsize=4.55, frameon=True, facecolor="white", framealpha=0.92,
+                edgecolor="none", handlelength=1.1, columnspacing=0.45, borderpad=0.16)
+    ax_s.set_title("Real VID02 Score Filtering (Fwd / Bwd)", fontsize=5.3, fontweight="bold", color=PAL["header"], pad=2)
 
 
-def pill(ax, x, y, w, h, text, fc, tc="white", fs=7.1, zorder=4):
-    rbox(ax, x, y, w, h, fc=fc, ec="none", lw=0, r=0.007, zorder=zorder)
-    ax.text(x + w / 2, y + h / 2, text, ha="center", va="center",
-            color=tc, fontsize=fs, fontweight="bold", zorder=zorder + 1)
-
-
-def bold_arrow(ax, x0, y0, x1, y1, color=C_NAVY, lw=2.3, ms=13.5, zorder=10):
-    a = FancyArrowPatch(
-        (x0, y0), (x1, y1),
-        arrowstyle="-|>,head_length=0.62,head_width=0.40",
-        mutation_scale=ms,
-        color=color, lw=lw, zorder=zorder,
-        path_effects=[pe.Stroke(linewidth=lw + 2.0, foreground="white"), pe.Normal()],
-    )
-    ax.add_patch(a)
-
-
-def place_img(ax, img_arr, x, y, w, h, fig_aspect, zorder=3, mode="contain"):
-    ih, iw = img_arr.shape[:2]
-    box_aspect = (w * fig_aspect) / h
-    img_aspect = iw / ih
-    if mode == "cover":
-        if img_aspect > box_aspect:
-            new_w = max(2, int(round(ih * box_aspect)))
-            x0 = (iw - new_w) // 2
-            crop = img_arr[:, x0:x0 + new_w]
-        else:
-            new_h = max(2, int(round(iw / box_aspect)))
-            y0 = (ih - new_h) // 2
-            crop = img_arr[y0:y0 + new_h, :]
-        ax.imshow(crop, extent=[x, x + w, y, y + h], aspect="auto", interpolation="lanczos", zorder=zorder)
-        return
-    if img_aspect > box_aspect:
-        dw, dh = w, (w * fig_aspect) / img_aspect
-    else:
-        dh, dw = h, (h * img_aspect) / fig_aspect
-    cx, cy = x + w / 2, y + h / 2
-    ax.imshow(img_arr, extent=[cx - dw / 2, cx + dw / 2, cy - dh / 2, cy + dh / 2],
-              aspect="auto", interpolation="lanczos", zorder=zorder)
+def add_b1_traj_inset(fig, rect, sm_clip):
+    gt = sm_clip["cam_gt_xy"]
+    ch = sm_clip["cam_sp20_xy"]
+    s1 = sm_clip["cam_sp1s_xy"]
+    ax_t = fig.add_axes(rect)
+    ax_t.set_facecolor("#F8FAFC")
+    ax_t.plot(s1[:, 0], s1[:, 1], color="#94A3B8", lw=1.0, ls=":", marker="o", ms=2.0, label="1-s")
+    ax_t.plot(gt[:, 0], gt[:, 1], color="#0F172A", lw=1.35, label="GT")
+    ax_t.plot(ch[:, 0], ch[:, 1], color=PAL["accent"], lw=1.35, ls="--", label="20-Hz")
+    ax_t.invert_yaxis()
+    ax_t.set_xticks([]); ax_t.set_yticks([])
+    for sp in ax_t.spines.values():
+        sp.set_edgecolor(PAL["card_bd"])
+        sp.set_linewidth(0.75)
+    ax_t.legend(loc="lower left", fontsize=4.7, frameon=True, facecolor="white",
+                edgecolor="none", handlelength=1.1, borderpad=0.18, labelspacing=0.12)
+    ax_t.set_title("5-s StereoMIS Path", fontsize=5.2, fontweight="bold", color=PAL["header"], pad=1.5)
 
 
 def build():
-    M = load_3d_modules()
-    ag = np.load(AG_NPZ, allow_pickle=True)
-    f_prev = ag["imgs_prev"][4]   # scissors+cut real clinical frame
-    f_curr = ag["imgs_curr"][4]
-    f_flow = ag["flow_rgbs"][4]
-
-    fw, fh = 13.6, 7.15
+    A = load_assets()
+    fw, fh = 13.4, 6.40
     asp = fw / fh
     fig = plt.figure(figsize=(fw, fh), dpi=300)
     ax = fig.add_axes([0, 0, 1, 1])
@@ -147,179 +119,326 @@ def build():
     fig.patch.set_facecolor("white")
 
     # =========================================================================
-    # TOP SECTION (a): Proposed Multi-Backbone Temporal Score Fusion Network
+    # PANEL (a): Proposed Multi-Backbone Temporal Score Fusion Network
     # =========================================================================
-    top_y, top_h = 0.422, 0.562
-    rbox(ax, 0.010, top_y, 0.980, top_h, fc=C_GRAY_BG, ec=C_BORDER, lw=1.15, r=0.013, zorder=1)
-    pill(ax, 0.010, top_y + top_h - 0.042, 0.980, 0.042,
-         "(a) Proposed Leak-Free Multi-Backbone Temporal Score Fusion & Hierarchical Triplet Calibration Architecture",
-         fc=C_NAVY, fs=7.8, zorder=4)
+    top_y, top_h = 0.412, 0.576
+    rbox(ax, 0.008, top_y, 0.984, top_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.15, r=0.010, zorder=1)
+    banner(ax, 0.008, top_y + top_h - 0.041, 0.984, 0.041,
+           "(a) Proposed Leak-Free Multi-Backbone Temporal Score Fusion & Hierarchical Triplet Calibration Architecture",
+           dark=True, fs=7.5, zorder=4)
 
-    # 5 Clean Left-to-Right Modular Stages inside Panel (a) with generous arrow gaps (0.024 each)
-    # S0 Input:    0.018..0.132 (w=0.114)
-    # S1 Backbones:0.156..0.404 (w=0.248)
-    # S2 Fusion:   0.428..0.602 (w=0.174)
-    # S3 Filter:   0.626..0.816 (w=0.190)
-    # S4 Output:   0.840..0.982 (w=0.142)
-    cy_card = top_y + 0.016
-    ch_card = 0.492
+    cy = top_y + 0.012
+    ch = 0.511
 
-    # --- Stage 0: Real Surgical Video Stream Input ---
-    s0x, s0w = 0.018, 0.114
-    rbox(ax, s0x, cy_card, s0w, ch_card, fc="white", ec=C_ORANGE_BD, lw=1.0, zorder=2)
-    pill(ax, s0x + 0.005, cy_card + ch_card - 0.036, s0w - 0.010, 0.031, "1. Video Input", fc=C_ORANGE, fs=6.45)
-    # Stacked real clinical frames
-    rbox(ax, s0x + 0.018, cy_card + 0.305, s0w - 0.026, 0.132, fc="white", ec=C_SLATE, lw=0.75, r=0.004, zorder=3)
-    place_img(ax, f_prev, s0x + 0.020, cy_card + 0.307, s0w - 0.030, 0.128, asp, zorder=4, mode="cover")
-    rbox(ax, s0x + 0.010, cy_card + 0.278, s0w - 0.026, 0.132, fc="white", ec=C_ORANGE, lw=1.1, r=0.004, zorder=5)
-    place_img(ax, f_curr, s0x + 0.012, cy_card + 0.280, s0w - 0.030, 0.128, asp, zorder=6, mode="cover")
-    ax.text(s0x + s0w / 2, cy_card + 0.244, "RGB Stream (1 fps)", ha="center", va="center",
-            fontsize=6.2, fontweight="bold", color=C_NAVY, zorder=6)
-    ax.text(s0x + s0w / 2, cy_card + 0.214, "Tensor: 448×448×3\nCholecT50 / T45", ha="center", va="center",
-            fontsize=5.65, color=C_SLATE, linespacing=1.3, zorder=6)
-    # Small RAFT optical flow thumbnail strictly for diagnostic stratification (dashed note)
-    rbox(ax, s0x + 0.008, cy_card + 0.014, s0w - 0.016, 0.172, fc=C_ORANGE_BG, ec=C_ORANGE_BD, lw=0.8, ls="--", zorder=3)
-    place_img(ax, f_flow, s0x + 0.014, cy_card + 0.068, s0w - 0.028, 0.108, asp, zorder=4, mode="cover")
-    ax.text(s0x + s0w / 2, cy_card + 0.039, "RAFT Flow (Audit Only)\nZero Flow at Inference",
-            ha="center", va="center", fontsize=5.35, fontweight="bold", color=C_ORANGE, linespacing=1.25, zorder=5)
+    # 5 Compact Stages with wide 0.025 curved-arrow channels
+    # S0: 0.016..0.128 (w=0.112)
+    # S1: 0.153..0.427 (w=0.274)
+    # S2: 0.452..0.608 (w=0.156)
+    # S3: 0.633..0.813 (w=0.180)
+    # S4: 0.838..0.984 (w=0.146)
 
-    # --- Stage 1: 3D Heterogeneous Visual Backbones + 4-Task Heads ---
-    s1x, s1w = 0.156, 0.248
-    rbox(ax, s1x, cy_card, s1w, ch_card, fc="white", ec=C_BLUE_BD, lw=1.05, zorder=2)
-    pill(ax, s1x + 0.006, cy_card + ch_card - 0.036, s1w - 0.012, 0.031,
-         "2. Heterogeneous 3-Family Encoders & 4-Task Heads", fc=C_BLUE, fs=6.45)
-    # Large 3D Isometric Pyramids Render
-    place_img(ax, M["backbones"], s1x + 0.006, cy_card + 0.184, s1w - 0.012, 0.264, asp, zorder=3, mode="contain")
-    # 3 color-coded crisp specification strips aligned with the 3D render colors
-    specs = [
-        ("ResNet-50 (3 seeds)", "Residual CNN | 23.8M | 2048-d -> 4 Heads (6/10/15/100)", C_ORANGE, C_ORANGE_BG, cy_card + 0.128),
-        ("ConvNeXt-Tiny", "7×7 DWConv | 27.9M | 768-d -> 4 Heads (6/10/15/100)", C_BLUE, C_BLUE_BG, cy_card + 0.072),
-        ("Swin-Tiny (ViT)", "Shifted-Window | 27.6M | 768-d -> 4 Heads (6/10/15/100)", C_VIOLET, C_VIOLET_BG, cy_card + 0.016),
+    # --- Stage 1: Real Surgical Video Stream Input ---
+    s0x, s0w = 0.016, 0.112
+    rbox(ax, s0x, cy, s0w, ch, zorder=2)
+    banner(ax, s0x + 0.005, cy + ch - 0.032, s0w - 0.010, 0.026, "1. Video Input", dark=False, fs=6.15)
+    place_tilted_frame(ax, A["f_alt"],  s0x + 0.009, cy + 0.280, 0.054, 0.182, shear_y=0.16, zorder=3)
+    place_tilted_frame(ax, A["f_prev"], s0x + 0.026, cy + 0.274, 0.054, 0.182, shear_y=0.16, zorder=4)
+    place_tilted_frame(ax, A["f_curr"], s0x + 0.044, cy + 0.268, 0.056, 0.182, shear_y=0.16, zorder=5)
+    ax.text(s0x + s0w / 2, cy + 0.240, "RGB Sequence (1 fps)", ha="center", va="center",
+            fontsize=5.75, fontweight="bold", color=PAL["header"], zorder=6)
+    ax.text(s0x + s0w / 2, cy + 0.212, "448×448×3 | CholecT50/T45", ha="center", va="center",
+            fontsize=5.25, color=PAL["slate"], zorder=6)
+    rbox(ax, s0x + 0.007, cy + 0.010, s0w - 0.014, 0.184, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=0.8, ls="--", zorder=3)
+    place_real_img(ax, A["f_flow"], s0x + 0.012, cy + 0.064, s0w - 0.024, 0.120, zorder=4)
+    ax.text(s0x + s0w / 2, cy + 0.034, "1-s RAFT Flow (Audit Only)\nZero Flow at Inference",
+            ha="center", va="center", fontsize=5.05, fontweight="bold", color=PAL["accent"], linespacing=1.25, zorder=5)
+
+    # --- Stage 2: Classic 3D Heterogeneous Visual Encoders & 4-Task Heads ---
+    s1x, s1w = 0.153, 0.274
+    rbox(ax, s1x, cy, s1w, ch, zorder=2)
+    banner(ax, s1x + 0.006, cy + ch - 0.032, s1w - 0.012, 0.026,
+           "2. Heterogeneous 3-D Encoders & 4-Task Heads", dark=False, fs=6.15)
+
+    bb_rows = [
+        ("ResNet-50 (×3)", "Residual CNN | 23.8M | 2048-d", "resnet",   cy + 0.330),
+        ("ConvNeXt-Tiny",  "7×7 DWConv | 27.9M | 768-d",   "convnext", cy + 0.178),
+        ("Swin-Tiny (ViT)","Shifted-Win | 27.6M | 768-d",  "swin",     cy + 0.026),
     ]
-    for nm, ds, col, bg, yy in specs:
-        rbox(ax, s1x + 0.008, yy, s1w - 0.016, 0.048, fc=bg, ec=col, lw=0.8, r=0.005, zorder=3)
-        ax.text(s1x + 0.014, yy + 0.033, nm, ha="left", va="center", fontsize=5.95, fontweight="bold", color=col, zorder=5)
-        ax.text(s1x + 0.014, yy + 0.013, ds, ha="left", va="center", fontsize=5.35, color=C_INK, zorder=5)
+    head_centers_y = []
+    for title, spec, kind, ry in bb_rows:
+        rh = 0.138
+        rbox(ax, s1x + 0.007, ry, s1w - 0.014, rh, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, r=0.007, zorder=3)
+        ax.text(s1x + s1w / 2, ry + rh - 0.015, f"{title}  ({spec})",
+                ha="center", va="center", fontsize=5.35, fontweight="bold", color=PAL["header"], zorder=6)
+        yc_row = ry + 0.058
+        draw_cnn_row(ax, s1x + 0.015, yc_row, w_tot=0.160, h_max=0.068, kind=kind, zorder=5)
+        # 4 parallel 3D task-head slabs cleanly padded INSIDE sub-box
+        hx = s1x + 0.192
+        rbox(ax, hx - 0.004, ry + 0.010, 0.073, 0.098, fc="white", ec=PAL["stage_bd"], lw=0.75, r=0.005, zorder=4)
+        ax.text(hx + 0.0325, ry + 0.096, "4-Task Heads", ha="center", va="center",
+                fontsize=4.95, fontweight="bold", color=PAL["accent"], zorder=6)
+        for hi, hh in enumerate((0.022, 0.028, 0.034, 0.044)):
+            bx_h = hx + 0.002 + hi * 0.0162
+            draw_cuboid(ax, bx_h, ry + 0.032, 0.010, hh, dx=0.003, dy=0.004,
+                        fc=PAL["cub_2"] if hi < 3 else PAL["cub_3"], lw=0.55, zorder=6)
+        ax.text(hx + 0.0325, ry + 0.019, "6 | 10 | 15 | 100", ha="center", va="center",
+                fontsize=4.65, fontweight="bold", color=PAL["slate"], zorder=6)
+        curved_arrow(ax, s1x + 0.174, yc_row, hx - 0.005, yc_row, rad=-0.08, lw=1.1, ms=7.8, halo=False)
+        head_centers_y.append(yc_row)
 
-    # --- Stage 2: 3D Cross-Architecture Simplex Score Fusion Prism ---
-    s2x, s2w = 0.428, 0.174
-    rbox(ax, s2x, cy_card, s2w, ch_card, fc="white", ec=C_VIOLET_BD, lw=1.05, zorder=2)
-    pill(ax, s2x + 0.006, cy_card + ch_card - 0.036, s2w - 0.012, 0.031,
-         "3. Simplex Score Fusion", fc=C_VIOLET, fs=6.45)
-    place_img(ax, M["prism"], s2x + 0.006, cy_card + 0.176, s2w - 0.012, 0.272, asp, zorder=3, mode="contain")
-    rbox(ax, s2x + 0.008, cy_card + 0.088, s2w - 0.016, 0.080, fc=C_VIOLET_BG, ec=C_VIOLET_BD, lw=0.8, r=0.006, zorder=3)
-    ax.text(s2x + s2w / 2, cy_card + 0.128,
-            "Convex Simplex Blend\nProb. or Logit Space\n43.6% unique single-arch errors",
-            ha="center", va="center", fontsize=5.65, color=C_INK, linespacing=1.32, zorder=5)
-    rbox(ax, s2x + 0.008, cy_card + 0.016, s2w - 0.016, 0.062, fc="#fefce8", ec="#ca8a04", lw=0.85, ls="--", r=0.006, zorder=3)
-    ax.text(s2x + s2w / 2, cy_card + 0.047,
+    # --- Stage 3: Classic 3D Cross-Architecture Simplex Score Fusion ---
+    s2x, s2w = 0.452, 0.156
+    rbox(ax, s2x, cy, s2w, ch, zorder=2)
+    banner(ax, s2x + 0.006, cy + ch - 0.032, s2w - 0.012, 0.026,
+           "3. Simplex Score Fusion", dark=False, fs=6.15)
+
+    in_ys = [cy + 0.382, cy + 0.314, cy + 0.246]
+    for idx_s, iy in enumerate(in_ys):
+        draw_cuboid(ax, s2x + 0.012, iy, 0.032, 0.038, dx=0.007, dy=0.009,
+                    fc=PAL["cub_1"] if idx_s == 0 else (PAL["cub_2"] if idx_s == 1 else PAL["cub_3"]),
+                    stripe=True, zorder=5)
+        scurve_arrow(ax, s2x + 0.050, iy + 0.019, s2x + 0.075, cy + 0.333,
+                     lw=1.1, ms=8.0, halo=False)
+    draw_op_circle(ax, s2x + 0.088, cy + 0.333, r=0.015, symbol="Σw", asp=asp, fs=5.6, zorder=8)
+    draw_cuboid(ax, s2x + 0.114, cy + 0.275, 0.023, 0.112, dx=0.007, dy=0.011,
+                fc=PAL["cub_3"], stripe=True, zorder=6)
+    curved_arrow(ax, s2x + 0.097, cy + 0.333, s2x + 0.113, cy + 0.333, rad=0.0, lw=1.15, ms=8.0, halo=False)
+    ax.text(s2x + s2w / 2, cy + 0.220, "Fused Score Stream (T×131)",
+            ha="center", va="center", fontsize=5.3, fontweight="bold", color=PAL["header"], zorder=6)
+
+    rbox(ax, s2x + 0.007, cy + 0.102, s2w - 0.014, 0.098, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, zorder=3)
+    ax.text(s2x + s2w / 2, cy + 0.151,
+            "Convex Simplex Combination\nProb. or Logit Space\n43.6% Unique Single-Arch Errors",
+            ha="center", va="center", fontsize=5.35, color=PAL["ink"], linespacing=1.32, zorder=5)
+    rbox(ax, s2x + 0.007, cy + 0.014, s2w - 0.014, 0.074, fc=PAL["sub_pill"], ec=PAL["stage_bd"], lw=0.85, ls="--", zorder=3)
+    ax.text(s2x + s2w / 2, cy + 0.051,
             "Leak-Free Val Tuning\n5 Val Videos / Fold (Zero Test)",
-            ha="center", va="center", fontsize=5.55, fontweight="bold", color="#854d0e", linespacing=1.28, zorder=5)
+            ha="center", va="center", fontsize=5.3, fontweight="bold", color=PAL["header"], linespacing=1.3, zorder=5)
 
-    # --- Stage 3: 3D Dual-Mode Hazard-Aware Temporal Wave Filter ---
-    s3x, s3w = 0.626, 0.190
-    rbox(ax, s3x, cy_card, s3w, ch_card, fc="white", ec=C_TEAL_BD, lw=1.05, zorder=2)
-    pill(ax, s3x + 0.006, cy_card + ch_card - 0.036, s3w - 0.012, 0.031,
-         "4. Hazard-Aware Filtering", fc=C_TEAL, fs=6.45)
-    place_img(ax, M["wave"], s3x + 0.006, cy_card + 0.194, s3w - 0.012, 0.252, asp, zorder=3, mode="contain")
-    # Two clear mode cards below 3D filter
-    rbox(ax, s3x + 0.008, cy_card + 0.104, s3w - 0.016, 0.080, fc=C_BLUE_BG, ec=C_BLUE, lw=0.85, r=0.006, zorder=3)
-    ax.text(s3x + s3w / 2, cy_card + 0.166, "Online Causal Mode (Zero Lag)", ha="center", va="center",
-            fontsize=5.85, fontweight="bold", color=C_BLUE, zorder=5)
-    ax.text(s3x + s3w / 2, cy_card + 0.128, "Constant-gain EMA (no future frames)\nAvoids 5.3x Q5 transition-lag collapse",
-            ha="center", va="center", fontsize=5.45, color=C_INK, linespacing=1.26, zorder=5)
-    rbox(ax, s3x + 0.008, cy_card + 0.016, s3w - 0.016, 0.078, fc=C_TEAL_BG, ec=C_TEAL, lw=0.85, r=0.006, zorder=3)
-    ax.text(s3x + s3w / 2, cy_card + 0.076, "Offline Whole-Video Mode", ha="center", va="center",
-            fontsize=5.85, fontweight="bold", color=C_TEAL, zorder=5)
-    ax.text(s3x + s3w / 2, cy_card + 0.039, "Zero-phase bidirectional bi-EMA\nSymmetric noise suppression (<0.01 ms)",
-            ha="center", va="center", fontsize=5.45, color=C_INK, linespacing=1.26, zorder=5)
+    # --- Stage 4: Hazard-Aware Temporal Filtering ---
+    s3x, s3w = 0.633, 0.180
+    rbox(ax, s3x, cy, s3w, ch, zorder=2)
+    banner(ax, s3x + 0.006, cy + ch - 0.032, s3w - 0.012, 0.026,
+           "4. Hazard-Aware Filtering", dark=False, fs=6.15)
+    add_filter_signal_inset(fig, [s3x + 0.013, cy + 0.256, s3w - 0.026, 0.194], A["qc"])
+    curved_arrow(ax, s3x + 0.024, cy + 0.233, s3x + s3w - 0.024, cy + 0.233, rad=-0.08, lw=1.2, ms=8.5, halo=False)
+    curved_arrow(ax, s3x + s3w - 0.024, cy + 0.215, s3x + 0.024, cy + 0.215, rad=-0.08, lw=1.1, ms=8.0, ls="--", halo=False)
 
-    # --- Stage 4: Hierarchical Calibration & 6-Metric Surgical Outputs ---
-    s4x, s4w = 0.840, 0.142
-    rbox(ax, s4x, cy_card, s4w, ch_card, fc="white", ec=C_NAVY, lw=1.1, zorder=2)
-    pill(ax, s4x + 0.006, cy_card + ch_card - 0.036, s4w - 0.012, 0.031,
-         "5. Calibration & Output", fc=C_NAVY, fs=6.35)
-    rbox(ax, s4x + 0.008, cy_card + 0.258, s4w - 0.016, 0.188, fc=C_VIOLET_BG, ec=C_VIOLET, lw=0.9, r=0.007, zorder=3)
-    ax.text(s4x + s4w / 2, cy_card + 0.422, "Hierarchical Calibration",
-            ha="center", va="center", fontsize=6.05, fontweight="bold", color=C_VIOLET, zorder=5)
-    ax.text(s4x + s4w / 2, cy_card + 0.340,
-            "• Factorized (I, V, T) -> IVT\n"
-            "• Support prior calibration\n"
-            "• Optional RTAD residual\n"
-            "  relational blend (val-tuned)",
-            ha="center", va="center", fontsize=5.45, color=C_INK, linespacing=1.35, zorder=5)
-    bold_arrow(ax, s4x + s4w / 2, cy_card + 0.256, s4x + s4w / 2, cy_card + 0.214, color=C_VIOLET, lw=2.2, ms=12.5)
-    rbox(ax, s4x + 0.008, cy_card + 0.016, s4w - 0.016, 0.194, fc=C_TEAL_BG, ec=C_TEAL, lw=0.95, r=0.007, zorder=3)
-    ax.text(s4x + s4w / 2, cy_card + 0.188, "6 Official Benchmarks",
-            ha="center", va="center", fontsize=6.05, fontweight="bold", color=C_TEAL, zorder=5)
-    ax.text(s4x + 0.014, cy_card + 0.098,
-            "• 6 Instruments (AP_I)\n"
-            "• 10 Action Verbs (AP_V)\n"
-            "• 15 Targets (AP_T)\n"
-            "• Pairs (AP_IV, AP_IT)\n"
-            "• 100 Triplets (AP_IVT)\n"
-            "• 33.3 FPS on A100",
-            ha="left", va="center", fontsize=5.55, color=C_INK, linespacing=1.36, zorder=5)
+    rbox(ax, s3x + 0.007, cy + 0.110, s3w - 0.014, 0.088, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, zorder=3)
+    ax.text(s3x + s3w / 2, cy + 0.178, "Online Causal EMA (Zero Lag)", ha="center", va="center",
+            fontsize=5.6, fontweight="bold", color=PAL["header"], zorder=5)
+    ax.text(s3x + s3w / 2, cy + 0.138, "Constant/boosted gain on past frames\nAvoids 5.3× Q5 transition-lag collapse",
+            ha="center", va="center", fontsize=5.2, color=PAL["ink"], linespacing=1.28, zorder=5)
 
-    # Bold Symmetric Arrows Connecting Stages 1 -> 2 -> 3 -> 4 -> 5
-    arr_y = cy_card + 0.315
-    bold_arrow(ax, s0x + s0w + 0.002, arr_y, s1x - 0.002, arr_y, color=C_ORANGE, lw=2.5, ms=14.0)
-    bold_arrow(ax, s1x + s1w + 0.002, arr_y, s2x - 0.002, arr_y, color=C_BLUE, lw=2.5, ms=14.0)
-    bold_arrow(ax, s2x + s2w + 0.002, arr_y, s3x - 0.002, arr_y, color=C_VIOLET, lw=2.5, ms=14.0)
-    bold_arrow(ax, s3x + s3w + 0.002, arr_y, s4x - 0.002, arr_y, color=C_TEAL, lw=2.5, ms=14.0)
+    rbox(ax, s3x + 0.007, cy + 0.014, s3w - 0.014, 0.086, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, zorder=3)
+    ax.text(s3x + s3w / 2, cy + 0.080, "Offline Zero-Phase bi-EMA", ha="center", va="center",
+            fontsize=5.6, fontweight="bold", color=PAL["header"], zorder=5)
+    ax.text(s3x + s3w / 2, cy + 0.041, "Forward + backward pass (<0.01 ms)\nSymmetric noise suppression",
+            ha="center", va="center", fontsize=5.2, color=PAL["ink"], linespacing=1.28, zorder=5)
+
+    # --- Stage 5: Classic 3D Hierarchical Calibration & Final Predictions ---
+    s4x, s4w = 0.838, 0.146
+    rbox(ax, s4x, cy, s4w, ch, zorder=2)
+    banner(ax, s4x + 0.006, cy + ch - 0.032, s4w - 0.012, 0.026,
+           "5. Calibration & Output", dark=False, fs=6.1)
+
+    rbox(ax, s4x + 0.007, cy + 0.244, s4w - 0.014, 0.220, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.85, zorder=3)
+    ax.text(s4x + s4w / 2, cy + 0.444, "Hierarchical Calibration",
+            ha="center", va="center", fontsize=5.7, fontweight="bold", color=PAL["header"], zorder=5)
+    for ci, (cl, cy_c) in enumerate([("I(6)", 0.394), ("V(10)", 0.353), ("T(15)", 0.312)]):
+        ax.text(s4x + 0.023, cy + cy_c + 0.011, cl, ha="center", va="center", fontsize=4.85, fontweight="bold", color=PAL["ink"])
+        draw_cuboid(ax, s4x + 0.039, cy + cy_c, 0.016, 0.022, dx=0.004, dy=0.005, fc=PAL["cub_2"], zorder=5)
+        scurve_arrow(ax, s4x + 0.059, cy + cy_c + 0.011, s4x + 0.079, cy + 0.364,
+                     lw=1.0, ms=7.2, halo=False)
+    draw_op_circle(ax, s4x + 0.089, cy + 0.364, r=0.012, symbol="×", asp=asp, fs=6.0, zorder=8)
+    draw_cuboid(ax, s4x + 0.109, cy + 0.321, 0.018, 0.084, dx=0.005, dy=0.008, fc=PAL["cub_3"], stripe=True, zorder=6)
+    ax.text(s4x + s4w / 2, cy + 0.272, "Factorized Prior & RTAD Blend\n(I, V, T → 100 Triplets)",
+            ha="center", va="center", fontsize=5.1, color=PAL["ink"], linespacing=1.25, zorder=5)
+
+    curved_arrow(ax, s4x + s4w / 2, cy + 0.242, s4x + s4w / 2, cy + 0.208, rad=0.14, lw=1.55, ms=10.5)
+
+    rbox(ax, s4x + 0.007, cy + 0.014, s4w - 0.014, 0.190, fc="white", ec=PAL["stage_bd"], lw=0.9, zorder=3)
+    banner(ax, s4x + 0.011, cy + 0.168, s4w - 0.022, 0.025, "6 Official Benchmarks", dark=False, fs=5.7)
+    ax.text(
+        s4x + s4w / 2, cy + 0.088,
+        "6 Instruments ($\\mathrm{AP}_\\mathrm{I}$)\n"
+        "10 Action Verbs ($\\mathrm{AP}_\\mathrm{V}$)\n"
+        "15 Targets ($\\mathrm{AP}_\\mathrm{T}$)\n"
+        "Pairs ($\\mathrm{AP}_\\mathrm{IV}, \\mathrm{AP}_\\mathrm{IT}$)\n"
+        "100 Triplets ($\\mathrm{AP}_\\mathrm{IVT}$)\n"
+        "33.3–45.0 FPS on A100",
+        ha="center", va="center", fontsize=5.35, color=PAL["ink"], linespacing=1.34, zorder=5,
+    )
+
+    # Smooth S-Curve Inter-Stage Arrows across Panel (a) (zero box intrusion!)
+    scurve_arrow(ax, s0x + s0w + 0.002, cy + 0.355, s1x - 0.002, head_centers_y[0], lw=1.6, ms=10.5)
+    scurve_arrow(ax, s0x + s0w + 0.002, cy + 0.325, s1x - 0.002, head_centers_y[1], lw=1.6, ms=10.5)
+    scurve_arrow(ax, s0x + s0w + 0.002, cy + 0.295, s1x - 0.002, head_centers_y[2], lw=1.6, ms=10.5)
+
+    scurve_arrow(ax, s1x + s1w + 0.002, head_centers_y[0], s2x + 0.010, in_ys[0] + 0.019, lw=1.6, ms=10.5)
+    scurve_arrow(ax, s1x + s1w + 0.002, head_centers_y[1], s2x + 0.010, in_ys[1] + 0.019, arch=0.010, lw=1.6, ms=10.5)
+    scurve_arrow(ax, s1x + s1w + 0.002, head_centers_y[2], s2x + 0.010, in_ys[2] + 0.019, lw=1.6, ms=10.5)
+
+    scurve_arrow(ax, s2x + s2w + 0.002, cy + 0.333, s3x - 0.002, cy + 0.333, arch=0.014, lw=1.7, ms=11.0)
+    scurve_arrow(ax, s3x + s3w + 0.002, cy + 0.333, s4x - 0.002, cy + 0.348, arch=0.014, lw=1.7, ms=11.0)
 
     # =========================================================================
-    # BOTTOM SECTION (b): 3D-Rendered Trajectory & Controlled Motion-Audit Modules
+    # PANEL (b): Classic 3D Network & Real-Image Trajectory/Audit Modules
     # =========================================================================
-    bot_y, bot_h = 0.016, 0.386
-    cw = 0.314
-    xs_b = [0.010, 0.343, 0.676]
+    bot_y, bot_h = 0.012, 0.384
+    cw = 0.318
+    b_xs = [0.008, 0.341, 0.674]
 
-    panels_b = [
-        (
-            xs_b[0], C_BLUE, C_BLUE_BG, C_BLUE_BD,
-            "(b1) 20-Hz Chained Warp & Trajectory Stabilizer",
-            M["chaining"],
-            "Video-Rate (>=20 Hz) Geometric Branch (StereoMIS / SimTraj)",
-            "• Eroded aperture -> Shi-Tomasi + LK + 8-DOF RANSAC homography\n"
-            "• Cumulative matrix chaining reconstructs 5-s camera path (ATE -60.1%)\n"
-            "• Inverse cumulative warp maps tool masks to stabilized tissue frame",
-        ),
-        (
-            xs_b[1], C_ORANGE, C_ORANGE_BG, C_ORANGE_BD,
-            "(b2) StillNet UNet Ego & Stillness Auditor (R2/R3/E3)",
-            M["unet"],
-            "Controlled Decoupling Encoder-Decoder (6×240×320 Frame Pair)",
-            "• Encoder E1(32)->E2(64)->E3(128) with Conv3×3 + GN(8) + SiLU\n"
-            "• Dual heads: Decoder D2->D1 still mask (1×240×320) & 8-d corner MLP\n"
-            "• Audited for Simulator v3 identifiability & downstream R2/R3 transfer",
-        ),
-        (
-            xs_b[2], C_VIOLET, C_VIOLET_BG, C_VIOLET_BD,
-            "(b3) Causal Dilated TCN + FiLM Auditor (R4 & Seq. Audit)",
-            M["tcn"],
-            "Controlled Motion-Conditioned Sequence Head (RF = 127 s)",
-            "• ResNet-50 2048-d -> 256-d fused with 16/84/19-d flow via FiLM gating\n"
-            "• 6 residual causal dilated Conv1d layers (d = 1, 2, 4, 8, 16, 32; k=3)\n"
-            "• Audited alongside Causal GRU, BiGRU, Bi-Transformer, MS-TCN & RTAD",
-        ),
+    # --- (b1) 20-Hz Chained Warp & Trajectory Stabilizer ---
+    bx = b_xs[0]
+    rbox(ax, bx, bot_y, cw, bot_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.1, r=0.010, zorder=1)
+    banner(ax, bx, bot_y + bot_h - 0.037, cw, 0.037,
+           "(b1) 20-Hz Chained Warp & Trajectory Stabilizer", dark=True, fs=6.7)
+    rbox(ax, bx + 0.007, bot_y + 0.096, cw - 0.014, 0.240, zorder=2)
+
+    place_tilted_frame(ax, A["sm_left"],  bx + 0.015, bot_y + 0.132, 0.048, 0.180, shear_y=0.17, zorder=4)
+    place_tilted_frame(ax, A["sm_right"], bx + 0.043, bot_y + 0.132, 0.048, 0.180, shear_y=0.17, zorder=5)
+    place_tilted_frame(ax, A["sm_mask"],  bx + 0.071, bot_y + 0.132, 0.048, 0.180, shear_y=0.17, zorder=6)
+    for ky in (0.176, 0.224, 0.266):
+        ax.plot([bx + 0.035, bx + 0.065, bx + 0.095],
+                [bot_y + ky, bot_y + ky + 0.006, bot_y + ky + 0.002],
+                "-o", color="white", mec=PAL["header"], ms=2.3, lw=0.85, zorder=8)
+    ax.text(bx + 0.067, bot_y + 0.113, "20-Hz StereoMIS Stack", ha="center", va="center",
+            fontsize=5.1, fontweight="bold", color=PAL["header"], zorder=7)
+
+    scurve_arrow(ax, bx + 0.122, bot_y + 0.220, bx + 0.143, bot_y + 0.220, arch=0.010, lw=1.35, ms=9.0)
+    for hi_m in range(3):
+        draw_cuboid(ax, bx + 0.146 + hi_m * 0.013, bot_y + 0.184 + hi_m * 0.010, 0.022, 0.056,
+                    dx=0.005, dy=0.007, fc=PAL["cub_2"], grid=3, zorder=5 + hi_m)
+    ax.text(bx + 0.170, bot_y + 0.154, "Chained 3×3\n8-DOF Warps", ha="center", va="center",
+            fontsize=5.0, fontweight="bold", color=PAL["accent"], linespacing=1.2, zorder=7)
+    scurve_arrow(ax, bx + 0.197, bot_y + 0.220, bx + 0.214, bot_y + 0.220, arch=0.010, lw=1.35, ms=9.0)
+    add_b1_traj_inset(fig, [bx + 0.216, bot_y + 0.122, 0.088, 0.182], A["sm_clip"])
+
+    rbox(ax, bx + 0.007, bot_y + 0.008, cw - 0.014, 0.080, zorder=2)
+    ax.text(
+        bx + cw / 2, bot_y + 0.048,
+        "Eroded aperture → Shi-Tomasi + LK + 8-DOF RANSAC chaining\n"
+        "Cuts 5-s camera ATE by 60.1% & stabilizes tissue-frame tool paths",
+        ha="center", va="center", fontsize=5.4, color=PAL["ink"], linespacing=1.35, zorder=5,
+    )
+
+    # --- (b2) StillNet 3-D U-Net Ego & Stillness Auditor (Channel labels INSIDE cuboids, zero overlap!) ---
+    bx = b_xs[1]
+    rbox(ax, bx, bot_y, cw, bot_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.1, r=0.010, zorder=1)
+    banner(ax, bx, bot_y + bot_h - 0.037, cw, 0.037,
+           "(b2) StillNet 3-D U-Net Ego & Stillness Auditor (E3/R2/R3)", dark=True, fs=6.5)
+    rbox(ax, bx + 0.007, bot_y + 0.096, cw - 0.014, 0.240, zorder=2)
+
+    place_tilted_frame(ax, A["sim_f"], bx + 0.014, bot_y + 0.148, 0.045, 0.152, shear_y=0.17, zorder=5)
+    ax.text(bx + 0.036, bot_y + 0.122, "Pair 6×240×320", ha="center", va="center",
+            fontsize=4.9, fontweight="bold", color=PAL["header"], zorder=6)
+    scurve_arrow(ax, bx + 0.061, bot_y + 0.222, bx + 0.077, bot_y + 0.222, arch=0.008, lw=1.2, ms=8.2)
+
+    unet_specs = [
+        (bx + 0.080, bot_y + 0.154, 0.016, 0.122, PAL["cub_1"], "32"),
+        (bx + 0.107, bot_y + 0.170, 0.018, 0.090, PAL["cub_2"], "64"),
+        (bx + 0.136, bot_y + 0.186, 0.024, 0.058, PAL["cub_3"], "128"),
+        (bx + 0.171, bot_y + 0.170, 0.018, 0.090, PAL["cub_2"], "64"),
+        (bx + 0.200, bot_y + 0.154, 0.016, 0.122, PAL["cub_1"], "32"),
     ]
+    for ux, uy, uw, uh, ucol, uch in unet_specs:
+        draw_cuboid(ax, ux, uy, uw, uh, dx=0.0055, dy=0.0085, fc=ucol, label=uch, label_fs=4.7, zorder=5)
+    for ui in range(4):
+        x_a = unet_specs[ui][0] + unet_specs[ui][2] + 0.0045
+        x_b = unet_specs[ui + 1][0] - 0.001
+        ax.plot([x_a, x_b], [bot_y + 0.215, bot_y + 0.215], color=PAL["cub_edge"], lw=0.9, zorder=4)
 
-    for bx, col, bg, bd, title, img, subh, bullets in panels_b:
-        rbox(ax, bx, bot_y, cw, bot_h, fc="white", ec=bd, lw=1.1, r=0.012, zorder=1)
-        pill(ax, bx, bot_y + bot_h - 0.038, cw, 0.038, title, fc=col, fs=6.7, zorder=4)
-        # Large 3D Isometric Module Render occupying top 58% of card
-        place_img(ax, img, bx + 0.008, bot_y + 0.120, cw - 0.016, 0.220, asp, zorder=3, mode="contain")
-        # Concise technical summary card underneath
-        rbox(ax, bx + 0.008, bot_y + 0.010, cw - 0.016, 0.104, fc=bg, ec=bd, lw=0.8, r=0.007, zorder=3)
-        ax.text(bx + cw / 2, bot_y + 0.098, subh, ha="center", va="center",
-                fontsize=5.8, fontweight="bold", color=col, zorder=5)
-        ax.text(bx + 0.014, bot_y + 0.048, bullets, ha="left", va="center",
-                fontsize=5.45, color=C_INK, linespacing=1.34, zorder=5)
+    curved_arrow(ax, bx + 0.089, bot_y + 0.286, bx + 0.208, bot_y + 0.286, rad=-0.22, lw=1.1, ms=7.8, ls="--", halo=False)
+    curved_arrow(ax, bx + 0.117, bot_y + 0.269, bx + 0.180, bot_y + 0.269, rad=-0.20, lw=1.1, ms=7.8, ls="--", halo=False)
+    ax.text(bx + 0.148, bot_y + 0.319, "Skip Connections", ha="center", va="center",
+            fontsize=4.9, color=PAL["accent"], fontweight="bold", zorder=7)
+
+    scurve_arrow(ax, bx + 0.222, bot_y + 0.236, bx + 0.246, bot_y + 0.258, lw=1.2, ms=8.2)
+    place_real_img(ax, A["sim_m"], bx + 0.248, bot_y + 0.212, 0.055, 0.096, zorder=5)
+    ax.text(bx + 0.275, bot_y + 0.320, "Still Mask (1×240×320)", ha="center", va="center",
+            fontsize=4.75, fontweight="bold", color=PAL["header"], zorder=6)
+
+    # Clean non-overlapping curved path underneath U-Net from bottleneck E3(128) -> MLP
+    curved_arrow(ax, bx + 0.148, bot_y + 0.184, bx + 0.238, bot_y + 0.142, rad=0.28, lw=1.2, ms=8.2)
+    for mi, mh in enumerate((0.044, 0.044, 0.030)):
+        draw_cuboid(ax, bx + 0.242 + mi * 0.020, bot_y + 0.126, 0.011, mh,
+                    dx=0.004, dy=0.006, fc=PAL["cub_head"] if mi < 2 else PAL["cub_3"], zorder=6)
+    ax.text(bx + 0.269, bot_y + 0.111, "MLP (128→128→8 Offsets)", ha="center", va="center",
+            fontsize=4.75, fontweight="bold", color=PAL["accent"], zorder=6)
+
+    rbox(ax, bx + 0.007, bot_y + 0.008, cw - 0.014, 0.080, zorder=2)
+    ax.text(
+        bx + cw / 2, bot_y + 0.048,
+        "Conv3×3 + GroupNorm(8) + SiLU encoder-decoder with dual heads\n"
+        "Audits Simulator v3 identifiability & R2/R3 ego-pretraining transfer",
+        ha="center", va="center", fontsize=5.4, color=PAL["ink"], linespacing=1.35, zorder=5,
+    )
+
+    # --- (b3) Causal Dilated TCN + FiLM Auditor (Zero text overlap!) ---
+    bx = b_xs[2]
+    rbox(ax, bx, bot_y, cw, bot_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.1, r=0.010, zorder=1)
+    banner(ax, bx, bot_y + bot_h - 0.037, cw, 0.037,
+           "(b3) Causal Dilated TCN + FiLM Auditor (R4 & Seq. Audit)", dark=True, fs=6.5)
+    rbox(ax, bx + 0.007, bot_y + 0.096, cw - 0.014, 0.240, zorder=2)
+
+    draw_cuboid(ax, bx + 0.020, bot_y + 0.238, 0.024, 0.056, dx=0.006, dy=0.008, fc=PAL["cub_2"], stripe=True, zorder=5)
+    ax.text(bx + 0.035, bot_y + 0.314, "App. 256-d", ha="center", va="center",
+            fontsize=4.9, fontweight="bold", color=PAL["header"], zorder=6)
+
+    place_real_img(ax, A["f_flow"], bx + 0.014, bot_y + 0.130, 0.038, 0.064, zorder=4)
+    draw_cuboid(ax, bx + 0.057, bot_y + 0.136, 0.016, 0.048, dx=0.005, dy=0.007, fc=PAL["cub_1"], zorder=5)
+    ax.text(bx + 0.043, bot_y + 0.113, "Flow 16/84-d", ha="center", va="center",
+            fontsize=4.85, fontweight="bold", color=PAL["accent"], zorder=6)
+
+    # FiLM Gate label placed ABOVE circle so bottom arrow has 100% clear space!
+    ax.text(bx + 0.096, bot_y + 0.258, "FiLM Gate", ha="center", va="center",
+            fontsize=4.85, fontweight="bold", color=PAL["header"], zorder=7)
+    draw_op_circle(ax, bx + 0.096, bot_y + 0.222, r=0.014, symbol="γ,β", asp=asp, fs=5.3, zorder=8)
+    scurve_arrow(ax, bx + 0.050, bot_y + 0.266, bx + 0.085, bot_y + 0.228, lw=1.1, ms=7.8, halo=False)
+    scurve_arrow(ax, bx + 0.077, bot_y + 0.162, bx + 0.088, bot_y + 0.209, lw=1.1, ms=7.8, halo=False)
+
+    # Center: Classic 3D Stacked Causal Dilated Conv1d Slabs (dilation labels centered ON front face!)
+    tcn_x, tcn_w = bx + 0.128, 0.118
+    slab_ys = [bot_y + 0.132, bot_y + 0.178, bot_y + 0.224, bot_y + 0.270]
+    slab_lbls = ["d = 1", "d = 2, 4", "d = 8, 16", "d = 32"]
+    for si, (sy, sl) in enumerate(zip(slab_ys, slab_lbls)):
+        draw_cuboid(ax, tcn_x, sy, tcn_w, 0.025, dx=0.007, dy=0.009,
+                    fc=PAL["cub_1"] if si == 0 else (PAL["cub_2"] if si < 3 else PAL["cub_3"]),
+                    label=sl, label_fs=4.65, zorder=5 + si)
+    # Curved causal dilated receptive-field tree on left/right of slab tops
+    t_end = tcn_x + tcn_w * 0.90
+    for si in range(3):
+        y_from = slab_ys[si] + 0.025
+        y_to = slab_ys[si + 1] + 0.001
+        span = (0.24 + si * 0.26) * tcn_w
+        curved_arrow(ax, t_end, y_from, t_end, y_to, rad=0.0, lw=0.95, ms=6.6, halo=False, zorder=11)
+        curved_arrow(ax, t_end - span, y_from, t_end, y_to, rad=-0.16, lw=0.95, ms=6.6, halo=False, zorder=11)
+    ax.text(tcn_x + tcn_w / 2, bot_y + 0.318, "6 Causal Dilated Layers (RF = 127 s)",
+            ha="center", va="center", fontsize=5.0, fontweight="bold", color=PAL["header"], zorder=8)
+    scurve_arrow(ax, bx + 0.107, bot_y + 0.222, tcn_x - 0.002, bot_y + 0.146, lw=1.15, ms=8.0, halo=False)
+
+    # Right: Clean S-curve fan-out from top causal output to 4 Multi-Label Head 3D bars
+    out_hx = bx + 0.273
+    for hi, (hl, hy_o) in enumerate([("I", 0.270), ("V", 0.232), ("T", 0.194), ("IVT", 0.156)]):
+        scurve_arrow(ax, tcn_x + tcn_w + 0.007, slab_ys[-1] + 0.015, out_hx - 0.002, bot_y + hy_o + 0.011,
+                     lw=1.0, ms=7.2, halo=False)
+        draw_cuboid(ax, out_hx, bot_y + hy_o, 0.013, 0.022, dx=0.004, dy=0.005,
+                    fc=PAL["cub_2"] if hi < 3 else PAL["cub_3"], zorder=6)
+        ax.text(out_hx + 0.026, bot_y + hy_o + 0.011, hl, ha="center", va="center",
+                fontsize=4.85, fontweight="bold", color=PAL["header"], zorder=7)
+
+    rbox(ax, bx + 0.007, bot_y + 0.008, cw - 0.014, 0.080, zorder=2)
+    ax.text(
+        bx + cw / 2, bot_y + 0.048,
+        "6 residual causal Conv1d blocks (width 256, k=3) + FiLM motion gate\n"
+        "Audited alongside Causal GRU, BiGRU, Bi-Transformer, MS-TCN & RTAD",
+        ha="center", va="center", fontsize=5.4, color=PAL["ink"], linespacing=1.35, zorder=5,
+    )
 
     OUT_PDF.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT_PDF, bbox_inches="tight", pad_inches=0.03)
-    fig.savefig(OUT_PNG, bbox_inches="tight", pad_inches=0.03, dpi=240)
+    fig.savefig(OUT_PDF, bbox_inches="tight", pad_inches=0.025)
+    fig.savefig(OUT_PNG, bbox_inches="tight", pad_inches=0.025, dpi=240)
     plt.close(fig)
     print(f"Wrote {OUT_PDF} and {OUT_PNG}")
 

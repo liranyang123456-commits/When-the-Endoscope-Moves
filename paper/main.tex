@@ -101,7 +101,7 @@ In this study, we formulate and test an end-to-end theoretical, diagnostic, and 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.99\textwidth]{figs/fig_framework.pdf}
-\caption{End-to-end architecture and conceptual flow of the proposed unified framework (visualized without equations; formal derivations in Section~\ref{sec:method}). \textbf{1.~Multi-Source Inputs:} Clinical 1-fps cholecystectomy benchmarks (CholecT50 and CholecT45), video-rate da~Vinci~Xi robotic kinematics with stereo depth and tool masks (StereoMIS), and our calibrated 2.5-D surgical simulator with exact pixel-level still masks and six surgical motion classes (Simulator~v3 and SimTraj-Bench). \textbf{2A.~Geometric Identifiability \& Trajectory Stabilization Branch:} Audits two-frame camera identifiability against coherent organ drift, evaluates six 1-fps motion-fusion routes, and chains 20-Hz classical homographies to recover continuous camera trajectories and ego-compensated tissue-frame tool trajectories. \textbf{2B.~Heterogeneous Multi-Backbone \& Hazard-Aware Temporal Fusion Branch:} Combines complementary CNN (ResNet-50), modern ConvNet (ConvNeXt-T), and Vision Transformer (Swin-T) backbones via constant-gain online causal EMA or offline zero-phase bi-EMA filtering, hierarchical triplet calibration, and relational triplet attention blending. \textbf{3.~Unified Surgical Outputs:} Stabilized camera and tool-tip paths alongside state-of-the-art instrument, surgical action verb, and triplet recognition.}
+\caption{End-to-end architecture and conceptual flow of the proposed unified framework (visualized without equations; formal derivations in Section~\ref{sec:method}). \textbf{1.~Multi-Source Inputs:} Video-rate da~Vinci~Xi robotic kinematics with stereo depth and tool masks (StereoMIS), our calibrated 2.5-D surgical simulator with exact pixel-level still masks and six surgical motion classes (Simulator~v3 and SimTraj-Bench), and clinical 1-fps cholecystectomy benchmarks (CholecT50 and CholecT45). \textbf{2A.~Geometric Identifiability \& Trajectory Stabilization Branch:} Audits two-frame camera identifiability against coherent organ drift, evaluates six 1-fps motion-fusion routes, and chains 20-Hz classical homographies to recover continuous camera trajectories and ego-compensated tissue-frame tool trajectories. \textbf{2B.~Heterogeneous Multi-Backbone \& Hazard-Aware Temporal Fusion Branch:} Combines complementary CNN (ResNet-50), modern ConvNet (ConvNeXt-T), and Vision Transformer (Swin-T) backbones via constant-gain online causal EMA or offline zero-phase bi-EMA filtering, hierarchical triplet calibration, and relational triplet attention blending. \textbf{3.~Unified Surgical Outputs:} Stabilized camera and tool-tip paths alongside state-of-the-art instrument, surgical action verb, and triplet recognition.}
 \label{fig:framework}
 \end{figure*}
 
@@ -135,6 +135,7 @@ Fusing complementary visual, temporal, and geometric cues is central to overcomi
 Estimating endoscopic camera motion has been pursued via deep homography regression~\cite{huber2023,huber2023b}, stereo pose tracking on robotic kinematics (StereoMIS)~\cite{hayoz2023stereomis}, self-supervised monocular depth and ego-motion learning~\cite{scared2019,ws-sfmlearner2025}, and multimodal real-time scope tracking (REMOTE)~\cite{remote2025}. AutoLaparo provides coarse discrete camera-motion labels on hysterectomy clips~\cite{autolaparo2022} without pixel-level stillness or action-triplet annotations. For motion decoupling, Bian et al.~\cite{bian2023} separate instrument and tissue motion under occlusion, Liu et al.~\cite{liu2026} jointly train self-supervised instrument segmentation and motion estimation, and SurgTAP-3D~\cite{surgtap2026} advocates 3-D camera-motion subtraction for contact-aware tracking without benchmarking downstream semantic recognition.
 
 In general video action recognition, homography-based camera cancellation improved dense trajectories~\cite{wang2013idt}, two-stream optical flow~\cite{simonyan2014twostream}, and wearable egocentric recognition~\cite{li2015delving,epic2020}, while recent surgical egocentric datasets target head-mounted open-surgery views~\cite{egosurgery2024,egoexor2025}. Every geometric cancellation pipeline assumes an identifiable rigid background. By formalizing the still-set identifiability and velocity-dominance bounds and testing them across 1-fps clinical video, 20--60\,Hz robotic kinematics, and exact-ground-truth simulation, we establish exactly when camera compensation stabilizes continuous tool trajectories and why heterogeneous multi-backbone fusion~\cite{he2016,liu2022convnext,liu2021swin} is superior for 1-fps clinical instrument and action recognition.
+
 %==============================================================================
 \section{Problem formulation and methodology}\label{sec:method}
 %==============================================================================
@@ -778,6 +779,7 @@ fusion route is judged beneficial only when it outperforms its matched control
 on instrument AP with fold-level $p<0.05$, wins in at least 4 of 5 folds,
 maintains the same direction across the 50 test videos, and exceeds appearance
 alone.
+
 %==============================================================================
 \FloatBarrier
 \section{Experimental setup}\label{sec:setup}
@@ -889,6 +891,7 @@ Empirical verification of Proposition~\ref{prop:hazard} (E8)\\
 \bottomrule
 \end{tabular}}
 \end{table*}
+
 %==============================================================================
 \FloatBarrier
 \section{Experimental results}\label{sec:experiments}
@@ -1415,6 +1418,7 @@ transfer for raw vs.\ oracle-compensated flow under \emph{follows} (solid) and
 \emph{independent} (dashed) training relative to chance (dotted).}
 \label{fig:policy}
 \end{figure*}
+
 %==============================================================================
 % Experiments E5 and E6: Real-video motion degradation and motion-blur audit
 %==============================================================================
@@ -1597,6 +1601,7 @@ constant causal EMA, and oracle blur-discounted EMA relative to unblurred
 baselines.}
 \label{fig:simblur}
 \end{figure*}
+
 %==============================================================================
 % Experiments E7, E8, and E9: Six-route audit, hazard trade-off, and SOTA fusion
 %==============================================================================
@@ -2328,6 +2333,7 @@ full triplet AP with compact \texttt{CNX+Swin} (41.03\% with multi-scale 3-BB;
 using only Tiny backbones at 45.0\,FPS and trailing only the multi-scale
 Swin-T+B knowledge-engineered MoE ensemble MoeCo-Ens (42.6\%) on 100-class
 composite triplets.
+
 %==============================================================================
 \FloatBarrier
 \section{Discussion}\label{sec:discussion}

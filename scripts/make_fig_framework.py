@@ -1,23 +1,35 @@
-"""Upgraded Formula-Free Overall Framework Figure (Max-Fill 3D Renders + Symmetric Arrows + Clear Logic).
+"""Clean, Unified Single-Tint Academic Overall Framework Figure (Figure 1).
+
+Polished details:
+  - Single light academic tint (#F1F6FB / #E1ECF7) + deep navy (#1D3E63) + white cards.
+  - Graceful cubic-Bezier S-curve arrows (guaranteed zero card-border collisions,
+    harmonious horizontal exit/entry curvature).
+  - Classic CVPR / PlotNeuralNet 3D cuboids for all neural network modules.
+  - Border-cropped real surgical frames + vector-annotated RAFT optical flow +
+    real StereoMIS robotic mask & 5-s trajectory + actual Simulator v3 GT masks.
+  - All text center-aligned with tight, balanced spacing and minimal whitespace.
 
 Outputs: paper/figs/fig_framework.pdf and paper/figs/fig_framework.png
 """
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 import numpy as np
 from PIL import Image
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
-import matplotlib.patheffects as pe
 
-ROOT = Path(__file__).resolve().parents[1]
-RAW1 = ROOT / "paper/figs/raw_render_insets.png"
-RAW2 = ROOT / "paper/figs/raw_render_insets_v2.png"
-RAW_ARCH = ROOT / "paper/figs/raw_arch_renders.png"
-AG_NPZ = ROOT / "results/fusion_and_hazard/action_gallery.npz"
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from fig_3d_primitives import (  # noqa: E402
+    PAL, crop_surgical_frame, render_flow_field,
+    rbox, banner, curved_arrow, scurve_arrow, draw_cuboid, draw_cnn_row,
+    place_real_img, place_tilted_frame, draw_op_circle,
+)
+
+ROOT = HERE.parent
 OUT_PDF = ROOT / "paper/figs/fig_framework.pdf"
 OUT_PNG = ROOT / "paper/figs/fig_framework.png"
 
@@ -27,127 +39,83 @@ plt.rcParams.update({
     "ps.fonttype": 42,
 })
 
-C_NAVY = "#0f2942"
-C_ORANGE = "#c85212"
-C_ORANGE_BG = "#fff7f2"
-C_ORANGE_BD = "#f2b38a"
-C_BLUE = "#165db8"
-C_BLUE_BG = "#f1f7ff"
-C_BLUE_BD = "#8ab8f0"
-C_VIOLET = "#5b21b6"
-C_VIOLET_BG = "#f7f3ff"
-C_VIOLET_BD = "#bfa6f5"
-C_TEAL = "#0a7862"
-C_TEAL_BG = "#eefaf6"
-C_TEAL_BD = "#82d1bf"
-C_INK = "#0f172a"
-C_SLATE = "#475569"
-C_BORDER = "#cbd5e1"
 
+def load_real_assets():
+    ag = np.load(ROOT / "results/fusion_and_hazard/action_gallery.npz", allow_pickle=True)
+    qc = np.load(ROOT / "results/fusion_and_hazard/qualitative_clip.npz", allow_pickle=True)
+    sm_clip = np.load(ROOT / "results/stereomis/trajectory/best_clip.npz", allow_pickle=True)
 
-def trim_white(sub: np.ndarray, thr: int = 242, pad: int = 2) -> np.ndarray:
-    non_w = np.any(sub < thr, axis=2)
-    ys, xs = np.where(non_w)
-    if len(ys) == 0:
-        return sub
-    y0 = max(0, int(ys.min()) - pad)
-    y1 = min(sub.shape[0], int(ys.max()) + pad)
-    x0 = max(0, int(xs.min()) - pad)
-    x1 = min(sub.shape[1], int(xs.max()) + pad)
-    return sub[y0:y1, x0:x1]
+    # Real CholecT50 laparoscopic RGB & vector-annotated RAFT flow (black side bars cropped)
+    ch_prev = crop_surgical_frame(ag["imgs_prev"][2], margin_x=0.14, margin_y=0.06)
+    ch_curr = crop_surgical_frame(ag["imgs_curr"][2], margin_x=0.14, margin_y=0.06)
+    ch_flow = render_flow_field(ag["flow_rgbs"][1], ag["flow_uvs"][1], margin_x=0.14, margin_y=0.06)
+    ch_hook = crop_surgical_frame(ag["imgs_curr"][1], margin_x=0.14, margin_y=0.06)
+    ch_alt = crop_surgical_frame(ag["imgs_curr"][5], margin_x=0.13, margin_y=0.05)
 
+    # Real StereoMIS da Vinci Xi stereo frames & instrument segmentation mask
+    sm_mask_ov = np.asarray(Image.open(ROOT / "data/raw/stereomis_p3_mask_overlay.jpg").convert("RGB"))
+    sm_full = np.asarray(Image.open(ROOT / "data/raw/stereomis_p3_f9000.jpg").convert("RGB"))
+    h_sm = sm_full.shape[0] // 2
+    sm_left = sm_full[:h_sm, :]
+    sm_right = sm_full[h_sm:, :]
 
-def load_renders():
-    im1 = np.asarray(Image.open(RAW1).convert("RGB"))
-    W1 = im1.shape[1]
-    r1_scope = trim_white(im1[:, :int(W1 * 0.325)])
-    r1_chain = trim_white(im1[:, int(W1 * 0.33):int(W1 * 0.665)])
+    # Actual Simulator v3 rendered frame & pixel-level GT mask (cropped inside circular aperture)
+    sim_f_p = ROOT / "paper/figs/_sim_frame_thumb.png"
+    sim_m_p = ROOT / "paper/figs/_sim_mask_thumb.png"
+    sim_f = crop_surgical_frame(np.asarray(Image.open(sim_f_p).convert("RGB")), 0.13, 0.10) if sim_f_p.exists() else ch_curr
+    sim_m = crop_surgical_frame(np.asarray(Image.open(sim_m_p).convert("RGB")), 0.13, 0.10) if sim_m_p.exists() else ch_flow
 
-    im2 = np.asarray(Image.open(RAW2).convert("RGB"))
-    H2, W2 = im2.shape[:2]
-    r2_robot = trim_white(im2[:int(H2 * 0.50), :int(W2 * 0.50)])
-    r2_layers = trim_white(im2[:int(H2 * 0.50), int(W2 * 0.50):])
-    r2_outputs = trim_white(im2[int(H2 * 0.50):, int(W2 * 0.48):])
-
-    im3 = np.asarray(Image.open(RAW_ARCH).convert("RGB"))
-    r3_backbones = trim_white(im3[:504, :522])
-    r3_wave = trim_white(im3[:504, 994:])
     return {
-        "scope": r1_scope,
-        "chain": r1_chain,
-        "robot": r2_robot,
-        "layers": r2_layers,
-        "backbones": r3_backbones,
-        "wave": r3_wave,
-        "outputs": r2_outputs,
+        "ch_prev": ch_prev, "ch_curr": ch_curr, "ch_hook": ch_hook,
+        "ch_flow": ch_flow, "ch_alt": ch_alt,
+        "sm_mask": sm_mask_ov, "sm_left": sm_left, "sm_right": sm_right,
+        "sim_f": sim_f, "sim_m": sim_m,
+        "qc": qc, "sm_clip": sm_clip,
     }
 
 
-def rbox(ax, x, y, w, h, fc, ec, lw=1.0, r=0.010, zorder=2, ls="-"):
-    p = FancyBboxPatch((x, y), w, h, boxstyle=f"round,pad=0.0012,rounding_size={r}",
-                       facecolor=fc, edgecolor=ec, linewidth=lw, linestyle=ls, zorder=zorder)
-    ax.add_patch(p)
-    return p
+def draw_mini_traj_inset(fig, rect, sm_clip):
+    ig = sm_clip["inst_gt_xy"] - sm_clip["inst_gt_xy"][0]
+    ic = sm_clip["inst_sp20_xy"] - sm_clip["inst_sp20_xy"][0]
+    ir = sm_clip["inst_raw_xy"] - sm_clip["inst_raw_xy"][0]
+    ax_in = fig.add_axes(rect)
+    ax_in.set_facecolor("#F8FAFC")
+    ax_in.plot(ir[:, 0], ir[:, 1], color="#94A3B8", lw=1.1, ls=":", label="Raw")
+    ax_in.plot(ig[:, 0], ig[:, 1], color="#0F172A", lw=1.45, label="GT")
+    ax_in.plot(ic[:, 0], ic[:, 1], color=PAL["accent"], lw=1.45, ls="--", label="20-Hz")
+    ax_in.invert_yaxis()
+    ax_in.set_xticks([]); ax_in.set_yticks([])
+    for sp in ax_in.spines.values():
+        sp.set_edgecolor(PAL["card_bd"])
+        sp.set_linewidth(0.75)
+    ax_in.legend(loc="upper left", fontsize=4.7, frameon=True, facecolor="white", framealpha=0.90,
+                 edgecolor="none", handlelength=1.2, borderpad=0.18, labelspacing=0.12)
+    ax_in.set_title("Real 5-s Tool Path", fontsize=5.35, fontweight="bold", color=PAL["header"], pad=2)
 
 
-def pill(ax, x, y, w, h, text, fc, tc="white", fs=7.4, zorder=4):
-    rbox(ax, x, y, w, h, fc=fc, ec="none", lw=0, r=0.007, zorder=zorder)
-    ax.text(x + w / 2, y + h / 2, text, ha="center", va="center",
-            color=tc, fontsize=fs, fontweight="bold", zorder=zorder + 1)
-
-
-def bold_arrow(ax, x0, y0, x1, y1, color=C_NAVY, lw=2.3, ms=13.5, zorder=10):
-    a = FancyArrowPatch(
-        (x0, y0), (x1, y1),
-        arrowstyle="-|>,head_length=0.62,head_width=0.40",
-        mutation_scale=ms,
-        color=color, lw=lw, zorder=zorder,
-        path_effects=[pe.Stroke(linewidth=lw + 2.2, foreground="white"), pe.Normal()],
-    )
-    ax.add_patch(a)
-
-
-def ortho_arrow(ax, pts, color=C_NAVY, lw=2.2, ms=13.0, zorder=10):
-    xs = [p[0] for p in pts]
-    ys = [p[1] for p in pts]
-    if len(pts) > 2:
-        ax.plot(xs[:-1], ys[:-1], color=color, lw=lw, solid_capstyle="round", solid_joinstyle="round",
-                zorder=zorder,
-                path_effects=[pe.Stroke(linewidth=lw + 2.2, foreground="white"), pe.Normal()])
-    bold_arrow(ax, pts[-2][0], pts[-2][1], pts[-1][0], pts[-1][1], color=color, lw=lw, ms=ms, zorder=zorder)
-
-
-def place_img(ax, img_arr, x, y, w, h, fig_aspect, zorder=3, mode="contain"):
-    ih, iw = img_arr.shape[:2]
-    box_aspect = (w * fig_aspect) / h
-    img_aspect = iw / ih
-    if mode == "cover":
-        if img_aspect > box_aspect:
-            new_w = max(2, int(round(ih * box_aspect)))
-            x0 = (iw - new_w) // 2
-            crop = img_arr[:, x0:x0 + new_w]
-        else:
-            new_h = max(2, int(round(iw / box_aspect)))
-            y0 = (ih - new_h) // 2
-            crop = img_arr[y0:y0 + new_h, :]
-        ax.imshow(crop, extent=[x, x + w, y, y + h], aspect="auto", interpolation="lanczos", zorder=zorder)
-        return
-    if img_aspect > box_aspect:
-        dw, dh = w, (w * fig_aspect) / img_aspect
-    else:
-        dh, dw = h, (h * img_aspect) / fig_aspect
-    cx, cy = x + w / 2, y + h / 2
-    ax.imshow(img_arr, extent=[cx - dw / 2, cx + dw / 2, cy - dh / 2, cy + dh / 2],
-              aspect="auto", interpolation="lanczos", zorder=zorder)
+def draw_mini_ema_inset(fig, rect, qc):
+    t = np.arange(len(qc["frames"]))
+    r50 = qc["r50_v"].astype(float)
+    f3 = qc["f3_off_v"].astype(float)
+    gt = qc["gt_v"].astype(float)
+    ax_in = fig.add_axes(rect)
+    ax_in.set_facecolor("#F8FAFC")
+    ax_in.fill_between(t, 0, gt, color="#E2E8F0", alpha=0.75)
+    ax_in.plot(t, r50, color="#94A3B8", lw=0.95, ls="--", label="1-f")
+    ax_in.plot(t, f3, color=PAL["header"], lw=1.45, label="Fused")
+    ax_in.set_xlim(0, len(t) - 1); ax_in.set_ylim(-0.20, 1.08)
+    ax_in.set_xticks([]); ax_in.set_yticks([])
+    for sp in ax_in.spines.values():
+        sp.set_edgecolor(PAL["card_bd"])
+        sp.set_linewidth(0.75)
+    ax_in.legend(loc="lower left", ncol=2, fontsize=4.6, frameon=True, facecolor="white", framealpha=0.90,
+                 edgecolor="none", handlelength=1.1, columnspacing=0.5, borderpad=0.16)
+    ax_in.set_title("Q5 Action Score Recovery", fontsize=5.3, fontweight="bold", color=PAL["header"], pad=2)
 
 
 def build():
-    R = load_renders()
-    ag = np.load(AG_NPZ, allow_pickle=True)
-    real_rgb = ag["imgs_curr"][1]
-    real_flow = ag["flow_rgbs"][1]
-
-    fw, fh = 13.6, 6.65
+    A = load_real_assets()
+    fw, fh = 13.2, 5.65
     asp = fw / fh
     fig = plt.figure(figsize=(fw, fh), dpi=300)
     ax = fig.add_axes([0, 0, 1, 1])
@@ -155,223 +123,275 @@ def build():
     ax.axis("off")
     fig.patch.set_facecolor("white")
 
-    # Top Title Banner + Explicit Logic Subtitle
+    # Centered Header & Conceptual Flow Line
     ax.text(
-        0.5, 0.976,
-        "Unified Framework: Endoscopic Camera Ego-Motion Identifiability, Trajectory Stabilization, and Surgical Recognition",
-        ha="center", va="center", fontsize=9.9, fontweight="bold", color=C_NAVY,
+        0.5, 0.974,
+        "Unified Framework for Endoscopic Ego-Motion Identifiability, Trajectory Stabilization, and Surgical Recognition",
+        ha="center", va="center", fontsize=9.35, fontweight="bold", color=PAL["header"],
     )
     ax.text(
-        0.5, 0.948,
-        "Overall Logic: (1) Multi-Source Surgical Inputs  ->  (2A) Diagnose Identifiability & Stabilize >=20 Hz Tool Paths  ->  (2B) Repair 1-fps Recognition via 3-Backbone Fusion  ->  (3) Unified Outputs",
-        ha="center", va="center", fontsize=6.45, color=C_SLATE, style="italic",
+        0.5, 0.945,
+        "1. Multi-Source Surgical Inputs   →   2A. Geometric Identifiability & ≥20 Hz Trajectory Stabilization   →   2B. Leak-Free 3-Backbone & Hazard-Aware Fusion   →   3. Unified Outputs",
+        ha="center", va="center", fontsize=6.3, color=PAL["slate"],
     )
-    ax.plot([0.010, 0.990], [0.930, 0.930], color=C_BORDER, lw=0.9)
 
-    # Strictly Symmetric 3-Column Layout with Wide Clean Arrow Channels (0.044 each side)
-    # Left: 0.010..0.220 (w=0.210) | Ch-L: 0.220..0.264 (w=0.044)
-    # Mid:  0.264..0.736 (w=0.472) | Ch-R: 0.736..0.780 (w=0.044)
-    # Right:0.780..0.990 (w=0.210)
-    lx, lw = 0.010, 0.210
-    mx, mw = 0.264, 0.472
-    rx, rw = 0.780, 0.210
-    col_y0, col_h = 0.018, 0.898
+    # Symmetric 3-column geometry with clean S-curve channels (width 0.042 each side)
+    lx, lw = 0.008, 0.210
+    mx, mw = 0.260, 0.480
+    rx, rw = 0.782, 0.210
+    y0, h_col = 0.012, 0.914
 
     # =========================================================================
-    # STAGE 1: Multi-Source Inputs & Motion Challenge
+    # STAGE 1: Multi-Source Surgical Inputs
     # =========================================================================
-    rbox(ax, lx, col_y0, lw, col_h, fc=C_ORANGE_BG, ec=C_ORANGE_BD, lw=1.2, r=0.013, zorder=1)
-    pill(ax, lx + 0.006, 0.869, lw - 0.012, 0.039, "Stage 1: Multi-Source Inputs", fc=C_ORANGE, fs=7.35)
+    rbox(ax, lx, y0, lw, h_col, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.1, r=0.010, zorder=1)
+    banner(ax, lx + 0.006, y0 + h_col - 0.041, lw - 0.012, 0.035, "1. Multi-Source Inputs", dark=True, fs=7.15)
 
-    # Card 1A: Clinical Video (CholecT50/T45) — max-filled visuals
-    c1a_y, c1a_h = 0.594, 0.265
-    rbox(ax, lx + 0.006, c1a_y, lw - 0.012, c1a_h, fc="white", ec=C_ORANGE_BD, lw=0.9, zorder=2)
-    place_img(ax, R["scope"], lx + 0.009, c1a_y + 0.052, 0.097, 0.207, asp, zorder=3, mode="contain")
-    place_img(ax, real_rgb, lx + 0.110, c1a_y + 0.158, 0.091, 0.100, asp, zorder=3, mode="cover")
-    place_img(ax, real_flow, lx + 0.110, c1a_y + 0.052, 0.091, 0.100, asp, zorder=3, mode="cover")
-    ax.text(lx + lw / 2, c1a_y + 0.035, "Clinical Video (CholecT50 / T45)",
-            ha="center", va="center", fontsize=6.6, fontweight="bold", color=C_ORANGE, zorder=4)
-    ax.text(lx + lw / 2, c1a_y + 0.014, "50 surgeries (1 fps): RGB + RAFT flow",
-            ha="center", va="center", fontsize=5.75, color=C_SLATE, zorder=4)
+    c1_h = 0.276
+    # Card 1A: Real Robotic Stereo Kinematics (StereoMIS) -> aligns horizontally with 2A & 3A
+    c1a_y = 0.600
+    rbox(ax, lx + 0.006, c1a_y, lw - 0.012, c1_h, zorder=2)
+    banner(ax, lx + 0.010, c1a_y + c1_h - 0.032, lw - 0.020, 0.026,
+           "Robotic Kinematics (StereoMIS)", dark=False, fs=6.2)
+    place_real_img(ax, A["sm_left"], lx + 0.011, c1a_y + 0.064, 0.091, 0.172, zorder=4)
+    place_real_img(ax, A["sm_mask"], lx + 0.108, c1a_y + 0.064, 0.091, 0.172, zorder=4)
+    ax.text(lx + lw / 2, c1a_y + 0.041, "da Vinci Xi 6-DoF Pose & Stereo Depth",
+            ha="center", va="center", fontsize=5.8, fontweight="bold", color=PAL["ink"], zorder=5)
+    ax.text(lx + lw / 2, c1a_y + 0.018, "10 stereo videos (20–60 Hz) + tool masks",
+            ha="center", va="center", fontsize=5.5, color=PAL["slate"], zorder=5)
 
-    # Card 1B: Robotic Stereo Kinematics (StereoMIS) — enlarged full-width render
-    c1b_y, c1b_h = 0.312, 0.270
-    rbox(ax, lx + 0.006, c1b_y, lw - 0.012, c1b_h, fc="white", ec=C_ORANGE_BD, lw=0.9, zorder=2)
-    place_img(ax, R["robot"], lx + 0.009, c1b_y + 0.050, lw - 0.018, 0.215, asp, zorder=3, mode="contain")
-    ax.text(lx + lw / 2, c1b_y + 0.035, "Robotic Kinematics (StereoMIS)",
-            ha="center", va="center", fontsize=6.6, fontweight="bold", color=C_ORANGE, zorder=4)
-    ax.text(lx + lw / 2, c1b_y + 0.014, "da Vinci Xi 6-DoF pose, depth & masks",
-            ha="center", va="center", fontsize=5.75, color=C_SLATE, zorder=4)
+    # Card 1B: Actual 2.5-D Surgical Simulator & SimTraj-Bench -> feeds 2A cleanly
+    c1b_y = 0.311
+    rbox(ax, lx + 0.006, c1b_y, lw - 0.012, c1_h, zorder=2)
+    banner(ax, lx + 0.010, c1b_y + c1_h - 0.032, lw - 0.020, 0.026,
+           "2.5-D Simulator & SimTraj-Bench", dark=False, fs=6.2)
+    place_real_img(ax, A["sim_f"], lx + 0.011, c1b_y + 0.064, 0.091, 0.172, zorder=4)
+    place_real_img(ax, A["sim_m"], lx + 0.108, c1b_y + 0.064, 0.091, 0.172, zorder=4)
+    ax.text(lx + lw / 2, c1b_y + 0.041, "Exact Pixel Stillness & Deformation GT",
+            ha="center", va="center", fontsize=5.8, fontweight="bold", color=PAL["ink"], zorder=5)
+    ax.text(lx + lw / 2, c1b_y + 0.018, "Controlled rigid support & 6 motion classes",
+            ha="center", va="center", fontsize=5.5, color=PAL["slate"], zorder=5)
 
-    # Card 1C: 2.5-D Simulator & SimTraj-Bench — enlarged dual simulator visuals
-    c1c_y, c1c_h = 0.030, 0.270
-    rbox(ax, lx + 0.006, c1c_y, lw - 0.012, c1c_h, fc="white", ec=C_ORANGE_BD, lw=0.9, zorder=2)
-    sim_f_p = ROOT / "paper/figs/_sim_frame_thumb.png"
-    sim_m_p = ROOT / "paper/figs/_sim_mask_thumb.png"
-    if sim_f_p.exists() and sim_m_p.exists():
-        sf_im = np.asarray(Image.open(sim_f_p).convert("RGB"))
-        sm_im = np.asarray(Image.open(sim_m_p).convert("RGB"))
-        place_img(ax, sf_im, lx + 0.010, c1c_y + 0.052, 0.093, 0.210, asp, zorder=3, mode="cover")
-        place_img(ax, sm_im, lx + 0.107, c1c_y + 0.052, 0.093, 0.210, asp, zorder=3, mode="cover")
-    else:
-        place_img(ax, R["layers"], lx + 0.009, c1c_y + 0.050, lw - 0.018, 0.212, asp, zorder=3, mode="contain")
-    ax.text(lx + lw / 2, c1c_y + 0.035, "2.5-D Simulator & SimTraj-Bench",
-            ha="center", va="center", fontsize=6.6, fontweight="bold", color=C_ORANGE, zorder=4)
-    ax.text(lx + lw / 2, c1c_y + 0.014, "Exact still masks, drift & 6 motion classes",
-            ha="center", va="center", fontsize=5.75, color=C_SLATE, zorder=4)
+    # Card 1C: Real Clinical Video (CholecT50 / CholecT45) -> feeds 2B directly & 2A without crossing
+    c1c_y = 0.022
+    rbox(ax, lx + 0.006, c1c_y, lw - 0.012, c1_h, zorder=2)
+    banner(ax, lx + 0.010, c1c_y + c1_h - 0.032, lw - 0.020, 0.026,
+           "Clinical Video (CholecT50 / T45)", dark=False, fs=6.2)
+    place_real_img(ax, A["ch_hook"], lx + 0.011, c1c_y + 0.064, 0.091, 0.172, zorder=4)
+    place_real_img(ax, A["ch_flow"], lx + 0.108, c1c_y + 0.064, 0.091, 0.172, zorder=4)
+    ax.text(lx + lw / 2, c1c_y + 0.041, "50 Surgeries at 1 fps (100,801 Pairs)",
+            ha="center", va="center", fontsize=5.8, fontweight="bold", color=PAL["ink"], zorder=5)
+    ax.text(lx + lw / 2, c1c_y + 0.018, "Camera, organ drift & tool motion mixed",
+            ha="center", va="center", fontsize=5.5, color=PAL["slate"], zorder=5)
 
     # =========================================================================
-    # STAGE 2A (Top Center): Geometric Identifiability & >=20 Hz Trajectory Branch
+    # STAGE 2A: Geometric Identifiability & >=20 Hz Trajectory Stabilization
     # =========================================================================
-    # Leave generous vertical gap 0.422..0.520 (h=0.098) for visible Diagnostic Pivot + top/bottom arrows!
-    b2a_y, b2a_h = 0.520, 0.396
-    rbox(ax, mx, b2a_y, mw, b2a_h, fc=C_BLUE_BG, ec=C_BLUE_BD, lw=1.2, r=0.013, zorder=1)
-    pill(ax, mx + 0.007, b2a_y + 0.349, mw - 0.014, 0.039,
-         "Stage 2A: Geometric Identifiability Diagnosis & >=20 Hz Trajectory Stabilization", fc=C_BLUE, fs=7.05)
+    b2a_y, b2a_h = 0.514, 0.412
+    rbox(ax, mx, b2a_y, mw, b2a_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.1, r=0.010, zorder=1)
+    banner(ax, mx + 0.007, b2a_y + b2a_h - 0.041, mw - 0.014, 0.035,
+           "2A. Geometric Identifiability Diagnosis & Video-Rate (≥20 Hz) Trajectory Stabilization",
+           dark=True, fs=6.95)
 
-    # Symmetric sub-cards with wide 0.034 internal arrow gap
-    sub_w = 0.211
+    sub_w = 0.219
     a1x = mx + 0.008
-    a2x = mx + mw - 0.008 - sub_w
-    sub_h = 0.330
+    a2x = mx + mw - 0.008 - sub_w   # leaves a clean 0.026 gap for inner curved arrow
+    sub_h = 0.351
 
-    # Module A1
-    rbox(ax, a1x, b2a_y + 0.010, sub_w, sub_h, fc="white", ec=C_BLUE_BD, lw=0.95, zorder=2)
-    ax.text(a1x + sub_w / 2, b2a_y + 0.324, "1. Still-Set Identifiability & 1-fps Audit",
-            ha="center", va="center", fontsize=6.45, fontweight="bold", color=C_BLUE, zorder=4)
-    place_img(ax, R["layers"], a1x + 0.005, b2a_y + 0.098, sub_w - 0.010, 0.214, asp, zorder=3, mode="contain")
+    # Module 2A-1: Still-Set Identifiability & 1-fps Audit (3D tilted border-free surgical layers)
+    rbox(ax, a1x, b2a_y + 0.009, sub_w, sub_h, zorder=2)
+    banner(ax, a1x + 0.006, b2a_y + sub_h - 0.023, sub_w - 0.012, 0.026,
+           "Still-Set Identifiability & 1-fps Audit", dark=False, fs=6.15)
+    place_tilted_frame(ax, A["ch_hook"], a1x + 0.012, b2a_y + 0.106, 0.056, 0.204, shear_y=0.17, zorder=4)
+    place_tilted_frame(ax, A["sim_m"],   a1x + 0.081, b2a_y + 0.106, 0.056, 0.204, shear_y=0.17, zorder=5)
+    place_tilted_frame(ax, A["ch_flow"], a1x + 0.150, b2a_y + 0.106, 0.056, 0.204, shear_y=0.17, zorder=6)
+    curved_arrow(ax, a1x + 0.065, b2a_y + 0.208, a1x + 0.083, b2a_y + 0.208, rad=-0.16, lw=1.25, ms=8.5)
+    curved_arrow(ax, a1x + 0.134, b2a_y + 0.208, a1x + 0.152, b2a_y + 0.208, rad=-0.16, lw=1.25, ms=8.5)
+    ax.text(a1x + sub_w / 2, b2a_y + 0.086, "RGB Pair  →  Rigid Support  →  1-s Flow",
+            ha="center", va="center", fontsize=5.35, fontweight="bold", color=PAL["accent"], zorder=7)
     ax.text(
-        a1x + 0.008, b2a_y + 0.050,
-        "• Rigid support & organ-drift bounds\n"
-        "• 1-s warps fail <50 px (75.5% of pairs)\n"
-        "• 6 canonical 1-fps ego routes audited",
-        ha="left", va="center", fontsize=5.7, color=C_INK, linespacing=1.28, zorder=4,
+        a1x + sub_w / 2, b2a_y + 0.043,
+        "Organ drift (6.3–12.9 px/s) blinds 1-s warps <50 px\n"
+        "All 6 canonical 1-fps motion-fusion routes fail",
+        ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.32, zorder=7,
     )
 
-    # Module A2
-    rbox(ax, a2x, b2a_y + 0.010, sub_w, sub_h, fc="white", ec=C_BLUE_BD, lw=0.95, zorder=2)
-    ax.text(a2x + sub_w / 2, b2a_y + 0.324, "2. 20-Hz Chaining & Tool Path Recovery",
-            ha="center", va="center", fontsize=6.45, fontweight="bold", color=C_BLUE, zorder=4)
-    place_img(ax, R["chain"], a2x + 0.005, b2a_y + 0.098, sub_w - 0.010, 0.214, asp, zorder=3, mode="contain")
+    # Module 2A-2: 20-Hz Warp Chaining & Tool Trajectory Recovery
+    rbox(ax, a2x, b2a_y + 0.009, sub_w, sub_h, zorder=2)
+    banner(ax, a2x + 0.006, b2a_y + sub_h - 0.023, sub_w - 0.012, 0.026,
+           "20-Hz Chaining & Tool Path Recovery", dark=False, fs=6.15)
+    place_tilted_frame(ax, A["sm_left"],  a2x + 0.009, b2a_y + 0.110, 0.046, 0.194, shear_y=0.17, zorder=4)
+    place_tilted_frame(ax, A["sm_right"], a2x + 0.034, b2a_y + 0.110, 0.046, 0.194, shear_y=0.17, zorder=5)
+    place_tilted_frame(ax, A["sm_mask"],  a2x + 0.059, b2a_y + 0.110, 0.046, 0.194, shear_y=0.17, zorder=6)
+    for ky in (0.165, 0.215, 0.262):
+        ax.plot([a2x + 0.029, a2x + 0.055, a2x + 0.082],
+                [b2a_y + ky, b2a_y + ky + 0.006, b2a_y + ky + 0.002],
+                "-o", color="white", mec=PAL["header"], ms=2.4, lw=0.85, zorder=8)
+    ax.text(a2x + 0.057, b2a_y + 0.086, "20-Hz LK+RANSAC",
+            ha="center", va="center", fontsize=5.25, fontweight="bold", color=PAL["accent"], zorder=7)
+    draw_mini_traj_inset(fig, [a2x + 0.113, b2a_y + 0.100, 0.097, 0.200], A["sm_clip"])
     ax.text(
-        a2x + 0.008, b2a_y + 0.050,
-        "• Classical 20-Hz sparse warp chaining\n"
-        "• Reconstructs 5-s camera trajectories\n"
-        "• Inverse warp stabilizes tool tip paths",
-        ha="left", va="center", fontsize=5.7, color=C_INK, linespacing=1.28, zorder=4,
+        a2x + sub_w / 2, b2a_y + 0.043,
+        "Overcomes 1-s correspondence loss without deep flow\n"
+        "Stabilizes continuous camera & tissue-frame tool paths",
+        ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.32, zorder=7,
     )
-    bold_arrow(ax, a1x + sub_w + 0.003, b2a_y + 0.205, a2x - 0.003, b2a_y + 0.205, color=C_BLUE, lw=2.5, ms=14.5)
+    scurve_arrow(ax, a1x + sub_w + 0.002, b2a_y + 0.202, a2x - 0.002, b2a_y + 0.202, arch=0.012, lw=1.75, ms=11.0)
 
     # =========================================================================
-    # CENTRAL LOGIC PIVOT (2A -> 2B): Clearly visible top stem + pill + bottom arrow!
+    # CENTER DIAGNOSTIC PIVOT BANNER (Symmetric curved connectors 2A -> 2B)
     # =========================================================================
+    piv_y, piv_h = 0.451, 0.032
+    banner(ax, mx + 0.018, piv_y, mw - 0.036, piv_h,
+           "Diagnostic Pivot: 1-fps warps fail (<50 px) & Q5 transition hazard jumps 5.3×  →  Fuse in Score Space",
+           dark=False, fs=5.85, zorder=8)
     mid_cx = mx + mw / 2
-    # Upper connector from 2A bottom (0.520) into pivot banner (0.488)
-    bold_arrow(ax, mid_cx, 0.520, mid_cx, 0.488, color=C_NAVY, lw=2.3, ms=13.0, zorder=12)
-    pill(ax, mx + 0.014, 0.451, mw - 0.028, 0.035,
-         "Diagnostic Pivot: 1-fps warps fail & transition hazard jumps 5.3x  =>  Switch to Score-Space Fusion",
-         fc=C_NAVY, tc="white", fs=5.9, zorder=11)
-    # Lower connector from pivot banner bottom (0.451) into 2B top (0.416)
-    bold_arrow(ax, mid_cx, 0.451, mid_cx, 0.416, color=C_NAVY, lw=2.3, ms=13.0, zorder=12)
+    # Symmetric twin curved arrows bridging 2A -> Pivot -> 2B with crisp breathing gaps
+    curved_arrow(ax, mid_cx - 0.11, b2a_y - 0.002, mid_cx - 0.07, piv_y + piv_h + 0.002, rad=0.20, lw=1.55, ms=9.5)
+    curved_arrow(ax, mid_cx + 0.11, b2a_y - 0.002, mid_cx + 0.07, piv_y + piv_h + 0.002, rad=-0.20, lw=1.55, ms=9.5)
+    curved_arrow(ax, mid_cx - 0.07, piv_y - 0.002, mid_cx - 0.11, 0.426, rad=0.20, lw=1.55, ms=9.5)
+    curved_arrow(ax, mid_cx + 0.07, piv_y - 0.002, mid_cx + 0.11, 0.426, rad=-0.20, lw=1.55, ms=9.5)
 
     # =========================================================================
-    # STAGE 2B (Bottom Center): Heterogeneous Multi-Backbone & Hazard-Aware Fusion
+    # STAGE 2B: Heterogeneous Multi-Backbone & Hazard-Aware Fusion
     # =========================================================================
-    b2b_y, b2b_h = 0.018, 0.396
-    rbox(ax, mx, b2b_y, mw, b2b_h, fc=C_VIOLET_BG, ec=C_VIOLET_BD, lw=1.2, r=0.013, zorder=1)
-    pill(ax, mx + 0.007, b2b_y + 0.349, mw - 0.014, 0.039,
-         "Stage 2B: Heterogeneous Multi-Backbone & Hazard-Aware Temporal Fusion (1 fps)", fc=C_VIOLET, fs=7.05)
+    b2b_y, b2b_h = 0.012, 0.412
+    rbox(ax, mx, b2b_y, mw, b2b_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.1, r=0.010, zorder=1)
+    banner(ax, mx + 0.007, b2b_y + b2b_h - 0.041, mw - 0.014, 0.035,
+           "2B. Heterogeneous Multi-Backbone & Hazard-Aware Temporal Fusion (1 fps)",
+           dark=True, fs=6.95)
 
-    # Module B1 — high-contrast 3D heterogeneous pyramids render
-    rbox(ax, a1x, b2b_y + 0.010, sub_w, sub_h, fc="white", ec=C_VIOLET_BD, lw=0.95, zorder=2)
-    ax.text(a1x + sub_w / 2, b2b_y + 0.324, "1. Complementary Visual Backbones",
-            ha="center", va="center", fontsize=6.45, fontweight="bold", color=C_VIOLET, zorder=4)
-    place_img(ax, R["backbones"], a1x + 0.005, b2b_y + 0.098, sub_w - 0.010, 0.214, asp, zorder=3, mode="contain")
-    ax.text(
-        a1x + 0.008, b2b_y + 0.050,
-        "• ResNet-50 + ConvNeXt-T + Swin-T\n"
-        "• 43.6% errors unique to 1 architecture\n"
-        "• Parallel Instr., Verb, Target & Triplet",
-        ha="left", va="center", fontsize=5.7, color=C_INK, linespacing=1.28, zorder=4,
-    )
-
-    # Module B2 — crisp 3D bidirectional wave-filtering lenses render
-    rbox(ax, a2x, b2b_y + 0.010, sub_w, sub_h, fc="white", ec=C_VIOLET_BD, lw=0.95, zorder=2)
-    ax.text(a2x + sub_w / 2, b2b_y + 0.324, "2. Hazard-Aware Filtering & Calibration",
-            ha="center", va="center", fontsize=6.45, fontweight="bold", color=C_VIOLET, zorder=4)
-    place_img(ax, R["wave"], a2x + 0.005, b2b_y + 0.098, sub_w - 0.010, 0.214, asp, zorder=3, mode="contain")
-    ax.text(
-        a2x + 0.008, b2b_y + 0.050,
-        "• Constant gain avoids 5.3x transition lag\n"
-        "• Online EMA & offline zero-phase bi-EMA\n"
-        "• Hierarchical calibration & RTAD blend",
-        ha="left", va="center", fontsize=5.7, color=C_INK, linespacing=1.28, zorder=4,
-    )
-    bold_arrow(ax, a1x + sub_w + 0.003, b2b_y + 0.205, a2x - 0.003, b2b_y + 0.205, color=C_VIOLET, lw=2.5, ms=14.5)
-
-    # =========================================================================
-    # STAGE 3: Unified Surgical Outputs (Exact Mirror of Stage 1)
-    # =========================================================================
-    rbox(ax, rx, col_y0, rw, col_h, fc=C_TEAL_BG, ec=C_TEAL_BD, lw=1.2, r=0.013, zorder=1)
-    pill(ax, rx + 0.006, 0.869, rw - 0.012, 0.039, "Stage 3: Unified Outputs", fc=C_TEAL, fs=7.35)
-
-    # Hero Output Render — enlarged to fill top card
-    rbox(ax, rx + 0.006, 0.594, rw - 0.012, 0.265, fc="white", ec=C_TEAL_BD, lw=0.9, zorder=2)
-    place_img(ax, R["outputs"], rx + 0.008, 0.626, rw - 0.016, 0.228, asp, zorder=3, mode="contain")
-    ax.text(rx + rw / 2, 0.610, "Stabilized Paths • Tools • Action Triplets",
-            ha="center", va="center", fontsize=6.4, fontweight="bold", color=C_TEAL, zorder=4)
-
-    out_cards = [
-        ("Stabilized Camera & Tool Paths",
-         "• 5-s StereoMIS cam ATE cut 60.1%\n"
-         "• Ego-stabilized tool tip & centroid\n"
-         "• SimTraj 6-action: 50% -> 93.3%", C_BLUE, 0.406),
-        ("Surgical Instrument Recognition",
-         "• High-motion Q5 drop fully repaired\n"
-         "• CholecT50: 95.4% on / 96.1% off\n"
-         "• CholecT45: 96.6% AP (33-45 FPS)", C_VIOLET, 0.218),
-        ("Action Verb & Triplet SOTA",
-         "• 10 verbs, IV/IT pairs & 100 triplets\n"
-         "• Verb AP: 72.1% (T50) / 73.3% (T45)\n"
-         "• Triplet: 40.4% (T50) / 41.7% (T45)", C_TEAL, 0.030),
+    # Module 2B-1: Classic 3D Neural Network Cuboid Streams
+    rbox(ax, a1x, b2b_y + 0.009, sub_w, sub_h, zorder=2)
+    banner(ax, a1x + 0.006, b2b_y + sub_h - 0.023, sub_w - 0.012, 0.026,
+           "Complementary 3-D Visual Backbones", dark=False, fs=6.15)
+    rows_3d = [
+        ("ResNet-50",   "resnet",   b2b_y + 0.276),
+        ("ConvNeXt-T",  "convnext", b2b_y + 0.203),
+        ("Swin-T (ViT)","swin",     b2b_y + 0.130),
     ]
-    for ct, cd, cc, cy in out_cards:
-        rbox(ax, rx + 0.006, cy, rw - 0.012, 0.176, fc="white", ec=C_BORDER, lw=0.9, zorder=2)
-        pill(ax, rx + 0.011, cy + 0.138, rw - 0.022, 0.030, ct, fc=cc, fs=6.25)
-        ax.text(rx + 0.012, cy + 0.068, cd, ha="left", va="center",
-                fontsize=5.8, color=C_INK, linespacing=1.35, zorder=4)
+    for r_lbl, r_kind, r_yc in rows_3d:
+        ax.text(a1x + 0.033, r_yc, r_lbl, ha="center", va="center",
+                fontsize=5.4, fontweight="bold", color=PAL["header"], zorder=6)
+        draw_cnn_row(ax, a1x + 0.064, r_yc, w_tot=0.114, h_max=0.052, kind=r_kind, zorder=5)
+        draw_cuboid(ax, a1x + 0.189, r_yc - 0.018, 0.016, 0.034, dx=0.005, dy=0.007,
+                    fc=PAL["sub_pill"], stripe=True, zorder=6)
+        ax.plot([a1x + 0.178, a1x + 0.189], [r_yc, r_yc], color=PAL["cub_edge"], lw=0.85, zorder=5)
+
+    ax.text(a1x + sub_w / 2, b2b_y + 0.084, "Parallel 4-Task Heads: I(6) | V(10) | T(15) | IVT(100)",
+            ha="center", va="center", fontsize=5.3, fontweight="bold", color=PAL["accent"], zorder=7)
+    ax.text(
+        a1x + sub_w / 2, b2b_y + 0.042,
+        "43.6% of errors unique to a single architecture\n"
+        "Beats equal-budget (M=3) homogeneous ensembles",
+        ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.32, zorder=7,
+    )
+
+    # Module 2B-2: Classic 3D Score Fusion + Filter + Real Q5 Recovery Curve
+    rbox(ax, a2x, b2b_y + 0.009, sub_w, sub_h, zorder=2)
+    banner(ax, a2x + 0.006, b2b_y + sub_h - 0.023, sub_w - 0.012, 0.026,
+           "Hazard-Aware Filtering & Calibration", dark=False, fs=6.15)
+    for si, sy in enumerate((0.254, 0.200, 0.146)):
+        draw_cuboid(ax, a2x + 0.010, b2b_y + sy, 0.025, 0.034, dx=0.006, dy=0.008,
+                    fc=PAL["cub_1"] if si == 0 else (PAL["cub_2"] if si == 1 else PAL["cub_3"]),
+                    stripe=True, zorder=5)
+        scurve_arrow(ax, a2x + 0.040, b2b_y + sy + 0.017, a2x + 0.056, b2b_y + 0.217,
+                     lw=1.05, ms=7.2, halo=False)
+    draw_op_circle(ax, a2x + 0.064, b2b_y + 0.217, r=0.0115, symbol="Σw", asp=asp, fs=5.0, zorder=8)
+    curved_arrow(ax, a2x + 0.070, b2b_y + 0.217, a2x + 0.083, b2b_y + 0.217, rad=0.0, lw=1.05, ms=6.8, halo=False)
+    draw_cuboid(ax, a2x + 0.084, b2b_y + 0.168, 0.019, 0.092, dx=0.0055, dy=0.0085,
+                fc=PAL["cub_3"], stripe=True, zorder=6)
+    ax.text(a2x + 0.056, b2b_y + 0.108, "Simplex + EMA/bi-EMA\n+ hCal / RTAD", ha="center", va="center",
+            fontsize=5.1, fontweight="bold", color=PAL["header"], linespacing=1.25, zorder=7)
+    draw_mini_ema_inset(fig, [a2x + 0.113, b2b_y + 0.102, 0.097, 0.198], A["qc"])
+    ax.text(
+        a2x + sub_w / 2, b2b_y + 0.042,
+        "Constant/boosted gain avoids 5.3x Q5 transition lag\n"
+        "Cuts Q5 action calibration error (ECE) six-fold",
+        ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.32, zorder=7,
+    )
+    scurve_arrow(ax, a1x + sub_w + 0.002, b2b_y + 0.202, a2x - 0.002, b2b_y + 0.202, arch=0.012, lw=1.75, ms=11.0)
 
     # =========================================================================
-    # SYMMETRIC, NON-OVERLAPPING, HIGH-VISIBILITY INTER-COLUMN BUS ARROWS
+    # STAGE 3: Unified Surgical Outputs (Compact, Center-Aligned, Full Space)
     # =========================================================================
-    # Left Channel (0.220..0.264): 2 clean symmetric rails at x=0.236 (violet) & x=0.249 (orange)
-    # 1A -> 2A direct horizontal arrow (top symmetry anchor at y=0.726)
-    bold_arrow(ax, lx + lw + 0.002, 0.726, mx - 0.002, 0.726, color=C_BLUE, lw=2.5, ms=14.5)
-    # 1A -> 2B clean dedicated rail (violet, x=0.235) down to 2B middle (y=0.216)
-    ortho_arrow(ax, [(lx + lw + 0.002, 0.660), (0.235, 0.660), (0.235, 0.216), (mx - 0.002, 0.216)],
-                color=C_VIOLET, lw=2.4, ms=14.0)
-    # 1B & 1C merge cleanly into a single orange kinematic/GT trunk at x=0.250 -> enters 2A at y=0.618
-    ax.plot([lx + lw + 0.002, 0.250], [0.447, 0.447], color=C_ORANGE, lw=2.2, solid_capstyle="round", zorder=9,
-            path_effects=[pe.Stroke(linewidth=4.4, foreground="white"), pe.Normal()])
-    ax.plot([lx + lw + 0.002, 0.250], [0.165, 0.165], color=C_ORANGE, lw=2.2, solid_capstyle="round", zorder=9,
-            path_effects=[pe.Stroke(linewidth=4.4, foreground="white"), pe.Normal()])
-    ortho_arrow(ax, [(0.250, 0.165), (0.250, 0.618), (mx - 0.002, 0.618)],
-                color=C_ORANGE, lw=2.3, ms=14.0, zorder=10)
+    rbox(ax, rx, y0, rw, h_col, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.1, r=0.010, zorder=1)
+    banner(ax, rx + 0.006, y0 + h_col - 0.041, rw - 0.012, 0.035, "3. Unified Outputs", dark=True, fs=7.15)
 
-    # Right Channel (0.736..0.780): Exact Symmetric Mirror of Left Channel
-    # 2A -> Hero Output direct horizontal arrow (exact mirror at y=0.726)
-    bold_arrow(ax, mx + mw + 0.002, 0.726, rx - 0.002, 0.726, color=C_BLUE, lw=2.5, ms=14.5)
-    # 2A -> Stabilized Paths card via clean right bus x=0.758
-    ortho_arrow(ax, [(mx + mw + 0.002, 0.618), (0.758, 0.618), (0.758, 0.494), (rx - 0.002, 0.494)],
-                color=C_BLUE, lw=2.3, ms=14.0)
-    # 2B -> Instrument & Action/Triplet cards via clean symmetric split at x=0.758
-    ortho_arrow(ax, [(mx + mw + 0.002, 0.260), (0.758, 0.260), (0.758, 0.306), (rx - 0.002, 0.306)],
-                color=C_VIOLET, lw=2.3, ms=14.0)
-    ortho_arrow(ax, [(mx + mw + 0.002, 0.172), (0.758, 0.172), (0.758, 0.118), (rx - 0.002, 0.118)],
-                color=C_TEAL, lw=2.3, ms=14.0)
+    # Card 3A: Stabilized Camera & Tool Paths
+    rbox(ax, rx + 0.006, c1a_y, rw - 0.012, c1_h, zorder=2)
+    banner(ax, rx + 0.010, c1a_y + c1_h - 0.032, rw - 0.020, 0.026,
+           "Stabilized Camera & Tool Paths", dark=False, fs=6.2)
+    place_real_img(ax, A["sm_mask"], rx + 0.012, c1a_y + 0.098, rw - 0.024, 0.138, zorder=4)
+    tx = np.linspace(rx + 0.032, rx + rw - 0.032, 24)
+    ty_gt = c1a_y + 0.158 + 0.030 * np.sin(np.linspace(0, 2.6, 24))
+    ty_raw = ty_gt + 0.024 * np.cos(np.linspace(0, 4.5, 24))
+    ax.plot(tx, ty_raw, ls=":", lw=1.25, color="#F8FAFC", zorder=6)
+    ax.plot(tx, ty_gt, ls="-", lw=1.8, color="#FACC15", zorder=7)
+    ax.text(
+        rx + rw / 2, c1a_y + 0.049,
+        "StereoMIS 5-s Camera ATE Cut 60.1%\n"
+        "Tool Tip ATE Cut 31.3–38.5%\n"
+        "SimTraj 6-Action Acc.: 50% → 93.3%",
+        ha="center", va="center", fontsize=5.6, color=PAL["ink"], linespacing=1.33, zorder=5,
+    )
 
-    fig.savefig(OUT_PDF, bbox_inches="tight", pad_inches=0.03)
-    fig.savefig(OUT_PNG, bbox_inches="tight", pad_inches=0.03, dpi=240)
+    # Card 3B: Surgical Instrument Recognition
+    rbox(ax, rx + 0.006, c1b_y, rw - 0.012, c1_h, zorder=2)
+    banner(ax, rx + 0.010, c1b_y + c1_h - 0.032, rw - 0.020, 0.026,
+           "Surgical Instrument Recognition", dark=False, fs=6.2)
+    place_real_img(ax, A["ch_alt"], rx + 0.012, c1b_y + 0.098, 0.092, 0.138, zorder=4)
+    tools_demo = [("Irrigator", 0.91), ("Grasper", 0.88), ("Hook", 0.06)]
+    for ti, (tn, tv) in enumerate(tools_demo):
+        by = c1b_y + 0.206 - ti * 0.043
+        ax.text(rx + 0.151, by + 0.013, f"{tn}: {tv:.2f}", ha="center", va="center",
+                fontsize=5.05, fontweight="bold", color=PAL["ink"], zorder=5)
+        rbox(ax, rx + 0.109, by - 0.006, 0.085, 0.011, fc="#E2E8F0", ec="none", r=0.002, zorder=4)
+        rbox(ax, rx + 0.109, by - 0.006, 0.085 * tv, 0.011, fc=PAL["accent"], ec="none", r=0.002, zorder=5)
+    ax.text(
+        rx + rw / 2, c1b_y + 0.049,
+        "High-Motion Q5 Drop Fully Repaired\n"
+        "CholecT50: 95.4% Online / 96.1% Offline\n"
+        "CholecT45: 96.6% AP (33.3–45.0 FPS)",
+        ha="center", va="center", fontsize=5.6, color=PAL["ink"], linespacing=1.33, zorder=5,
+    )
+
+    # Card 3C: Surgical Action & Triplet SOTA
+    rbox(ax, rx + 0.006, c1c_y, rw - 0.012, c1_h, zorder=2)
+    banner(ax, rx + 0.010, c1c_y + c1_h - 0.032, rw - 0.020, 0.026,
+           "Surgical Action & Triplet SOTA", dark=False, fs=6.2)
+    place_real_img(ax, A["ch_curr"], rx + 0.012, c1c_y + 0.098, 0.092, 0.138, zorder=4)
+    acts_demo = [("Coagulate", 0.87), ("Bipolar+Liv.", 0.81), ("Dissect", 0.05)]
+    for ti, (tn, tv) in enumerate(acts_demo):
+        by = c1c_y + 0.206 - ti * 0.043
+        ax.text(rx + 0.151, by + 0.013, f"{tn}: {tv:.2f}", ha="center", va="center",
+                fontsize=5.05, fontweight="bold", color=PAL["ink"], zorder=5)
+        rbox(ax, rx + 0.109, by - 0.006, 0.085, 0.011, fc="#E2E8F0", ec="none", r=0.002, zorder=4)
+        rbox(ax, rx + 0.109, by - 0.006, 0.085 * tv, 0.011, fc=PAL["header"], ec="none", r=0.002, zorder=5)
+    ax.text(
+        rx + rw / 2, c1c_y + 0.049,
+        "10 Action Verbs, IV/IT & 100 Triplets\n"
+        "Verb AP: 72.1% (T50) / 73.3% (T45)\n"
+        "Triplet AP: 40.4% (T50) / 41.7% (T45)",
+        ha="center", va="center", fontsize=5.6, color=PAL["ink"], linespacing=1.33, zorder=5,
+    )
+
+    # =========================================================================
+    # GRACEFUL BEZIER S-CURVE INTER-STAGE ARROWS (Zero Crossings, Zero Collisions)
+    # =========================================================================
+    xL0, xL1 = lx + lw + 0.002, mx - 0.002
+    scurve_arrow(ax, xL0, 0.742, xL1, 0.775, arch=0.016, lw=1.8, ms=11.5)    # 1A (StereoMIS) -> 2A
+    scurve_arrow(ax, xL0, 0.455, xL1, 0.680, tension=0.60, lw=1.75, ms=11.0) # 1B (Simulator) -> 2A
+    scurve_arrow(ax, xL0, 0.245, xL1, 0.585, tension=0.62, lw=1.65, ms=10.5, ls="--")  # 1C (Clinical) -> 2A audit (parallel, zero crossing!)
+    scurve_arrow(ax, xL0, 0.165, xL1, 0.215, arch=-0.016, lw=1.85, ms=11.5)  # 1C (Clinical) -> 2B main fusion
+
+    xR0, xR1 = mx + mw + 0.002, rx - 0.002
+    scurve_arrow(ax, xR0, 0.735, xR1, 0.738, arch=0.016, lw=1.8, ms=11.5)    # 2A -> 3A
+    scurve_arrow(ax, xR0, 0.265, xR1, 0.450, tension=0.58, lw=1.8, ms=11.5)  # 2B -> 3B
+    scurve_arrow(ax, xR0, 0.170, xR1, 0.160, arch=-0.016, lw=1.8, ms=11.5)   # 2B -> 3C
+
+    fig.savefig(OUT_PDF, bbox_inches="tight", pad_inches=0.025)
+    fig.savefig(OUT_PNG, bbox_inches="tight", pad_inches=0.025, dpi=240)
     plt.close(fig)
     print(f"Wrote {OUT_PDF} and {OUT_PNG}")
 
