@@ -70,7 +70,7 @@ def main():
         raise FileNotFoundError("Run synth_narration.py first to create build/manifest.json")
     manifest = json.loads(manifest_p.read_text(encoding="utf-8"))
 
-    master_wav, schedule = build_master_wav(manifest, intro_pad_s=1.0, outro_pad_s=2.4)
+    master_wav, schedule = build_master_wav(manifest, intro_pad_s=0.0, outro_pad_s=0.0)
     total_frames = sum(x[4] for x in schedule)
     print(f"Assembling {total_frames} frames ({total_frames / FPS:.2f}s) at {W}x{H}@{FPS}fps...")
 

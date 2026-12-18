@@ -1,61 +1,61 @@
 # Narration Script — When the Endoscope Moves: Motion-Aware Fusion for Surgical Instrument and Action Recognition
 
-## Slide 1: When the Endoscope Moves (15.3 s)
+## Slide 1: When the Endoscope Moves (3.0 s)
 
-Welcome to our presentation, When the Endoscope Moves: Motion-Aware Fusion for Surgical Instrument and Action Recognition. We examine how continuous camera motion disrupts laparoscopic video understanding and how a two-regime fusion framework restores reliability.
+When the Endoscope Moves: Motion-Aware Fusion for Surgical Recognition.
 
-## Slide 2: Entangled Endoscopic Motion in Live Surgery (Experiment E1) (24.0 s)
+## Slide 2: Dynamic Sequence 1: Entangled Endoscopic Motion in Live Surgery (E1) (36.2 s)
 
-In laparoscopy, the camera moves almost constantly, mixing rigid panning with tool articulation and soft-tissue deformation. As these live sequences and optical flow fields illustrate, strictly static pixels vanish across CholecT50: median one-second flow reaches 25.7 pixels, and one global warp explains majority motion in only 38.1 percent of pairs.
+In minimally invasive surgery, the laparoscope moves almost constantly to follow instruments and reframe anatomy. These two live da Vinci sequences and optical flow maps show how rigid camera panning blends with articulated tools and deformable tissue. Across all 100,801 pairs of CholecT50, median one-second displacement reaches 25.7 pixels and strictly static pixels vanish. A single global homography explains majority motion in only 38.1 percent of pairs, leaving a 5.7-pixel non-planar residual.
 
-## Slide 3: Why Current Remedies Fail & Our Two-Regime Paradigm (24.8 s)
+## Slide 3: Unified Two-Regime Paradigm & Operational Boundary (3.0 s)
 
-Current pipelines either subtract a fitted one-second warp or down-weight fast frames during smoothing, yet both fail clinically. Coherent organ drift dominates one-second warps below 50 pixels, while camera repositioning coincides with tool exchanges. Our analysis separates two regimes: 20-hertz warp chaining for continuous trajectories, and hazard-aware multi-backbone fusion for 1-fps recognition.
+Overview of our unified two-regime theoretical and fusion framework.
 
-## Slide 4: Motion-Aware Trajectory & Multi-Backbone Fusion Architecture (24.5 s)
+## Slide 4: Motion-Aware Trajectory & Multi-Backbone Fusion Architecture (3.0 s)
 
-In our architecture, ResNet-50, ConvNeXt-Tiny, and Swin-Tiny predict parallel scores for instruments, verbs, targets, and triplets, followed by simplex fusion, causal or zero-phase temporal filtering, and hierarchical triplet calibration. In parallel, a 20-hertz Lucas-Kanade and RANSAC chainer stabilizes continuous camera and instrument trajectories.
+Architecture combining 20-hertz trajectory chaining with multi-backbone score fusion.
 
-## Slide 5: Multi-Source Experimental Design Across Three Evidence Domains (22.5 s)
+## Slide 5: Three Validation Domains: CholecT50, StereoMIS & Simulator v3 (3.0 s)
 
-We evaluate across three complementary sources: 100,801 clinical pairs on CholecT50 and CholecT45 under official five-fold validation. We further test ten in-vivo da Vinci Xi sequences on StereoMIS with forward-kinematics ground truth, together with controlled 2.5-D scenes in Simulator v3 and SimTraj-Bench.
+Evaluated across CholecT50, robotic StereoMIS, and Simulator v3.
 
-## Slide 6: Dynamic Sequence 1: 20-Hz Chaining vs. 1-s Warps on StereoMIS (E2) (26.8 s)
+## Slide 6: Dynamic Sequence 2: 20-Hz Chaining vs. 1-s Warps on StereoMIS (E2) (40.9 s)
 
-Watch two live five-second robotic sequences from StereoMIS under rapid camera panning. Uncompensated tool tips drift across hundreds of pixels and direct one-second warps lose correspondence. Chaining 20-hertz homographies locks onto background tissue and recovers smooth tool paths matching da Vinci kinematics, cutting five-second camera trajectory error by 60.1 percent and moving tool error by up to 38.5 percent.
+Watch three live five-second StereoMIS robotic sequences under rapid endoscope panning across P2_2, P2_0, and P2_1. On the left, raw instrument tips drift across hundreds of pixels and direct one-second warps lose correspondence. In the center, chaining 20-hertz sparse homographies stabilizes the tissue frame without deep optical flow. On the right, recovered camera and distal-tip trajectories closely match da Vinci kinematics. Across all 180 windows, 20-hertz chaining cuts camera trajectory error by 60.1 percent and moving tool error by 38.5 percent.
 
-## Slide 7: Dynamic Sequence 2: Organ-Drift Boundary & Spatial Support (E2-E3) (22.8 s)
+## Slide 7: Dynamic Sequence 3: Low-Speed Organ-Drift Boundary & Still Support (E2-E3) (40.9 s)
 
-Why does decoupling break at low camera speeds? In this calm StereoMIS clip, the camera moves under 14 pixels, yet breathing shifts tissue coherently at 6 to 13 pixels per second, pulling the fitted warp onto moving anatomy. Our simulator sweep across rigid still ratio alpha confirms that warps fail whenever rigid support shrinks or organ drift exceeds camera speed.
+Why does geometric decoupling fail across most one-second clinical pairs? In this calm StereoMIS clip, the endoscope moves only 13.7 pixels, yet breathing shifts organs coherently at 6.3 to 12.9 pixels per second. Global consensus locks onto moving tissue instead of the camera, inflating warp error to 33.7 and 42.9 pixels. On the right, sweeping the rigid still ratio alpha in Simulator v3 confirms that skill collapses as rigid support shrinks or tissue jitter grows, explaining why one-second warps fail across the lower 75.5 percent of CholecT50.
 
-## Slide 8: Dynamic Sequence 3: 6-Class Surgical Motion Recognition (SimTraj-Bench, E4) (26.2 s)
+## Slide 8: Dynamic Sequence 4: 6-Class Surgical Motion Recognition (SimTraj-Bench, E4) (40.5 s)
 
-Here all six simulated surgical motion patterns play simultaneously under fast camera panning: sweep, grasp-cycle, pull, dissect-oscillate, insert, and withdraw. Red raw trails are severely distorted by camera motion, whereas teal 20-hertz stabilized trails recover the true tool kinematics, lifting six-class motion recognition from 50 to 59 percent up to 83 to 94 percent across camera policies.
+Here all six simulated surgical motion patterns play simultaneously under fast L3 camera panning: sweep, grasp-cycle, pull, dissect-oscillate, insert, and withdraw. Muted red trails show raw camera-frame tips distorted by scope panning, whereas steel-blue 20-hertz stabilized trails recover true tool kinematics. At fast L3 speed, chaining cuts camera error from 56.3 to 2.71 pixels and tip error from 48.0 to 1.85 pixels. Across all camera policies, 6-class motion accuracy jumps from 50 to 59 percent up to 83 to 94 percent.
 
-## Slide 9: Dynamic Sequence 4: Cross-Architecture Motion Drop & Blur Audit (E5-E6) (26.3 s)
+## Slide 9: Dynamic Sequence 5: Cross-Architecture Motion Drop & Blur Audit (E5-E6) (38.2 s)
 
-On CholecT50, fast Q5 camera motion lowers single-frame instrument AP by 8.5 to 10 points and verb AP by 6.5 to 7.2 points across ResNet-50, ConvNeXt-Tiny, and Swin-Tiny alike, hitting thin tools like scissors hardest. Sweeping synthetic motion blur to 24 pixels and matching sharpness shows exposure blur explains only 7 percent of this loss.
+On CholecT50, moving from calm Q1 to fast Q5 camera motion drops single-frame instrument AP by 8.5 to 10.0 points and verb AP by 6.5 to 7.2 points across ResNet-50, ConvNeXt-Tiny, and Swin-Tiny. In the middle panel, thin-shafted tools such as scissors, bipolar, and irrigator suffer the sharpest loss yet recover strongly with temporal filtering. On the right, sweeping synthetic motion blur up to 24 pixels and matching real Q5 sharpness shows that exposure blur explains only 7 percent of the high-motion drop.
 
-## Slide 10: Dynamic Sequence 5: Six-Route 1-fps Audit & 5.32x Transition Hazard (E7-E8) (28.3 s)
+## Slide 10: Dynamic Sequence 6: Six-Route 1-fps Audit & 5.32x Transition Hazard (E7-E8) (36.1 s)
 
-Auditing six one-hertz camera-motion fusion routes against matched controls reveals that none improve recognition, while strong ego pretraining hurts by 11.8 points. Moreover, because camera movement coincides with tool exchanges, step transition hazard surges 5.32 times in Q5. Motion discounting collapses Q5 transition AP to 54.8 percent, whereas our hazard-boosted filter lifts it to 81.9 percent.
+Auditing six canonical one-hertz camera-motion fusion routes against matched controls reveals that none improve recognition, while strong ego pretraining causes an 11.8-point negative transfer. Motion-discounted filtering also backfires because surgeons pan the camera while exchanging tools, raising step transition hazard 5.32 times from Q1 to Q5. Optimal causal gain therefore rises with motion, motion discounting collapses Q5 transition AP to 54.8 percent, and our hazard-boosted filter lifts it to 81.9 percent.
 
-## Slide 11: Dynamic Sequence 6: 45-s Clinical High-Motion Timeline (CholecT50 VID02, E8-E9) (25.5 s)
+## Slide 11: Dynamic Sequence 7: 45-s Clinical High-Motion Timeline (CholecT50 VID02, E8-E9) (35.4 s)
 
-This continuous 45-second clinical sequence from CholecT50 video two tracks recognition frame by frame. When optical flow spikes above 160 pixels per second, single-frame ResNet-50 drops both scissors and cut, while motion discounting lags at tool boundaries. Our three-backbone online causal and offline zero-phase fusion maintain accurate, stable predictions throughout every motion burst.
+This continuous 45-second clinical sequence from CholecT50 video two tracks scissors cutting tissue across repeated Q5 motion bursts exceeding 160 pixels per second. Watch the cursor advance second by second across camera flow, instrument presence, and cutting action probabilities. Single-frame ResNet-50 drops out sharply during camera shifts, while motion-discounted EMA lags behind tool entry and exit. Our three-backbone online causal and offline bidirectional fusion stay accurate and stable throughout every motion burst.
 
-## Slide 12: Dynamic Sequence 7: High-Motion Clinical Action-Triplet Sequences (E9) (23.8 s)
+## Slide 12: Dynamic Sequence 8: High-Motion Clinical Action-Triplet Sequences (E9) (33.1 s)
 
-We next inspect six diverse action triplets under sudden camera shifts up to 281 pixels per second, including retract, dissect, coagulate, clip, cut, and aspirate. Alternating consecutive frames highlights severe viewpoint jumps where single-frame CNNs and motion discounting fail, while multi-backbone fusion reliably recovers instrument, verb, and triplet probabilities.
+Here are six clinical consecutive frame pairs under sudden camera shifts from 53 up to 281 pixels per second. They span retracting gallbladder, dissecting, coagulating liver, clipping cystic duct, cutting, and aspirating fluid. Alternating frame t minus 1 and frame t beside each RAFT flow map reveals abrupt viewpoint jumps where single-frame CNNs and motion discounting fail. Across all six sequences, heterogeneous multi-backbone fusion restores reliable instrument, verb, and triplet scores.
 
-## Slide 13: Dynamic Sequence 8: Equal-Budget Diversity, Neural Heads & Calibration (E9) (24.3 s)
+## Slide 13: Dynamic Sequence 9: Equal-Budget Diversity, Neural Heads & Calibration (E9) (40.8 s)
 
-Five-fold ablations confirm that an equal-budget heterogeneous ensemble beats a three-seed homogeneous ensemble on every fold and cuts high-motion verb calibration error by 84 percent. On identical features, parameter-free score filtering with hierarchical calibration outperforms MS-TCN, GRU, Bi-Transformer, and standalone relational heads at 33 to 45 frames per second.
+Five-fold ablations confirm why heterogeneous fusion excels. Under an equal three-model budget, combining CNN, ConvNeXt, and Transformer backbones beats a three-seed homogeneous ensemble on all five folds and cuts Q5 verb calibration error by 84 percent. On identical features, parameter-free score filtering with hierarchical calibration outperforms MS-TCN, GRU, Bi-Transformer, and standalone relational decoders. Accuracy stays within 0.3 AP across a wide gain plateau while running at 33.3 to 45.0 frames per second on one A100 GPU.
 
-## Slide 14: Official 5-Fold SOTA Comparison on CholecT50 & CholecT45 (25.6 s)
+## Slide 14: Official 5-Fold SOTA Comparison on CholecT50 & CholecT45 (3.0 s)
 
-On official five-fold benchmarks, our online fusion beats all published online methods across all six metrics on CholecT50 and CholecT45, reaching 95.4 and 96.0 percent instrument AP. Offline, we set new highs on instruments, verbs, and targets, while noting that triplet AP of 40.4 and 41.7 trails specialized mixture-of-experts and graph ensembles.
+Official five-fold SOTA comparison on CholecT50 and CholecT45.
 
-## Slide 15: Limitations, Conclusions & Open-Source Reproducibility (15.9 s)
+## Slide 15: Limitations, Conclusions & Open-Source Reproducibility (3.0 s)
 
-In conclusion, separating 20-hertz trajectory chaining from one-hertz hazard-aware multi-backbone fusion makes surgical recognition reliable when the endoscope moves. All code, simulation benchmarks, and verification scripts are available on GitHub. Thank you.
+Thank you. Full code and benchmarks are on GitHub.
