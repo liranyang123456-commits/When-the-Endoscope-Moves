@@ -1,5 +1,5 @@
 - Camera motion lowers instrument AP 8.5-10.0 pts and verb AP 6.5-7.2 pts
-- 20-Hz warp chaining cuts 5-s StereoMIS camera ATE 60% and tool ATE 31-39%
+- MAF-Track 20-Hz chaining cuts 5-s camera ATE 60% and tool ATE 31-39%
 - Six 1-fps camera-motion fusion routes fail to beat matched CholecT50 controls
 - Five-fold transition hazard surge under motion breaks quality-discounted EMA
-- Multi-backbone fusion hits 96.6% I, 73.3% V, 41.7% IVT on CholecT45 (45 FPS)
+- Multi-backbone MAF hits 96.6% I, 73.3% V, 41.7% IVT on CholecT45 at 45 FPS
