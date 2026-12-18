@@ -124,8 +124,8 @@ def build():
     top_y, top_h = 0.412, 0.576
     rbox(ax, 0.008, top_y, 0.984, top_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.15, r=0.010, zorder=1)
     banner(ax, 0.008, top_y + top_h - 0.041, 0.984, 0.041,
-           "(a) Proposed Leak-Free Multi-Backbone Temporal Score Fusion & Hierarchical Triplet Calibration Architecture",
-           dark=True, fs=7.5, zorder=4)
+           "(a) Proposed MAF Architecture: Multi-Backbone Temporal Score Fusion & Hierarchical Triplet Calibration",
+           dark=True, fs=7.4, zorder=4)
 
     cy = top_y + 0.012
     ch = 0.511
@@ -227,7 +227,7 @@ def build():
     curved_arrow(ax, s3x + s3w - 0.024, cy + 0.215, s3x + 0.024, cy + 0.215, rad=-0.08, lw=1.1, ms=8.0, ls="--", halo=False)
 
     rbox(ax, s3x + 0.007, cy + 0.110, s3w - 0.014, 0.088, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, zorder=3)
-    ax.text(s3x + s3w / 2, cy + 0.178, "Online Causal EMA / Property 5 Boost", ha="center", va="center",
+    ax.text(s3x + s3w / 2, cy + 0.178, "Online Causal EMA / Hazard Boost", ha="center", va="center",
             fontsize=5.45, fontweight="normal", color=PAL["ink"], zorder=5)
     ax.text(s3x + s3w / 2, cy + 0.138, "Zero future lookahead (<0.01 ms)\nAvoids 5.32× Q5 transition-lag collapse",
             ha="center", va="center", fontsize=5.15, color=PAL["ink"], linespacing=1.28, zorder=5)
@@ -290,7 +290,7 @@ def build():
     bx = b_xs[0]
     rbox(ax, bx, bot_y, cw, bot_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.1, r=0.010, zorder=1)
     banner(ax, bx, bot_y + bot_h - 0.037, cw, 0.037,
-           "(b1) 20-Hz Chained Warp & Trajectory Stabilizer", dark=True, fs=6.7)
+           "(b1) MAF-Track: 20-Hz Chained Warp Stabilizer", dark=True, fs=6.7)
     rbox(ax, bx + 0.007, bot_y + 0.096, cw - 0.014, 0.240, zorder=2)
 
     place_tilted_frame(ax, A["sm_left"],  bx + 0.015, bot_y + 0.132, 0.048, 0.180, shear_y=0.17, zorder=4)

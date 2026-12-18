@@ -1,26 +1,62 @@
 %==============================================================================
-\section{Problem formulation and methodology}\label{sec:method}
+\section{Methodology: The Motion-Aware Fusion (MAF) Framework}\label{sec:method}
 %==============================================================================
 
-We develop a unified theoretical, diagnostic, and multi-backbone fusion
-framework for laparoscopic instrument, action, and trajectory understanding
-under camera ego-motion (architecture detailed in Fig.~\ref{fig:architecture}). Section~\ref{sec:method-problem} derives the exact
-projective geometry and identifiability bounds for two-frame and chained
-multi-frame camera ego-motion estimation, including inverse-warp instrument
-trajectory stabilization. Sections~\ref{sec:method-motion} and~\ref{sec:sim}
-specify our multi-source measurement protocols on CholecT50, StereoMIS, and the
-calibrated 2.5-D simulator (extended to SimTraj-Bench, Fig.~\ref{fig:sim_showcase}). Section~\ref{sec:method-rec}
-formalizes the parallel visual encoders, derives
-the corruption--transition hazard trade-off for causal filtering and the
-variance-reduction analysis for heterogeneous zero-phase multi-backbone fusion,
-and defines the six-route motion-fusion audit. Section~\ref{sec:method-stats}
-formalizes the paired statistical testing protocol. Primary mathematical
-symbols are summarized in Table~\ref{tab:notation}.
+To resolve surgical instrument recognition, action triplet understanding, and
+continuous tool trajectory recovery under active camera ego-motion, we develop
+\textbf{Motion-Aware Fusion (MAF)}, a unified two-regime framework whose overall
+architecture is detailed in Fig.~\ref{fig:architecture}. The core design stems
+from separating two physical time scales that existing surgical pipelines
+conflate. At high frame rates ($\ge 20$\,Hz), camera ego-motion between
+consecutive frames stays well inside local feature tracking radii and can be
+recovered by composing short-step geometric warps whenever camera speed exceeds
+coherent organ drift. At the standard 1-fps annotation rate of surgical
+recognition benchmarks, by contrast, single-step camera warps break down
+under large repositioning leaps and coherent tissue motion, while quality-based
+temporal down-weighting lags behind sudden instrument exchanges.
+
+Consequently, MAF partitions its operation into two complementary branches:
+\begin{enumerate}
+  \item \textbf{MAF-Track (Video-Rate Trajectory Stabilization, $\ge 20$\,Hz).}
+        For continuous camera and instrument tracking, MAF-Track masks the
+        endoscope rim, tracks classical Shi--Tomasi features at $\ge 20$\,Hz,
+        gates 8-DOF RANSAC homographies, and chains inverse warps to map
+        camera-frame tool centroids and distal tips back into a stabilized
+        tissue reference frame without deep optical flow.
+  \item \textbf{MAF and MAF-Lite (1-fps Heterogeneous Score-Space Recognition).}
+        For clinical 1-fps semantic recognition, \textbf{MAF} replaces unstable
+        1-s warp subtraction with leak-free score-space fusion across three
+        architecturally distinct backbone families (ResNet-50, ConvNeXt-T, and
+        Swin-T), paired with hierarchical component--triplet calibration
+        (\texttt{hCal}) and two hazard-aware filtering modes: causal exponential
+        smoothing for real-time intraoperative streaming (\textbf{MAF-Online},
+        optionally blended with Relational Triplet Attention Decoding,
+        \textbf{MAF-Online + RTAD}) and zero-phase bidirectional smoothing for
+        offline analysis (\textbf{MAF-Offline}, including multi-scale
+        aggregation \textbf{MAF-Offline MS} and logit-space ablation). Dropping
+        the lower-capacity ResNet-50 triplet head yields a compact
+        two-backbone configuration (\textbf{MAF-Lite}, ConvNeXt-T + Swin-T)
+        tailored for higher throughput and composite triplet accuracy.
+\end{enumerate}
+
+The remainder of this section constructs MAF step by step:
+Section~\ref{sec:method-problem} derives the 3-D $\mathrm{SE}(3)$ projective
+geometry, finite-sample identifiability limits, and coherent tissue-drift
+obstruction governing camera motion estimation; Section~\ref{sec:method-track}
+presents the MAF-Track chaining algorithm and trajectory error propagation;
+Section~\ref{sec:method-motion} specifies our unfiltered clinical, robotic, and
+calibrated 2.5-D simulation protocols (Simulator~v3 and SimTraj-Bench);
+Section~\ref{sec:method-rec} details the MAF / MAF-Lite recognition pipelines,
+derives the corruption--transition hazard trade-off and cross-architecture
+variance-reduction conditions, and defines the neural sequence baselines and
+six controlled 1-fps motion-fusion routes; and Section~\ref{sec:method-stats}
+formalizes our statistical testing protocol. Primary mathematical symbols are
+listed in Table~\ref{tab:notation}.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.99\textwidth]{figs/fig_architecture.pdf}
-\caption{Detailed neural network and multi-backbone fusion architecture with explicit tensor dimensions and parameter counts. \textbf{(a)}~Proposed leak-free recognition pipeline: $448\times 448$ clinical laparoscopic frames feed three complementary visual families (ResNet-50 3-seed CNN, ConvNeXt-Tiny depthwise ConvNet, and Swin-Tiny Vision Transformer) with parallel 4-task heads (6~instruments, 10~verbs, 15~targets, 100~triplets), followed by validation-tuned convex simplex score fusion, online causal EMA or offline zero-phase bi-EMA hazard-aware filtering, and hierarchical component--triplet calibration (with optional RTAD residual blending). \textbf{(b1)}~Video-rate 20-Hz chained LK+RANSAC homography stabilizer for camera and ego-compensated instrument trajectories. \textbf{(b2)}~StillNet encoder--decoder UNet used in the simulator identifiability audit. \textbf{(b3)}~Causal dilated TCN with FiLM motion gating used in the 1-fps camera-motion fusion audit.}
+\caption{Detailed neural network and multi-backbone fusion architecture of the proposed MAF framework with explicit tensor dimensions and parameter counts. \textbf{(a)}~MAF 1-fps recognition pipeline: $448\times 448$ clinical laparoscopic frames feed three complementary visual families (ResNet-50 3-seed CNN, ConvNeXt-Tiny depthwise ConvNet, and Swin-Tiny Vision Transformer; \textbf{MAF-Lite} retains ConvNeXt-T + Swin-T) with parallel 4-task heads (6~instruments, 10~verbs, 15~targets, 100~triplets), followed by validation-tuned convex simplex score fusion, \textbf{MAF-Online} causal EMA or \textbf{MAF-Offline} zero-phase bi-EMA hazard-aware filtering, and hierarchical component--triplet calibration (\texttt{hCal}, with optional RTAD residual blending). \textbf{(b1)}~\textbf{MAF-Track} video-rate 20-Hz chained LK+RANSAC homography stabilizer for camera and ego-compensated instrument trajectories. \textbf{(b2)}~StillNet encoder--decoder U-Net used in the simulator identifiability audit. \textbf{(b3)}~Causal dilated TCN with FiLM motion gating used in the 1-fps camera-motion fusion audit.}
 \label{fig:architecture}
 \end{figure*}
 
@@ -36,608 +72,568 @@ symbols are summarized in Table~\ref{tab:notation}.
 Symbol & Meaning & Symbol & Meaning\\
 \midrule
 $\Om\subset\mathbb{R}^2$ & Eroded circular endoscope aperture & $y_t\in\{0,1\}$ & Binary class presence label at frame $t$\\
-$I_t, F(x)$ & Frame $t$ and dense optical flow at pixel $x\in\Om$ & $p_t, q_t\in[0,1]$ & Raw single-frame and temporally filtered scores\\
-$K, (R, \mathbf{t})$ & Camera intrinsics and 3D $\mathrm{SE}(3)$ ego-motion & $a, a_t\in(0,1]$ & Constant and motion-conditioned EMA gains\\
+$I_t, F(x), F_{\mathrm{cam}}(x)$ & Frame $t$, dense flow, and StereoMIS camera flow at $x\in\Om$ & $p_t, q_t\in[0,1]$ & Raw single-frame and temporally filtered scores\\
+$K, (R, \mathbf{t}), \mathbf{c}$ & Intrinsics, $\mathrm{SE}(3)$ camera motion, and principal point & $a, a_t\in(0,1]$ & Constant and motion-conditioned EMA gains\\
 $H\in\mathcal{H}, \mathbf{h}$ & $3\times 3$ planar homography (8 DOF) and vectorization & $m_t, m_0$ & Inter-frame motion magnitude and scale parameter\\
 $W_H(x), S_{\mathrm{par}}(x)$ & Camera planar warp $\pi(H\tilde{x})-x$ and depth parallax & $\delta^2(m)$ & Conditional step transition hazard $\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$\\
-$S(x),\varepsilon(x)$ & Total non-planar scene flow and estimation noise & $\sigma^2(m)$ & Conditional squared single-frame error $\E[(p_t-y_t)^2\mid m_t{=}m]$\\
-$\Rset,\alpha, \kappa(J_{\Rset})$ & Still set $\{x\in\Om:S(x)=0\}$, ratio $|\Rset|/|\Om|$, Jacobian cond.~no. & $V_{t-1}, a_t^*(m)$ & Prior filtered squared error and MSE-optimal causal gain\\
-$L, N(H), c_\tau$ & Lattice, inlier count within $\tau$\,px, coherent share $N(\hat{H})/|L|$ & $q_t^{\mathrm{bi}}, \rho_{kl}$ & Offline zero-phase bi-EMA score and residual correlation\\
-$d_{\mathrm{disp}}, F_{\mathrm{cam}}$ & Fitted-warp corner displacement and StereoMIS camera flow & $S_{t,j}^{\mathrm{cons}}, S_{t,j}^{\mathrm{hcal}}$ & Factorized consistency and hierarchical calibrated triplet score\\
-$\hat{H}_{\mathrm{chain}}, \hat{H}_{0\leftarrow t}, \hat{u}_t^{\mathrm{tis}}$ & Composed/inverse 20-Hz warps and stabilized tool trajectory & $M, \mathbf{w}\in\Delta^{M-1}, \gamma$ & Backbone count, simplex fusion weights, and factor exponent\\
+$S(x),\varepsilon(x)$ & Total non-planar scene motion and isotropic flow noise & $\sigma^2(m)$ & Conditional single-frame MSE $\E[(p_t-y_t)^2\mid m_t{=}m]$\\
+$\Rset,\alpha, n_{\Rset}, \kappa(J_{\Rset})$ & Still set $\{x\in\Om:S(x)=0\}$, ratio $|\Rset|/|\Om|$, samples, cond.~no. & $V_{t-1}(m), a_t^*(m)$ & Prior filtered MSE and optimal causal EMA gain\\
+$L, N(H), c_\tau, \mathcal{M}_{\mathrm{tis}}$ & Lattice, inlier count within $\tau$\,px, coherent share, drifting tissue & $q_t^{\mathrm{bi}}, \rho_{kl}(m)$ & Offline zero-phase bi-EMA score and residual correlation\\
+$d_{\mathrm{disp}}, \hat{H}_{\mathrm{chain}}$ & Fitted-warp corner displacement and composed forward warp & $S_{t,j}^{\mathrm{cons}}, S_{t,j}^{\mathrm{hcal}}$ & Factorized consistency and hierarchical calibrated triplet score\\
+$\hat{H}_{0\leftarrow t}, u_t^{\mathrm{cam}}, \hat{u}_t^{\mathrm{tis}}$ & Inverse stabilizing warp and raw/compensated tool point & $M, \mathbf{w}\in\Delta^{M-1}, \gamma$ & Backbone count, simplex fusion weights, and factor exponent\\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
-\subsection{Projective geometry, identifiability, and trajectory stabilization}\label{sec:method-problem}
+\subsection{Projective camera geometry and two-frame identifiability}\label{sec:method-problem}
 
-\emph{Problem.} In laparoscopic video $V=\{I_t\}$, recognition benchmarks
-annotate frames at 1\,fps with binary presence labels $y_t^{(c)}\in\{0,1\}$ for
-instrument, action verb, anatomical target, and instrument--verb--target
-triplet classes $c$, while instrument tracking requires recovering continuous
-tissue-frame tool trajectories $\{u_t^{\mathrm{tis}}\}$. Existing decoupling
-pipelines estimate camera motion between $I_{t-1}$ and $I_t$ from apparent
+In laparoscopic video $V=\{I_t\}$, instrument and action recognition benchmarks
+evaluate frame-level predictions across semantic classes $y_t^{(c)}\in\{0,1\}$,
+whereas tool tracking seeks continuous tissue-coordinate trajectories
+$\{u_t^{\mathrm{tis}}\}$. Standard camera-decoupling methods estimate an 8-DOF
+background homography $\hat{H}$ between $I_{t-1}$ and $I_t$ from apparent
 pixel flow $F:\Om\to\mathbb{R}^2$ inside the circular endoscope aperture
-$\Om\subset\mathbb{R}^2$ and subtract it before recognition or tracking. Yet
-apparent pixel motion blends rigid 3D camera ego-motion, depth parallax,
-instrument articulation, and deformable tissue drift. Without explicit
-identifiability and error-propagation bounds, neither a 1-s homography fit nor
-a multi-second trajectory compensation can be guaranteed to recover the camera.
+$\Om\subset\mathbb{R}^2$ and subtract its induced warp before tracking or
+classification. However, applying homography subtraction directly across 1-s
+clinical intervals treats camera recovery as unconditionally well-posed,
+ignoring out-of-plane perspective parallax, insufficient rigid background
+support, and whole-organ tissue drift.
 
-\emph{Our approach.} We derive a complete five-step geometric chain:
-(i)~projecting 3D $\mathrm{SE}(3)$ rigid camera motion onto a reference tissue
-plane with an explicit depth-parallax residual bound (Property~\ref{lem:se3});
-(ii)~showing both algebraic non-uniqueness without a still set and the
-finite-sample Gauss--Markov variance bound controlled by the spatial support of
-$\Rset$ (Property~\ref{prop:nonunique}); (iii)~establishing the coherent
-tissue-drift consensus obstruction (Property~\ref{prop:dominant}); and
-(iv)~bounding 20-Hz chained homography composition and inverse-warp instrument
-trajectory stabilization error (Property~\ref{cor:threshold}).
+To establish the exact conditions under which a two-frame warp recovers true
+endoscope motion, let $K=\bigl[\begin{smallmatrix}A & \mathbf{c}\\
+\mathbf{0}^\top & 1\end{smallmatrix}\bigr]\in\mathbb{R}^{3\times 3}$ be the
+calibrated endoscopic intrinsic matrix, where
+$A=\mathrm{diag}(f_x,f_y)$ captures focal scales ($f_{\max}=\max(f_x,f_y)$) and
+$\mathbf{c}=(c_x,c_y)^\top$ denotes the principal point. Let
+$(R,\mathbf{t})\in\mathrm{SE}(3)$ denote the rigid 3-D camera transformation
+mapping scene coordinates $X$ at frame $t-1$ to $X'=RX+\mathbf{t}$ at frame
+$t$. A rigid surface point $X$ with positive depth $Z(x)>0$ projects to
+homogeneous image coordinates $\tilde{x}=(x_1,x_2,1)^\top = Z(x)^{-1}KX$, and
+we denote perspective division on positive-depth rays ($w_3>0$) by
+$\pi(w_1,w_2,w_3)=(w_1/w_3,w_2/w_3)^\top$.
 
-\emph{3D-to-2D ego-motion decomposition.} Let $K\in\mathbb{R}^{3\times 3}$ be
-the endoscopic intrinsic matrix and let $(R,\mathbf{t})\in\mathrm{SE}(3)$ be
-the rigid camera motion from $I_{t-1}$ to $I_t$. Let a 3D surface point $X$ in
-the camera frame at $t-1$ have depth $Z(x)>0$ and project to homogeneous pixel
-$\tilde{x}=(x_1,x_2,1)^\top \propto K X$. Approximate the local background
-organ surface by a reference plane $\mathbf{n}^\top X = d_0$ ($d_0>0$,
-$\|\mathbf{n}\|_2=1$) with plane depth $Z_{\mathrm{pl}}(x)=d_0/(\mathbf{n}^\top K^{-1}\tilde{x})$.
-
-\begin{property}[Planar homography plus depth-parallax decomposition]\label{lem:se3}
-For any rigid background point $X$ with inverse-depth deviation
-$\Delta\rho(x)=Z(x)^{-1}-Z_{\mathrm{pl}}(x)^{-1}$ from the reference plane
-$(\mathbf{n}, d_0)$, the exact camera-induced pixel flow satisfies
+Approximating the local background organ surface by a reference plane
+$\mathbf{n}^\top X = d_0$ ($d_0>0$, $\|\mathbf{n}\|_2=1$, with unit normal
+$\mathbf{n}$ directed into the viewing half-space so that plane depth
+$Z_{\mathrm{pl}}(x)=d_0/(\mathbf{n}^\top K^{-1}\tilde{x})>0$ on $\Om$), let
+$\Delta\rho(x)=Z(x)^{-1}-Z_{\mathrm{pl}}(x)^{-1}$ measure local inverse-depth
+deviation from the plane. Substituting
+$Z(x)^{-1}=d_0^{-1}\mathbf{n}^\top K^{-1}\tilde{x}+\Delta\rho(x)$ into the
+transformed projection at frame $t$ yields
 \begin{equation}\label{eq:se3-proj}
-  F_{\mathrm{cam}}(x) \;=\; W_H(x) + S_{\mathrm{par}}(x), \qquad
+  \frac{1}{Z(x)} K X'
+  \;=\; H\tilde{x} + \Delta\rho(x)\,K\mathbf{t}, \qquad
   H \;=\; K\!\left(R + \frac{\mathbf{t}\mathbf{n}^\top}{d_0}\right)\!K^{-1},
 \end{equation}
-where $W_H(x)=\pi(H\tilde{x})-x$ ($
-\pi(u_1,u_2,u_3)=(u_1/u_3,u_2/u_3)^\top$) is the exact planar homography warp
-and the out-of-plane parallax residual is bounded by
+so the exact camera-induced pixel flow decomposes cleanly as
+$F_{\mathrm{cam}}(x) = W_H(x) + S_{\mathrm{par}}(x)$, where
+$W_H(x)=\pi(H\tilde{x})-x$ is the planar homography warp and
+$S_{\mathrm{par}}(x)=\pi\bigl(H\tilde{x}+\Delta\rho(x)K\mathbf{t}\bigr)-\pi(H\tilde{x})$
+is the out-of-plane depth-parallax residual. Setting $\mathbf{u}=H\tilde{x}$
+($u_3>0$), $\mathbf{v}=\mathbf{u}+\Delta\rho(x)K\mathbf{t}$ with positive
+projective depth factor $v_3=Z'(x)/Z(x)>0$, and $x'=\pi(H\tilde{x})$, direct
+expansion gives $\pi(\mathbf{v})-x'=v_3^{-1}(\mathbf{v}_{1:2}-v_3 x')
+= v_3^{-1}\Delta\rho(x)\bigl(A\mathbf{t}_{1:2}+t_3(\mathbf{c}-x')\bigr)$,
+where $\mathbf{t}=(\mathbf{t}_{1:2}^\top, t_3)^\top$. Applying Cauchy--Schwarz
+yields the exact pixel-wise parallax bound
 \begin{equation}\label{eq:parallax-bound}
   \|S_{\mathrm{par}}(x)\|_2 \;\le\;
-  \frac{f_{\max}\,\|\mathbf{t}\|_2\,|\Delta\rho(x)|}{\underline{\lambda}(x)},
+  \frac{\|\mathbf{t}\|_2\,|\Delta\rho(x)|\,\sqrt{f_{\max}^2 + \|\pi(H\tilde{x})-\mathbf{c}\|_2^2}}{(H\tilde{x}+\Delta\rho(x)K\mathbf{t})_3}.
 \end{equation}
-with $f_{\max}=\max(f_x,f_y)$ the largest focal scale of $K$ and $\underline{\lambda}(x)=\min\bigl((H\tilde{x})_3,(H\tilde{x}+\Delta\rho(x)K\mathbf{t})_3\bigr)>0$
-the minimum projective depth factor at $t$. Under pure camera rotation
-($\mathbf{t}=\mathbf{0}$) or planar tissue ($\Delta\rho\equiv 0$), $S_{\mathrm{par}}\equiv 0$.
-\end{property}
+Under pure camera rotation ($\mathbf{t}=\mathbf{0}$) or strictly planar tissue
+($\Delta\rho\equiv 0$), $S_{\mathrm{par}}\equiv 0$. Conversely, large axial or
+lateral endoscope translations over curved anatomy generate systematic
+non-planar residuals that scale inversely with the minimum scene depth ratio.
 
-\begin{proof}
-At frame $t$, the rigidly transformed point is $X'=RX+\mathbf{t}$. Dividing
-by $Z(x)$ and substituting $Z(x)^{-1}=Z_{\mathrm{pl}}(x)^{-1}+\Delta\rho(x)$
-with $Z_{\mathrm{pl}}(x)^{-1}=d_0^{-1}\mathbf{n}^\top K^{-1}\tilde{x}$ gives
-\begin{equation*}
-  \frac{1}{Z(x)} K X'
-  = K\!\left(R + \frac{\mathbf{t}\mathbf{n}^\top}{d_0}\right)\!K^{-1}\tilde{x}
-    + \Delta\rho(x)\,K\mathbf{t}
-  = H\tilde{x} + \Delta\rho(x)\,K\mathbf{t}.
-\end{equation*}
-Applying $\pi(\cdot)$ and comparing $\pi(H\tilde{x}+\Delta\rho(x)K\mathbf{t})$
-with $\pi(H\tilde{x})$ via the Lipschitz bound on perspective division on the
-image cone yields
-$\|S_{\mathrm{par}}(x)\|_2 = \|\pi(H\tilde{x}+\Delta\rho(x)K\mathbf{t})-\pi(H\tilde{x})\|_2
-\le f_{\max}\|\mathbf{t}\|_2|\Delta\rho(x)|/\underline{\lambda}(x)$,
-where $\underline{\lambda}(x)=\min((H\tilde{x})_3, (H\tilde{x}+\Delta\rho K\mathbf{t})_3)>0$.
-\end{proof}
-
-Absorbing $S_{\mathrm{par}}(x)$, instrument articulation, and soft-tissue
-deformation into the total non-planar scene motion $S(x)$, the dense optical
-flow on $\Om$ decomposes as
+In vivo, observed dense optical flow $F(x)$ blends the planar camera warp
+$W_H(x)$ with non-planar motion $S(x)$ (combining $S_{\mathrm{par}}(x)$,
+instrument articulation, and soft-tissue deformation) plus zero-mean isotropic
+estimation noise $\varepsilon(x)$ ($\E[\varepsilon(x)]=0$,
+$\mathrm{Cov}(\varepsilon(x))=\sigma_\varepsilon^2 I_2$, where $I_2$ is the
+$2\times 2$ identity matrix):
 \begin{equation}\label{eq:mixture}
-  F(x) \;=\; W_H(x) \;+\; S(x) \;+\; \varepsilon(x),
+  F(x) \;=\; W_H(x) \;+\; S(x) \;+\; \varepsilon(x).
 \end{equation}
-where $\varepsilon(x)$ is zero-mean isotropic flow noise with covariance
-$\sigma_\varepsilon^2 I_2$ ($I_2$ denoting the $2\times 2$ identity matrix). Denoting pixel-area cardinality by $|\cdot|$, we define the rigid \emph{still set} and \emph{still ratio} as
+To analyze how much geometric support an estimator possesses, we define the
+rigid \emph{still set} $\Rset$ and \emph{still ratio} $\alpha$ inside $\Om$
+(with area/cardinality $|\cdot|$) as
 \begin{equation}\label{eq:staticset}
   \Rset \;=\; \{\,x\in\Om \,:\, S(x)=0\,\}, \qquad \alpha \;=\; \frac{|\Rset|}{|\Om|}.
 \end{equation}
 
-\begin{property}[Identifiability and finite-sample support variance bound]\label{prop:nonunique}
-Let $\mathcal{H}$ be the 8-DOF planar homography group and $F$ a flow field on
-$\Om$.
-\begin{enumerate}
-  \item \emph{Non-uniqueness without a still set:} For every $H'\in\mathcal{H}$,
-        setting $S'=F-W_{H'}$ satisfies~\eqref{eq:mixture} exactly with
-        $\varepsilon\equiv 0$; thus $H$ is unidentifiable without a prior on $S$.
-  \item \emph{Exact algebraic recovery:} Under $S|_{\Rset}\equiv 0$ and
-        $\varepsilon\equiv 0$, $H$ is uniquely determined up to scale whenever
-        $\Rset$ contains four points in general position.
-  \item \emph{Finite-sample support sensitivity:} For $n_{\Rset}=|\Rset\cap L|$
-        noisy correspondences $x_i'=x_i+W_H(x_i)+\varepsilon_i$ ($\E[\varepsilon_i]=0$,
-        $\mathrm{Cov}(\varepsilon_i)=\sigma_\varepsilon^2 I_2$) linearized around
-        $H$ via the $2n_{\Rset}\times 8$ Jacobian $J_{\Rset}=\partial W_H/\partial\mathbf{h}$,
-        the Gauss--Markov covariance of the optimal unbiased estimate $\hat{\mathbf{h}}$
-        satisfies
-        \begin{equation}\label{eq:gm-bound}
-          \mathrm{tr}\bigl(\mathrm{Cov}(\hat{\mathbf{h}})\bigr)
-          \;=\; \sigma_\varepsilon^2\,\mathrm{tr}\!\left((J_{\Rset}^\top J_{\Rset})^{-1}\right)
-          \;\ge\; \frac{8\,\sigma_\varepsilon^2}{\lambda_{\max}(J_{\Rset}^\top J_{\Rset})}
-          \;\propto\; \frac{\kappa(J_{\Rset})^2\,\sigma_\varepsilon^2}{n_{\Rset}\,\mathrm{Var}_x(\Rset)},
-        \end{equation}
-        where $\kappa(J_{\Rset})=\sqrt{\lambda_{\max}(J_{\Rset}^\top J_{\Rset})/\lambda_{\min}(J_{\Rset}^\top J_{\Rset})}$ is the spectral condition number ($\lambda_{\max},\lambda_{\min}$ denoting largest and smallest eigenvalues) and
-        $\mathrm{Var}_x(\Rset)$ the spatial coordinate variance of pixels in $\Rset$ across $\Om$.
-\end{enumerate}
-\end{property}
+Three structural limits follow directly from~\eqref{eq:mixture}--\eqref{eq:staticset}:
 
-\begin{proof}
-Part~(1) follows immediately from $W_{H'}+(F-W_{H'})=F$. For Part~(2), each
-point $x_i\in\Rset$ imposes two linear DLT constraints
-$(\tilde{x}_i'\times H\tilde{x}_i)_{1:2}=0$ on the 8 independent parameters
-$\mathbf{h}\in\mathbb{R}^8$ (after fixing $H_{33}=1$); four points with no
-three collinear yield rank-8 linear system $A_{\Rset}\mathbf{h}=\mathbf{b}$,
-fixing $H$ uniquely. For Part~(3), first-order Taylor expansion around true
-$\mathbf{h}^*$ gives $\mathbf{r}=J_{\Rset}(\hat{\mathbf{h}}-\mathbf{h}^*)+\boldsymbol{\varepsilon}$,
-so the Gauss--Markov estimator $\hat{\mathbf{h}}-\mathbf{h}^*=(J_{\Rset}^\top J_{\Rset})^{-1}J_{\Rset}^\top\boldsymbol{\varepsilon}$
-has covariance $\sigma_\varepsilon^2(J_{\Rset}^\top J_{\Rset})^{-1}$. Its trace
-scales as $\sum_{q=1}^8 \lambda_q^{-1}$, which is governed by the smallest
-eigenvalue $\lambda_{\min}(J_{\Rset}^\top J_{\Rset})=\lambda_{\max}/\kappa(J_{\Rset})^2$.
-Because the columns of $J_{\Rset}$ contain monomials $(1, x_1, x_2, x_1^2, x_1 x_2, x_2^2)$,
-shrinking either cardinality $n_{\Rset}\propto\alpha$ or spatial spread
-$\mathrm{Var}_x(\Rset)$ collapses $\lambda_{\min}$ and inflates
-$\kappa(J_{\Rset})$ quadratically, explaining why small pure masks fail under
-nonzero noise $\sigma_\varepsilon>0$.
-\end{proof}
+\emph{(1)~Identifiability and finite-sample spatial support conditioning.} Without a
+prior on $S$, any $H'\in\mathcal{H}$ satisfies~\eqref{eq:mixture} noiselessly
+by setting $S'=F-W_{H'}$; camera ego-motion is thus algebraically
+unidentifiable from $F$ alone. When $S|_{\Rset}\equiv 0$ and $\varepsilon\equiv 0$,
+each pixel $x_i\in\Rset$ imposes two Direct Linear Transform constraints
+$(\tilde{x}_i'\times H\tilde{x}_i)_{1:2}=0$ on the homogeneous homography
+parameters (normalized via $\|\mathbf{h}\|_2=1$, or $H_{33}=1$ for forward-facing
+endoscopic views), fixing the 8-DOF vector $\mathbf{h}\in\mathbb{R}^8$ uniquely
+whenever $\Rset$ contains four points with no three collinear. Under nonzero
+estimation noise $\sigma_\varepsilon>0$, however, linearizing $W_H$ over
+$n_{\Rset}=|\Rset\cap L|$ sampled lattice correspondences $L\subset\Om$ via the
+$2n_{\Rset}\times 8$ Jacobian $J_{\Rset}=\partial W_H/\partial\mathbf{h}$
+shows that the Gauss--Markov optimal unbiased estimator
+$\hat{\mathbf{h}}-\mathbf{h}^*=(J_{\Rset}^\top J_{\Rset})^{-1}J_{\Rset}^\top\boldsymbol{\varepsilon}$
+has covariance $\mathrm{Cov}(\hat{\mathbf{h}})=\sigma_\varepsilon^2(J_{\Rset}^\top J_{\Rset})^{-1}$.
+Denoting the eigenvalues of $J_{\Rset}^\top J_{\Rset}$ by
+$\lambda_{\max}\ge \dots \ge \lambda_{\min}>0$ and its spectral condition
+number by $\kappa(J_{\Rset})=\sqrt{\lambda_{\max}/\lambda_{\min}}$, the trace
+covariance $\sum_{q=1}^8 \lambda_q^{-1}$ satisfies
+\begin{equation}\label{eq:gm-bound}
+  \frac{\sigma_\varepsilon^2}{\lambda_{\min}(J_{\Rset}^\top J_{\Rset})}
+  \;\le\; \mathrm{tr}\bigl(\mathrm{Cov}(\hat{\mathbf{h}})\bigr)
+  \;=\; \sigma_\varepsilon^2\,\mathrm{tr}\!\left((J_{\Rset}^\top J_{\Rset})^{-1}\right)
+  \;\le\; \frac{8\,\sigma_\varepsilon^2\,\kappa(J_{\Rset})^2}{\lambda_{\max}(J_{\Rset}^\top J_{\Rset})}.
+\end{equation}
+Because the rows of $J_{\Rset}$ depend on coordinate monomials
+$(1, x_1, x_2, x_1'x_1, x_1'x_2, x_2'x_2)$ (reducing to degree-2 monomials near
+$H=I$), shrinking either sample count $n_{\Rset}\propto\alpha$ or the spatial
+spread $\mathrm{Var}_x(\Rset)$ across $\Om$ makes columns nearly collinear,
+collapsing $\lambda_{\min}$ and inflating $\kappa(J_{\Rset})^2$ quadratically.
+Algebraic uniqueness on small patches therefore fails under realistic flow noise.
 
-A second, structural obstruction arises when deformable tissue moves coherently
-as a body across the field of view:
-
-\begin{property}[Consensus returns the dominant coherent motion]\label{prop:dominant}
-Let $L\subset\Om$ be a finite evaluation lattice, let
-$N(H)=\sum_{x\in L}\ind{\|F(x)-W_H(x)\|_2\le\tau}$ count lattice points
-consistent with $H$ within Euclidean tolerance $\tau>0$ (where $\ind{\cdot}\in\{0,1\}$ is the indicator function), and let
-$\hat{H}=\arg\max_{H\in\mathcal{H}}N(H)$. Suppose there exists a coherently
-moving tissue region $T\subseteq\Om$ and a homography $H_T\in\mathcal{H}$ such
-that $\|F(x)-W_{H_T}(x)\|_2\le\tau$ for all $x\in T\cap L$, and no competing
-hypothesis achieves support exceeding $\max(|\Rset\cap L|, |T\cap L|)$. Then
-$\hat{H}=H_T$ whenever $|T\cap L|>|\Rset\cap L|$, regardless of the true
-camera homography $H$. If tissue drifts coherently at speed
-$v_{\mathrm{tis}}$ while the camera induces speed $v_{\mathrm{cam}}$, the
-resulting estimation error satisfies $\mathrm{err}(\hat{H})\ge v_{\mathrm{tis}}$,
-so positive skill~\eqref{eq:skill} requires
-$v_{\mathrm{cam}} > v_{\mathrm{tis}}$.
-\end{property}
-
-\begin{proof}
-By hypothesis, $N(H_T)\ge |T\cap L|>|\Rset\cap L|\ge N(H)$ for any warp
-supported only on $\Rset$, so the global consensus maximizer selects $\hat{H}=H_T$
-instead of $H$. When tissue moves coherently over $T$ with velocity
-$\mathbf{v}_{\mathrm{tis}}$ relative to the world frame, the apparent flow on $T$
-is $W_H+\mathbf{v}_{\mathrm{tis}}$, so fitting $H_T$ absorbs the tissue drift
-into the estimated warp with error $\|W_{H_T}-W_H\|_2 \approx v_{\mathrm{tis}}$
-while identity error is $\|W_H\|_2 \approx v_{\mathrm{cam}}$. Substituting into
-$\mathrm{Skill}=1-\mathrm{err}(\hat{H})/\mathrm{err}(\mathrm{id})$ yields
-$\mathrm{Skill} \approx 1 - v_{\mathrm{tis}}/v_{\mathrm{cam}} > 0$
-if and only if $v_{\mathrm{cam}} > v_{\mathrm{tis}}$.
-\end{proof}
-
-\begin{property}[20-Hz chaining and ego-compensated trajectory stabilization]\label{cor:threshold}
-Over a multi-second window $t\in\{0,\dots,T\}$ sampled at rate $f_s$ (step
-$\Delta t=1/f_s$, $K=T$ steps), let $H_{0\leftarrow t}=\prod_{j=1}^t H_j^{-1}$
-map frame-$t$ pixels back to the initial tissue reference frame $t=0$, and let
-$\hat{H}_{0\leftarrow t}=\prod_{j=1}^t \hat{H}_j^{-1}$ be the chained estimate.
-\begin{enumerate}
-  \item \emph{Chaining vs.~direct 1-s fit:} Direct two-frame estimation across
-        1\,s breaks whenever camera displacement exceeds the local feature
-        search radius $r_{\max}$ ($v_{\mathrm{cam}}\cdot 1\,\mathrm{s}>r_{\max}$).
-        Chaining $K_1=20$ steps at 20\,Hz keeps per-step displacement
-        $v_{\mathrm{cam}}/20 \ll r_{\max}$ so correspondence stays intact,
-        with cumulative warp error bounded to first order by
-        $\|\hat{W}_{0\leftarrow t}-W_{0\leftarrow t}\|_2 \le \sum_{j=1}^t \|e_j\|_2$
-        (random-walk scaling $\sqrt{t}\,\sigma_{\mathrm{step}}$ for unbiased
-        steps, linear drift $t\,v_{\mathrm{tis}}/f_s$ under coherent tissue
-        drift).
-  \item \emph{Instrument trajectory recovery:} Given an observed camera-frame
-        instrument centroid or distal tip $u_t^{\mathrm{cam}}$, its
-        ego-compensated tissue-frame trajectory is
-        \begin{equation}\label{eq:traj-comp}
-          \hat{u}_t^{\mathrm{tis}} \;=\; \pi\!\left(\hat{H}_{0\leftarrow t}\,\tilde{u}_t^{\mathrm{cam}}\right),
-        \end{equation}
-        whose trajectory error against the true tissue-frame path
-        $u_t^{\mathrm{tis}}=\pi(H_{0\leftarrow t}\tilde{u}_t^{\mathrm{cam}})$
-        satisfies
-        $\|\hat{u}_t^{\mathrm{tis}}-u_t^{\mathrm{tis}}\|_2 \le L_\pi \|\hat{H}_{0\leftarrow t}-H_{0\leftarrow t}\|_F\,\|\tilde{u}_t^{\mathrm{cam}}\|_2$
-        (with $L_\pi$ the perspective Lipschitz constant on $\Om$ and $\|\cdot\|_F$ the Frobenius matrix norm).
-        Video-rate 20-Hz chaining therefore improves instrument trajectory accuracy
-        whenever camera motion dominates tissue drift ($v_{\mathrm{cam}}>v_{\mathrm{tis}}$),
-        but accumulates tissue drift when the camera is nearly still.
-\end{enumerate}
-\end{property}
-
-This analysis separates two mechanisms by which camera ego-motion degrades
-surgical recognition: \textbf{M1 (corrupted views)}, where camera repositioning
-induces unusual viewpoints, rim truncation, blur, and overwhelming global flow;
-and \textbf{M2 (motion shortcut)}, where camera handling correlates with
-surgical actions and breaks under policy shifts. Both mechanisms motivate
-decoupling, yet Properties~\ref{prop:nonunique}--\ref{prop:dominant} show
-that decoupling is viable only in the high-frame-rate, camera-dominant regime.
-
-\subsection{Measuring endoscopic motion, kinematics, and 5-s trajectories}\label{sec:method-motion}
-
-\emph{Problem.} Real surgical videos lack per-pixel rigidity labels, while raw
-image-based optical flow is easily biased by the stationary black endoscope
-aperture, quality-gate selection, classical flow saturation, or sensor--video
-desynchronization.
-
-\emph{Our approach.} We combine an aperture-masked, unfiltered measurement
-protocol over all consecutive annotated pairs of CholecT50 with robotic
-forward-kinematics ground truth on StereoMIS, aligning kinematics to video in
-time and evaluating both two-frame warps and continuous 5-s camera and
-instrument trajectories.
-
-\emph{Formulation on CholecT50.} Every consecutive annotated pair
-$(I_{t-1}, I_t)$ in CholecT50~\cite{rendezvous2022} (100{,}801 pairs; 12
-resolution-mismatch transitions in VID78--80 excluded) is resized to 480-px
-height, with all displacements reported at 480-px scale. To prevent the
-stationary circular aperture rim from fabricating static inliers, all
-measurements are restricted to an eroded interior mask $\Om$ (97.0\% usable
-pairs). Dense flow $F$ is computed with RAFT-large~\cite{teed2020raft} (12
-refinement steps at $320\times 240$). From $F$ we extract:
-(i)~the per-pair median pixel displacement $m_t=\mathrm{median}_{x\in\Om}\|F(x)\|_2$,
-(ii)~the strictly static share $|\{x\in\Om:\|F(x)\|_2<2\,\mathrm{px}\}|/|\Om|$,
-(iii)~the coherent share $c_\tau=N(\hat{H})/|L|$ at tolerances
-$\tau\in\{2,4,6\}$\,px from a RANSAC~\cite{fischler1981} homography $\hat{H}$
-fitted on an interior lattice $L$ (1-px work-resolution threshold), and
-(iv)~the residual median flow $\mathrm{median}_{x\in\Om}\|F(x)-W_{\hat{H}}(x)\|_2$
-and mean corner displacement $d_{\mathrm{disp}}$. A classical sparse pipeline
-(Shi--Tomasi features, pyramidal Lucas--Kanade~\cite{lucas1981}, RANSAC
-homography at 3-px tolerance, quality gate $\ge 20$ inliers and inlier ratio
-$>0.3$) provides the feature-based reference. Three internal controls verify
-measurement integrity: static-frame Gaussian noise floor ($\sigma=2$ grey
-levels yields 0.028\,px median flow), model-class sensitivity across
-2{,}000 sampled pairs (similarity 4-DOF $c_4=0.36$, affine 6-DOF $0.42$,
-homography 8-DOF $0.44$), and comparison against classical Farneback
-flow~\cite{farneback2003} (which saturates near 20\,px at $320\times 240$).
-
-\emph{Camera ground truth, 20-Hz chaining, and 5-s trajectory tracking on StereoMIS.}\label{sec:method-gt}
-On StereoMIS~\cite{hayoz2023stereomis} (11 porcine da~Vinci Xi stereo
-sequences, 26--60\,fps, binary instrument masks every second frame), we verify
-kinematic-to-video synchronization by sweeping frame offset $|\delta|\le 30$ to
-minimize observed-minus-kinematic residual flow. Video lags kinematics by
-$\delta=-3$ frames ($\sim$50\,ms) in seven of nine moving sequences ($-5$ and
-$-1$ in two; P2\_6 is desynchronized at all offsets, rank correlation 0.16 vs.
-0.60--0.98 elsewhere, and excluded). Semi-global stereo matching provides
-per-pixel depth; projecting tissue pixels through the relative kinematic pose
-gives ground-truth camera flow $F_{\mathrm{cam}}$ at 480-px height. Across 789
-stratified starts (80 per sequence on a 0.5-s grid, requiring $\ge 500$ valid
-depth tissue pixels), we construct 3{,}156 pairs at spacings
-$\Delta t\in\{1/20, 1/6, 0.5, 1\}$\,s. Classical sparse LK+RANSAC (and
-Farneback) homographies $\{\hat{H}_j\}_{j=1}^K$ computed at $\sim$20\,Hz
-(3-frame steps, identity fallback on rejected steps) are composed via
-$\hat{H}_{\mathrm{chain}}=\prod_{j=K}^1 \hat{H}_j$.
-
-To test Property~\ref{cor:threshold} on continuous multi-second trajectories,
-we further sample 180 non-overlapping 5-s windows across the 10 synchronized
-StereoMIS sequences (68 windows containing continuous tracked instruments).
-Within each 5-s window, we compose $\hat{H}_{0\leftarrow t}$ at 20\,Hz (and at
-1-s intervals for comparison) to reconstruct both (a)~the 5-s camera-projected
-anchor trajectory (evaluated by Average Trajectory Error, ATE, and Final
-Displacement Error, FDE, against kinematic projection) and (b)~the
-ego-compensated surgical instrument centroid and distal-tip trajectories
-$\hat{u}_t^{\mathrm{tis}}$ via~\eqref{eq:traj-comp} (evaluated against
-kinematically compensated ground-truth tissue-frame paths). Two-frame and
-trajectory estimators are uniformly scored by \emph{skill},
+\emph{(2)~Uniform estimator evaluation via zero-motion skill.} To avoid the
+pitfall of shrinking predictions toward zero without checking against no-op
+compensation, every camera and trajectory estimator $\hat{H}$ is benchmarked
+by its \emph{skill} relative to the identity (zero-motion) baseline:
 \begin{equation}\label{eq:skill}
   \mathrm{Skill}(\hat{H}) \;=\; 1 - \frac{\mathrm{err}(\hat{H})}{\mathrm{err}(\mathrm{id})},
 \end{equation}
-where $\mathrm{err}(\hat{H})$ is mean endpoint error (or trajectory ATE/FDE)
-and $\mathrm{err}(\mathrm{id})$ is the uncompensated zero-motion error.
-Validating the ground truth on moving pairs ($\ge 10$\,px), RAFT tracks
-$F_{\mathrm{cam}}$ with median magnitude ratio 1.03--1.04 (Spearman 0.86--0.90)
-and residual 0.17--0.21 of camera motion, placing the practical skill ceiling
-near 0.80.
+where $\mathrm{err}(\hat{H})$ is mean endpoint flow error or multi-second
+trajectory error, and positive values strictly improve upon leaving frames
+uncompensated.
 
-\subsection{Calibrated 2.5-D simulator and SimTraj-Bench}\label{sec:sim}
+\emph{(3)~Coherent tissue-drift consensus obstruction.} Even when spatial
+support is broad, deformable organs violate the rigidity assumption when tissue
+drifts coherently as a body under respiration or instrument traction. Consider
+consensus maximization $\hat{H}=\arg\max_{H\in\mathcal{H}}N(H)$, where
+$N(H)=\sum_{x\in L}\ind{\|F(x)-W_H(x)\|_2\le\tau}$ counts interior lattice
+points within tolerance $\tau>0$ ($\ind{\cdot}\in\{0,1\}$ denoting the
+indicator function). If a coherently drifting organ region
+$\mathcal{M}_{\mathrm{tis}}\subseteq\Om$ matches a spurious homography
+$H_{\mathcal{M}}$ within $\tau$ across $\mathcal{M}_{\mathrm{tis}}\cap L$ while
+non-organ regions (such as true rigid patches whose relative shift exceeds
+$\tau$) furnish strictly fewer inliers than $|\mathcal{M}_{\mathrm{tis}}\cap L|$,
+then consensus selects $\hat{H}=H_{\mathcal{M}}$ regardless of the true camera
+warp $H$. When tissue moves coherently with frame-to-frame speed $v_{\mathrm{tis}}$
+relative to world coordinates while the camera induces frame-to-frame speed
+$v_{\mathrm{cam}}$, fitting $H_{\mathcal{M}}$ absorbs tissue drift directly into
+the camera estimate, leaving residual error
+$\mathrm{err}(\hat{H})\approx v_{\mathrm{tis}}$ against
+$\mathrm{err}(\mathrm{id})\approx v_{\mathrm{cam}}$, so~\eqref{eq:skill} gives
+$\mathrm{Skill}(\hat{H})\approx 1-v_{\mathrm{tis}}/v_{\mathrm{cam}}$, which is
+positive if and only if camera velocity exceeds coherent tissue drift
+($v_{\mathrm{cam}}>v_{\mathrm{tis}}$).
 
-\emph{Problem.} Even with robotic kinematics, real video cannot independently
-control the exact per-pixel still ratio $\alpha$, quasi-static tissue jitter,
-or camera--instrument motion policies (mechanism M2).
+Together,~\eqref{eq:se3-proj}--\eqref{eq:gm-bound} and the velocity-dominance
+threshold isolate two physical mechanisms behind ego-motion failure in
+surgical recognition: \textbf{M1 (corrupted views)}, where camera
+repositioning alters 3-D viewpoint, truncates tool shafts at the circular
+aperture rim, and superimposes overwhelming global flow; and
+\textbf{M2 (motion shortcuts)}, where clinical camera steering correlates with
+specific surgical actions and collapses under camera-policy shifts. Addressing
+these mechanisms in image/trajectory space requires high temporal sampling and
+camera-dominant motion, motivating our dual-regime design.
 
-\emph{Our approach.} We build a procedural 2.5-D simulator calibrated directly
-to RAFT per-step displacement statistics on CholecT50, exposing stillness ratio,
-deformation, layout, parallax, and camera--action policy as orthogonal axes
-with exact pixel-level still masks, and extend it to a 20-frame continuous
-trajectory and motion-pattern benchmark (SimTraj-Bench).
+\subsection{Video-rate homography chaining and trajectory stabilization (MAF-Track)}\label{sec:method-track}
 
-\emph{Formulation.}\label{sec:method-est}
-Real held-out CholecT50 frames provide tissue textures; procedural articulated
-instruments execute six surgical motion patterns (\texttt{sweep},
-\texttt{grasp-cycle}, \texttt{pull}, \texttt{dissect-oscillate},
-\texttt{insert}, \texttt{withdraw}); a smooth deformation field acts on the
-non-rigid background share $(1-\alpha)$ with amplitude $\in\{0.5,1.0\}$ of the
-camera step; and per-step camera homographies follow a lognormal displacement
-law ($\sigma=0.45$ in log space) with four levels $L1$--$L4$ calibrated to the
-25th, 50th, 75th, and 90th percentiles of real CholecT50 instrument-present
-motion (13.8, 24.6, 45.8, and 81.1\,px at 480-px height), coupled rotation
-($0.051^\circ$/px) and log-zoom ($0.0010$/px), and 15\% jerky reframing steps.
-Six axes govern generation: (A1)~camera level $L1$--$L4$, (A2)~instrument
-pattern, (A3)~still ratio $\alpha\in[0,1]$, (A4)~deformation mode (breathing,
-pulsation, manipulation bulge), (A5)~spatial layout of $\Rset$ (central,
-annular, band, scattered), and (A6)~camera policy (\emph{independent},
-\emph{follows}, \emph{anti}).
+Directly estimating a single camera warp across 1-fps intervals fails for two
+compounding reasons: fast scope pans push true pixel displacements beyond
+local feature search radii ($v_{\mathrm{cam}}\Delta t > r_{\max}$), while slow
+movements fall below coherent organ drift ($v_{\mathrm{cam}}\le v_{\mathrm{tis}}$).
+Existing deep optical flow or end-to-end camera-pose regressors require heavy
+GPU inference and still struggle when low-speed tissue drift dominates the
+1-s displacement field.
 
-For two-frame identifiability, a fixed grid of 3{,}072 pairs (8~$\alpha\times 4$
-camera levels $\times 2$ amplitudes $\times 3$ deformation modes $\times 4$
-layouts $\times 4$ seeds) is rendered three times: exact rigid $\Rset$, plus
-smooth residual tissue jitter scaled to 1\,px and 2\,px. Five estimators are
-scored by~\eqref{eq:skill} with mandatory fallback on gate failure:
-(i)~\textbf{Identity}; (ii)~\textbf{Blind RANSAC}; (iii)~\textbf{Oracle-stillness
-RANSAC} (with identity and blind-fit fallbacks); (iv)~\textbf{Predicted-stillness
-RANSAC}; and (v)~\textbf{Learned StillNet UNet} (Fig.~\ref{fig:architecture}b2,
-regressing normalized corner offsets in \emph{ego-only}, \emph{full} joint
-stillness+ego, and \emph{guided} stillness-pooled variants, trained for 3{,}000
-steps, batch 48, $\alpha\sim U(0,1)$).
+To overcome correspondence breakdown without deep optical flow whenever raw
+video streams are available ($\ge 20$\,Hz), we implement \textbf{MAF-Track}
+(Fig.~\ref{fig:architecture}b1) in four lightweight CPU/classical steps:
+\begin{enumerate}
+  \item \emph{Interior aperture masking.} Each frame at 480-px height is masked
+        with an eroded interior aperture $\Om$ so zero-flow black corners
+        never produce false rigid inliers.
+  \item \emph{High-frequency sparse correspondence and gated RANSAC.} At rate
+        $f_s\approx 20$\,Hz (3-frame step $\Delta t\approx 50$\,ms on 60-Hz
+        streams), Shi--Tomasi corners inside $\Om$ are tracked by pyramidal
+        Lucas--Kanade optical flow~\cite{lucas1981} and fitted to an 8-DOF
+        homography $\hat{H}_j$ via RANSAC~\cite{fischler1981} at a 3-px
+        reprojection threshold. Keeping steps short reduces per-step shift to
+        $v_{\mathrm{cam}}/20 \ll r_{\max}$, maintaining dense valid tracks. Any
+        step failing the geometric quality gate ($<20$ inliers or inlier ratio
+        $\le 0.3$) safely falls back to the identity warp $\hat{H}_j=I_3$.
+  \item \emph{Sequential warp composition and inversion.} Over a multi-second
+        window $t\in\{0,\dots,N_s\}$, the cumulative forward camera warp from
+        frame $0$ to $t$ is composed in left-multiplication order as
+        $\hat{H}_{t\leftarrow 0}=\hat{H}_t\hat{H}_{t-1}\cdots\hat{H}_1$, while
+        the stabilizing inverse warp mapping frame-$t$ pixels back onto the
+        initial tissue reference plane ($t=0$) is
+        \begin{equation*}
+          \hat{H}_{0\leftarrow t} \;=\; \hat{H}_1^{-1}\hat{H}_2^{-1}\cdots\hat{H}_t^{-1},
+        \end{equation*}
+        with exact ground-truth counterpart $H_{0\leftarrow t}=H_1^{-1}\cdots H_t^{-1}$.
+  \item \emph{Tissue-frame surgical instrument trajectory recovery.} Given an
+        observed camera-frame instrument mask centroid or distal tip coordinate
+        $u_t^{\mathrm{cam}}\in\Om$, MAF-Track projects its stabilized
+        tissue-frame coordinate via
+        \begin{equation}\label{eq:traj-comp}
+          \hat{u}_t^{\mathrm{tis}} \;=\; \pi\!\left(\hat{H}_{0\leftarrow t}\,\tilde{u}_t^{\mathrm{cam}}\right).
+        \end{equation}
+\end{enumerate}
 
-For continuous trajectory and motion-pattern recognition (\textbf{SimTraj-Bench},
-visualized in Fig.~\ref{fig:sim_showcase}),
-we generate 20-frame video sequences across $L1$--$L3$ (60 clips/level for
-trajectory evaluation; 180 train / 90 test clips per camera policy at $L3$ for
-6-class instrument motion-pattern classification). Each clip is evaluated on
-20-frame camera ATE, instrument centroid and tip ATE, and downstream 6-class
-kinematic motion-pattern accuracy using raw camera-frame trajectories,
-chained ego-compensated trajectories~\eqref{eq:traj-comp}, and oracle
-ground-truth compensation across \emph{independent}, \emph{follows}, and
-\emph{anti} camera policies.
+For homography representatives normalized onto the positive-depth image cone
+(so both $(\hat{H}_{0\leftarrow t}\tilde{u}_t^{\mathrm{cam}})_3$ and
+$(H_{0\leftarrow t}\tilde{u}_t^{\mathrm{cam}})_3$ stay bounded below by
+$\underline{\lambda}_0>0$), perspective division $\pi(\cdot)$ is Lipschitz
+with constant $L_\pi$ on $\Om$, yielding the stabilized trajectory error bound
+\begin{equation*}
+  \|\hat{u}_t^{\mathrm{tis}}-u_t^{\mathrm{tis}}\|_2
+  \;\le\; L_\pi\,\|\hat{H}_{0\leftarrow t}-H_{0\leftarrow t}\|_F\,\|\tilde{u}_t^{\mathrm{cam}}\|_2,
+\end{equation*}
+where $\|\cdot\|_F$ denotes the Frobenius norm. Simultaneously, first-order
+composition bounds cumulative warp error by
+$\|\hat{W}_{0\leftarrow t}-W_{0\leftarrow t}\|_2 \le \sum_{j=1}^t \|e_j\|_2$,
+exhibiting favorable random-walk $\sqrt{t}\sigma_{\mathrm{step}}$ growth when
+camera motion dominates unbiased zero-mean step noise ($v_{\mathrm{cam}}>v_{\mathrm{tis}}$),
+but accumulating linear tissue-drift bias $t\,v_{\mathrm{tis}}/f_s$ whenever the
+endoscope pauses over coherently moving organs. This explicitly defines the
+operating boundary of MAF-Track: highly effective for multi-second camera and
+tool stabilization during active $\ge 20$-Hz motion, yet bounded by coherent
+organ drift at low speeds.
+
+\subsection{Multi-source measurement and calibrated 2.5-D simulation protocols}\label{sec:method-motion}
+
+Because raw clinical benchmarks (CholecT50) lack 3-D camera pose annotations or
+per-pixel rigidity ground truth, evaluating motion sensitivity and camera
+recoverability cleanly requires avoiding four common measurement biases:
+leaving the stationary circular aperture unmasked, discarding difficult pairs
+via RANSAC quality gates, using classical dense flow that saturates under fast
+1-s excursions, and leaving robotic sensor clocks unaligned with video frames.
+To isolate physical behavior cleanly, we establish standardized measurement
+protocols across three sources.
+
+\emph{Unfiltered aperture-masked measurement on CholecT50.}\label{sec:method-gt}
+Every consecutive annotated frame pair $(I_{t-1}, I_t)$ in CholecT50
+($100{,}801$ pairs after excluding 12 resolution transitions in VID78--80) is
+resized to 480-px height and restricted strictly to an eroded interior
+aperture mask $\Om$, retaining all $97{,}766$ pairs with a valid interior mask
+without gate filtering. Dense optical flow $F$ is extracted using
+RAFT-large~\cite{teed2020raft} (12 refinement iterations at $320\times 240$
+working resolution and rescaled to 480-px units). From $F$, we record four
+complementary descriptors per pair: (i)~the median apparent pixel displacement
+$m_t=\mathrm{median}_{x\in\Om}\|F(x)\|_2$, (ii)~the strictly static pixel
+fraction $|\{x\in\Om:\|F(x)\|_2<2\,\mathrm{px}\}|/|\Om|$, (iii)~the single-warp
+coherent share $c_\tau=N(\hat{H})/|L|$ at tolerances $\tau\in\{2,4,6\}$\,px
+fitted via RANSAC on an interior lattice $L$ (1-px working tolerance), and
+(iv)~the residual median flow $\mathrm{median}_{x\in\Om}\|F(x)-W_{\hat{H}}(x)\|_2$
+together with the fitted mean corner displacement $d_{\mathrm{disp}}$. Three
+diagnostic controls verify measurement fidelity: evaluating synthetic static
+Gaussian sensor noise ($\sigma=2$ grey levels) as a flow noise floor, comparing
+4-DOF similarity, 6-DOF affine, and 8-DOF homography consensus across 2{,}000
+pairs, and benchmarking against classical Farneback flow~\cite{farneback2003}
+for high-displacement saturation.
+
+\emph{Kinematic synchronization and 5-s trajectory protocol on StereoMIS.}
+On StereoMIS~\cite{hayoz2023stereomis} (11 in-vivo porcine da~Vinci~Xi stereo
+sequences at 26--60\,fps with binary instrument masks every second frame), exact
+time alignment between forward kinematics and RGB video is established per
+sequence by sweeping integer frame offsets $|\delta|\le 30$ to minimize
+observed-minus-kinematic residual optical flow (excluding persistently
+desynchronized sequences whose rank correlation fails across all offsets).
+Per-pixel disparity depth from semi-global stereo matching converts relative
+robotic camera poses into ground-truth camera flow $F_{\mathrm{cam}}(x)$ on
+visible non-instrument tissue pixels at 480-px scale. For two-frame and 1-s
+chaining tests, stratified start times on a 0.5-s grid (requiring $\ge 500$
+valid tissue depth pixels) yield 3{,}156 pairs across four spacings
+$\Delta t\in\{1/20, 1/6, 0.5, 1\}$\,s and 789 chained 20-Hz windows. For
+multi-second trajectory stabilization, 180 non-overlapping 5-s windows (68 with
+continuously tracked tools) evaluate MAF-Track's 20-Hz chained inverse warps
+against direct 1-s warps on Average Trajectory Error (ATE), Final Displacement
+Error (FDE), and skill~\eqref{eq:skill} for camera anchors as well as
+ego-compensated instrument centroids and distal tips~\eqref{eq:traj-comp}.
+
+\emph{Calibrated 2.5-D simulator and SimTraj-Bench.}\label{sec:sim}\label{sec:method-est}
+Because robotic video cannot independently dial the exact pixel still ratio
+$\alpha$, quasi-static tissue jitter amplitude, or camera--instrument policy
+coupling (mechanism M2), we build a procedural 2.5-D surgical simulator
+(\textbf{Simulator~v3}) and its continuous 20-frame extension
+(\textbf{SimTraj-Bench}, illustrated in Fig.~\ref{fig:sim_showcase}).
+Background textures come from held-out CholecT50 frames outside evaluation
+folds; articulated instruments execute six kinematic motion patterns
+(\texttt{sweep}, \texttt{grasp-cycle}, \texttt{pull},
+\texttt{dissect-oscillate}, \texttt{insert}, \texttt{withdraw}); smooth tissue
+deformation fields act over the non-rigid background fraction $(1-\alpha)$ at
+amplitudes $\{0.5, 1.0\}\times$ the camera step; and camera warps follow a
+lognormal displacement law ($\sigma=0.45$ in log space) with levels $L1$--$L4$
+calibrated to the 25th, 50th, 75th, and 90th percentiles of real
+instrument-present CholecT50 motion (13.8, 24.6, 45.8, and 81.1\,px at 480-px
+height), coupled with physical rotation ($0.051^\circ$/px), log-zoom
+($0.0010$/px), and 15\% rapid reframing bursts.
+
+Six orthogonal control axes govern generation: (A1)~camera magnitude $L1$--$L4$,
+(A2)~instrument action pattern, (A3)~still ratio $\alpha\in[0,1]$,
+(A4)~deformation mode (breathing drift, arterial pulsation, manipulation
+bulge), (A5)~spatial layout of $\Rset$ (central, annular, band, scattered), and
+(A6)~camera--tool policy (\emph{independent}, \emph{follows}, or \emph{anti}).
+For two-frame identifiability evaluation, a fixed 3{,}072-pair grid
+(8~$\alpha\times 4$ camera levels $\times 2$ amplitudes $\times 3$ deformation
+modes $\times 4$ layouts $\times 4$ seeds) is rendered under exact rigidity and
+under 1-px and 2-px residual tissue jitter. Five estimators are evaluated by
+skill~\eqref{eq:skill} with mandatory identity fallback on gate rejection:
+(i)~Identity, (ii)~Blind RANSAC, (iii)~Oracle-stillness RANSAC (with identity
+and blind-RANSAC fallbacks), (iv)~Predicted-stillness RANSAC, and (v)~our
+dual-head \textbf{StillNet} 2-D U-Net (Fig.~\ref{fig:architecture}b2), which
+predicts per-pixel stillness masks alongside normalized corner displacements
+in \emph{ego-only}, joint \emph{full}, and \emph{stillness-guided} variants
+(trained for 3{,}000 steps, batch 48, $\alpha\sim U(0,1)$). On
+\textbf{SimTraj-Bench}, 20-frame clips across $L1$--$L3$ (60~clips/level) and
+540 training / 270 test motion-pattern clips at $L3$ compare raw camera-frame
+trajectories, MAF-Track chained trajectories~\eqref{eq:traj-comp}, and oracle
+compensation on downstream 6-class surgical motion recognition.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.98\textwidth]{figs/fig_simulator_showcase.pdf}
-\caption{Visual overview of the calibrated 2.5-D surgical simulator (Simulator~v3) and the continuous 20-frame SimTraj-Bench motion-pattern dataset constructed on held-out CholecT50 laparoscopic tissue textures. \textbf{Top row (a--d):} Single-pair pixel-level ground truth showing (a)~the rendered laparoscopic view $I_t$ with metallic articulated tool inside the circular aperture $\Om$, (b)~exact ground-truth decomposition into the rigid still set $\Rset$ ($\alpha=0.40$), deforming organ surface, and foreground tool, (c)~mixed apparent optical flow $F(x)=W_H(x)+S(x)$, and (d)~ego-motion-removed scene flow $S(x)$ where $\Rset$ vanishes and tool articulation is isolated. \textbf{Bottom row (1--6):} Representative 20-frame clips of all six surgical instrument action patterns under fast $L3$ camera motion, comparing corrupted raw camera-frame trajectories, ground-truth tissue-frame paths, and 20-Hz chained ego-compensated trajectories.}
+\caption{Visual overview of the calibrated 2.5-D surgical simulator (Simulator~v3) and the continuous 20-frame SimTraj-Bench motion-pattern dataset constructed on held-out CholecT50 laparoscopic tissue textures. \textbf{Top row (a--d):} Single-pair pixel-level ground truth showing (a)~the rendered laparoscopic view $I_t$ with metallic articulated tool inside the circular aperture $\Om$, (b)~exact ground-truth decomposition into the rigid still set $\Rset$ ($\alpha=0.40$), deforming organ surface, and foreground tool, (c)~mixed apparent optical flow $F(x)=W_H(x)+S(x)$, and (d)~ego-motion-removed scene flow $S(x)$ where $\Rset$ vanishes and tool articulation is isolated. \textbf{Bottom row (1--6):} Representative 20-frame clips of all six surgical instrument action patterns under fast $L3$ camera motion, comparing corrupted raw camera-frame trajectories, ground-truth tissue-frame paths, and 20-Hz chained ego-compensated trajectories (MAF-Track).}
 \label{fig:sim_showcase}
 \end{figure*}
 
-\subsection{Neural architectures, hazard-aware filtering, and multi-backbone fusion}\label{sec:method-rec}
+\subsection{Heterogeneous multi-backbone fusion and hazard-aware temporal filtering (MAF and MAF-Lite)}\label{sec:method-rec}
 
-\emph{Problem.} Because single-frame instrument and action recognizers degrade
-sharply during camera repositioning, two core fusion questions arise:
-(i)~whether incorporating 1-fps camera-motion estimates (via features, gating,
-pretraining, augmentation, or motion-discounted filtering) helps, and
-(ii)~what temporal, relational, and cross-architecture fusion architecture
-reliably recovers high-motion accuracy without test-set leakage.
+Across standard 1-fps clinical recognition benchmarks, two-frame camera warps
+lose identifiability whenever camera velocity fails to dominate organ drift,
+raising two central design questions: (i)~how temporal score smoothing should
+adapt when rapid scope movement coincides with tool exchanges, and (ii)~what
+visual architecture combination and post-hoc fusion structure best eliminate
+high-motion recognition errors without test-set leakage. Our MAF recognition
+architecture answers both questions through four sequential stages
+(Fig.~\ref{fig:architecture}a).
 
-\emph{Our approach.} Figure~\ref{fig:architecture}a details our complete neural
-and fusion architecture. First, we derive the exact optimality condition for
-motion-conditioned causal score filtering via a corruption--transition hazard
-trade-off (Property~\ref{prop:hazard}). Second, we derive a variance- and
-MSE-reduction result for heterogeneous multi-backbone score fusion paired with
-zero-phase bidirectional filtering (Property~\ref{prop:fusion}). Third, we
-benchmark this leak-free parameter-free fusion against five trained neural
-temporal/relational decoders (Causal GRU, BiGRU, Bi-Transformer, two-stage MS-TCN, and a
-Relational Triplet Attention Decoder, RTAD) as well as our controlled six-route
-1-fps ego-motion audit.
+\emph{Stage~1: Complementary multi-family visual encoders.} Following the
+official CholecT50 five-fold protocol (with joint evaluation on the 45-video
+CholecT45 subset), we train three architecturally distinct visual encoder
+families at $448\times 448$ RGB input (AdamW, learning rate $10^{-4}$, 5~epochs,
+ImageNet initialization, binary cross-entropy, zero optical flow needed at
+inference): (1)~\textbf{ResNet-50}~\cite{he2016} (classic local residual CNN,
+23.78M parameters, 2048-d representation, 3 seeds $\times$ 5 folds),
+(2)~\textbf{ConvNeXt-T}~\cite{liu2022convnext} (modern $7\times 7$ depthwise
+large-kernel ConvNet, 27.92M parameters, 768-d representation, 5 folds), and
+(3)~\textbf{Swin-T}~\cite{liu2021swin} (hierarchical shifted-window Vision
+Transformer, 27.62M parameters, 768-d representation, 5 folds). Each backbone
+attaches four parallel linear heads predicting 6 instruments ($I$), 10 action
+verbs ($V$), 15 anatomical targets ($T$), and 100 composite triplets ($IVT$).
+Every checkpoint and all post-hoc fusion hyperparameters are selected strictly
+on the 5 official validation videos of each fold. While the full \textbf{MAF}
+model fuses all three architectural families, our compact \textbf{MAF-Lite}
+configuration combines only ConvNeXt-T + Swin-T (55.54M parameters) when higher
+frame rate or maximal triplet consistency is desired.
 
-\emph{Parallel multi-task visual backbones.} Under the official CholecT50
-5-fold protocol (and evaluated jointly on the official CholecT45 45-video
-subset) at $448\times 448$ resolution (AdamW, learning rate $10^{-4}$, 5 epochs,
-ImageNet initialization, binary cross-entropy), we train parallel multi-head
-recognizers predicting instrument (6), verb (10), target (15), and triplet
-(100) logits from three architecturally distinct visual families
-(Fig.~\ref{fig:architecture}a): ResNet-50~\cite{he2016} (classic residual CNN,
-2048-d, 5 folds $\times$ 3 seeds), ConvNeXt-T~\cite{liu2022convnext} (modern
-large-kernel ConvNet, 768-d, 5 folds), and Swin-T~\cite{liu2021swin}
-(hierarchical shifted-window Vision Transformer, 768-d, 5 folds). Every
-checkpoint and post-hoc fusion parameter is selected strictly on the five
-official validation videos of each fold.
-
-\emph{Causal and motion-discounted temporal filtering.} Given frame-level
-probability scores $p_t\in[0,1]$, constant-gain causal exponential moving
-average (EMA, $S_1$) computes
-\begin{equation}\label{eq:ema}
-  q_t \;=\; (1-a)\,q_{t-1} \;+\; a\,p_t, \qquad q_0 = p_0,
-\end{equation}
-with constant $a\in\{0.05,\dots,0.70\}$ selected per fold on validation videos.
-Motion-discounted EMA ($S_2$) replaces $a$ by
-\begin{equation}\label{eq:mema}
-  a_t \;=\; \frac{a}{1+(m_t/m_0)^2},
-\end{equation}
-with $(a,m_0)$ selected on validation videos across eight scale thresholds
-$m_0\in\{10, 20, 30, 45, 60, 90, 135, 200\}$\,px.
-
-\begin{property}[Corruption--transition hazard trade-off in causal filtering]\label{prop:hazard}
-Let $y_t\in\{0,1\}$ be a binary class presence state with conditional step
-transition hazard
-$\delta^2(m)=\E[(y_t-y_{t-1})^2\mid m_t{=}m]=\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$,
-and let $p_t=y_t+\eta_t$ be a single-frame score whose observation error
-$\eta_t$ has conditional mean zero, variance
-$\sigma^2(m)=\E[\eta_t^2\mid m_t{=}m]$, and is uncorrelated with
-$(q_{t-1}-y_{t-1})$ and $(y_t-y_{t-1})$. Given prior filtered squared error
-$V_{t-1}=\E[(q_{t-1}-y_{t-1})^2\mid m_t{=}m]$ (with $\E[(q_{t-1}-y_{t-1})(y_t-y_{t-1})\mid m_t{=}m]=0$), the causal update $q_t=(1-a_t)q_{t-1}+a_t p_t$ has conditional
-mean-squared error
-\begin{equation}\label{eq:hazard-mse}
-  J(a_t; m) \;=\; \E\bigl[(q_t-y_t)^2\mid m_t{=}m\bigr]
-  \;=\; (1-a_t)^2\!\left(V_{t-1}+\delta^2(m)\right) + a_t^2\,\sigma^2(m),
-\end{equation}
-uniquely minimized at
-\begin{equation}\label{eq:optgain}
-  a_t^*(m) \;=\; \frac{V_{t-1}+\delta^2(m)}{V_{t-1}+\delta^2(m)+\sigma^2(m)},
-\end{equation}
-with minimum conditional MSE
-$J(a_t^*; m)=\frac{\sigma^2(m)(V_{t-1}+\delta^2(m))}{V_{t-1}+\delta^2(m)+\sigma^2(m)}$.
-Consequently, $a_t^*(m)$ decreases with $m$ if and only if
-$\sigma^2(m)/(V_{t-1}+\delta^2(m))$ increases with $m$. Any suboptimal gain
-$a_t<a_t^*(m)$ (such as motion discounting~\eqref{eq:mema} when transition
-hazard grows faster than observation noise) incurs exact excess MSE
-\begin{equation}\label{eq:excess-mse}
-  J(a_t; m) - J(a_t^*; m) \;=\; \bigl(V_{t-1}+\delta^2(m)+\sigma^2(m)\bigr)\,(a_t - a_t^*(m))^2,
-\end{equation}
-dominated on transition frames by the lag penalty $(1-a_t)^2\delta^2(m)$.
-\end{property}
-
-\begin{proof}
-Write the estimation error as
-$q_t-y_t=(1-a_t)(q_{t-1}-y_t)+a_t(p_t-y_t)
-=(1-a_t)\bigl((q_{t-1}-y_{t-1})-(y_t-y_{t-1})\bigr)+a_t\eta_t$.
-Squaring and taking conditional expectation given $m_t=m$, all cross-terms
-vanish by zero-mean uncorrelatedness, yielding~\eqref{eq:hazard-mse}. Since
-$d^2J/da_t^2 = 2(V_{t-1}+\delta^2(m)+\sigma^2(m))>0$, $J$ is strictly convex
-and setting $dJ/da_t = -2(1-a_t)(V_{t-1}+\delta^2(m))+2a_t\sigma^2(m)=0$ gives
-the unique minimizer~\eqref{eq:optgain}. Completing the square in $a_t$ around
-$a_t^*$ yields the exact excess-error identity~\eqref{eq:excess-mse}. Finally,
-writing $a_t^*(m)=\bigl(1+\sigma^2(m)/(V_{t-1}+\delta^2(m))\bigr)^{-1}$
-shows that $a_t^*(m)$ is strictly decreasing in $m$ if and only if the ratio
-$\sigma^2(m)/(V_{t-1}+\delta^2(m))$ is strictly increasing in $m$.
-\end{proof}
-
-\emph{Multi-backbone score fusion, zero-phase filtering, and hierarchical calibration.}
-Given $M$ heterogeneous visual backbones producing single-frame probability
-streams $\{p_t^{(k)}\}_{k=1}^M$ (or logit streams $\{\ell_t^{(k)}\}$) on the
-same official fold, we form the convex combination
+\emph{Stage~2: Cross-architecture score-space fusion.} Given $M$ complementary
+backbones producing single-frame probability streams $\{p_t^{(k)}\}_{k=1}^M$
+(or logit streams $\{\ell_t^{(k)}\}$) on the same validation fold, we form
+their convex simplex combination:
 \begin{equation}\label{eq:fusion}
   p_t^{(\mathbf{w})} \;=\; \sum_{k=1}^{M} w_k\,p_t^{(k)}, \qquad w_k\ge 0,\; \sum_{k=1}^{M} w_k = 1,
 \end{equation}
-and apply either online causal EMA~\eqref{eq:ema} ($q_t^{\mathrm{fwd}}$) for
-real-time intraoperative streaming, or offline zero-phase bidirectional EMA
-(\texttt{bi-EMA}) for retrospective whole-video analysis (matched fairly to
-non-causal diffusion recognizers such as DiffTriplet~\cite{difftriplet2024}):
+where weights $\mathbf{w}\in\Delta^{M-1}$ are tuned per fold exclusively on
+validation videos (alongside zero-parameter uniform probability, geometric
+logit, and entropy-weighted ablation operators). Under unbiased single-frame
+residuals $p_t^{(k)}=y_t+\eta_t^{(k)}$ with conditional error variances
+$\sigma_k^2(m)$, pairwise residual correlations
+$\rho_{kl}(m)=\mathrm{Corr}(\eta_t^{(k)},\eta_t^{(l)}\mid m_t{=}m)$, and error
+covariance matrix $\Sigma(m)$, the fused single-frame error variance is
+$\sigma_{\mathbf{w}}^2(m)=\mathbf{w}^\top\Sigma(m)\mathbf{w}$. Ordering
+backbones so $\sigma_1^2(m)=\min_k\sigma_k^2(m)$ and testing perturbation
+$\mathbf{w}(\epsilon)=(1-\epsilon)\mathbf{e}_1+\epsilon\mathbf{e}_k$ yields
+derivative $\frac{d}{d\epsilon}\sigma_{\mathbf{w}(\epsilon)}^2\big|_0 =
+2\sigma_1(m)\bigl(\rho_{1k}(m)\sigma_k(m)-\sigma_1(m)\bigr)$. Thus, whenever any
+heterogeneous partner satisfies the accuracy-adjusted decorrelation condition
+$\rho_{1k}(m)<\sigma_1(m)/\sigma_k(m)$ (or directly whenever equal-variance
+backbones have imperfect correlation $\bar{\rho}(m)<1$), optimal simplex score
+fusion strictly reduces conditional error variance below every constituent
+backbone:
+\begin{equation}\label{eq:ens-var}
+\begin{aligned}
+  \sigma_{\mathbf{w}^*}^2(m) &\;<\; \min_{k\in\{1,\dots,M\}} \sigma_k^2(m), \\
+  \sigma_{\mathrm{avg}}^2(m) &\;=\; \sigma^2(m)\!\left(\frac{1}{M}+\frac{M-1}{M}\bar{\rho}(m)\right).
+\end{aligned}
+\end{equation}
+
+\emph{Stage~3: Hazard-aware temporal filtering (MAF-Online vs.~MAF-Offline).}
+Existing quality-aware temporal aggregators~\cite{bai2025inffus,zhang2026inffus}
+commonly reduce the update weight on fast-moving or corrupted frames via
+motion-discounted exponential smoothing ($S_2$):
+\begin{equation}\label{eq:mema}
+  q_t \;=\; (1-a_t)\,q_{t-1} + a_t\,p_t, \qquad
+  a_t \;=\; \frac{a}{1+(m_t/m_0)^2},
+\end{equation}
+rather than keeping a constant smoothing gain $a_t\equiv a\in(0,1]$ (causal
+EMA, $S_1$,~\eqref{eq:ema}):
+\begin{equation}\label{eq:ema}
+  q_t \;=\; (1-a)\,q_{t-1} \;+\; a\,p_t, \qquad q_0 = p_0,
+\end{equation}
+with $a\in\{0.05,\dots,0.70\}$ and scale $m_0\in\{10,20,30,45,60,90,135,200\}$\,px
+chosen per fold on validation videos.
+
+To examine whether discounting fast-moving frames actually lowers error in
+laparoscopy, write $p_t=y_t+\eta_t$ where observation noise $\eta_t$ has
+conditional mean zero, variance $\sigma^2(m)=\E[\eta_t^2\mid m_t{=}m]$, and is
+uncorrelated with $(q_{t-1}-y_{t-1})$ and $(y_t-y_{t-1})$, and define the
+conditional class-flip transition hazard as
+$\delta^2(m)=\E[(y_t-y_{t-1})^2\mid m_t{=}m]=\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$
+and prior filtered MSE as $V_{t-1}(m)=\E[(q_{t-1}-y_{t-1})^2\mid m_t{=}m]$
+(with uncorrelated prior error and current flip). Decomposing
+$q_t-y_t = (1-a_t)\bigl[(q_{t-1}-y_{t-1})-(y_t-y_{t-1})\bigr]+a_t\eta_t$
+and taking conditional expectation given $m_t=m$ gives the exact causal MSE
+objective:
+\begin{equation}\label{eq:hazard-mse}
+\begin{aligned}
+  J(a_t; m) &\;=\; \E\bigl[(q_t-y_t)^2\mid m_t{=}m\bigr] \\
+  &\;=\; (1-a_t)^2\!\left(V_{t-1}(m)+\delta^2(m)\right) + a_t^2\,\sigma^2(m).
+\end{aligned}
+\end{equation}
+Because $J(a_t;m)$ is strictly convex in $a_t$ ($d^2J/da_t^2=2(V_{t-1}(m)+\delta^2(m)+\sigma^2(m))>0$),
+setting its first derivative to zero yields the unique closed-form optimal
+causal gain:
+\begin{equation}\label{eq:optgain}
+\begin{aligned}
+  a_t^*(m) &\;=\; \frac{V_{t-1}(m)+\delta^2(m)}{V_{t-1}(m)+\delta^2(m)+\sigma^2(m)} \\
+  &\;=\; \left(1 + \frac{\sigma^2(m)}{V_{t-1}(m)+\delta^2(m)}\right)^{-1},
+\end{aligned}
+\end{equation}
+with exact excess MSE incurred by any non-optimal gain $a_t$:
+\begin{equation}\label{eq:excess-mse}
+\begin{aligned}
+  J(a_t; m) - J(a_t^*; m)
+  &\;=\; \bigl(V_{t-1}(m)+\delta^2(m)+\sigma^2(m)\bigr) \\
+  &\quad\times (a_t - a_t^*(m))^2.
+\end{aligned}
+\end{equation}
+Equations~\eqref{eq:optgain}--\eqref{eq:excess-mse} establish a sharp law:
+\emph{reducing} the filter gain under motion ($a_t^*(m)$ decreasing in $m$)
+is optimal \emph{if and only if} single-frame observation error $\sigma^2(m)$
+grows faster with motion than prior plus step-transition hazard
+$V_{t-1}(m)+\delta^2(m)$. Whenever endoscope repositioning coincides with tool
+entry or exit ($\delta^2(m)$ growing faster than $\sigma^2(m)$), discounting
+fast-moving frames below $a_t^*(m)$ stalls updates onto stale states and incurs
+severe transition lag $(1-a_t)^2\delta^2(m)$. Accordingly, \textbf{MAF-Online}
+uses validation-tuned constant causal EMA~\eqref{eq:ema} ($S_1$, zero future
+lookahead; also evaluated with a motion-boosted variant $S_2^+$ that raises
+gain during Q5 bursts).
+
+When whole-video processing is permitted, matching offline sequence and
+diffusion recognizers such as DiffTriplet~\cite{difftriplet2024},
+\textbf{MAF-Offline} applies zero-phase bidirectional filtering
+(\texttt{bi-EMA}):
 \begin{equation}\label{eq:biema}
   q_t^{\mathrm{bi}} \;=\; \frac{1}{2}\!\left(q_t^{\mathrm{fwd}} + q_t^{\mathrm{bwd}}\right),
 \end{equation}
-where $q_t^{\mathrm{bwd}}=(1-a)q_{t+1}^{\mathrm{bwd}}+a\,p_t^{(\mathbf{w})}$
-runs backward from the end of the video.
+where $q_t^{\mathrm{fwd}}$ obeys~\eqref{eq:ema} and
+$q_t^{\mathrm{bwd}}=(1-a)q_{t+1}^{\mathrm{bwd}}+a\,p_t^{(\mathbf{w})}$ runs
+backward from the final frame. Away from sequence boundaries ($t\gg 1/a$),
+causal EMA has impulse weights $h_\tau^{\mathrm{fwd}}=a(1-a)^\tau$, phase lag
+$\sum_{\tau\ge 0}\tau h_\tau^{\mathrm{fwd}}=(1-a)/a$ frames, and noise-variance
+attenuation $\frac{a}{2-a}$. By contrast, \texttt{bi-EMA} has symmetric
+weights $h_0^{\mathrm{bi}}=a$, $h_\tau^{\mathrm{bi}}=\frac{a}{2}(1-a)^{|\tau|}$
+($|\tau|\ge 1$), achieving \emph{strictly zero phase delay} at step transitions
+while further attenuating stationary uncorrelated observation noise to
+\begin{equation}\label{eq:biema-var}
+\begin{aligned}
+  \mathrm{Var}\bigl(q_t^{\mathrm{bi}}-y_t\bigr)
+  &\;=\; \sigma_{\mathbf{w}}^2\,\frac{a\,(1+2a-a^2)}{2\,(2-a)} \\
+  &\;<\; \sigma_{\mathbf{w}}^2\,\frac{a}{2-a}
+  \qquad \forall\,a\in(0,1),
+\end{aligned}
+\end{equation}
+since the variance difference equals $-\frac{a(1-a)^2}{2(2-a)}<0$ on $(0,1)$.
+Blending a slow and a fast \texttt{bi-EMA} scale tuned strictly on validation
+videos yields our multi-scale variant (\textbf{MAF-Offline MS}).
 
-\begin{property}[Variance and MSE reduction of heterogeneous multi-backbone zero-phase fusion]\label{prop:fusion}
-Let $p_t^{(k)}=y_t+\eta_t^{(k)}$ ($k=1,\dots,M$) be unbiased single-frame
-estimators with conditional error variances $\sigma_k^2(m)$ and pairwise
-residual correlations $\rho_{kl}(m)=\mathrm{Corr}(\eta_t^{(k)},\eta_t^{(l)}\mid m_t{=}m)$,
-and let $\Sigma(m)$ denote the $M\times M$ error covariance matrix.
-\begin{enumerate}
-  \item \emph{Cross-architecture variance reduction:} For any weight
-        vector $\mathbf{w}$ in the probability simplex $\Delta^{M-1}=\{\mathbf{w}\in\mathbb{R}_{\ge 0}^M:\sum_{k=1}^M w_k=1\}$, the fused observation error variance
-        is $\sigma_{\mathbf{w}}^2(m)=\mathbf{w}^\top\Sigma(m)\mathbf{w}$.
-        Whenever the backbones are imperfectly correlated ($\rho_{kl}(m)<1$ for
-        some pair), the optimal simplex fusion strictly lowers error variance
-        below the best individual backbone:
-        \begin{equation}\label{eq:ens-var}
-          \sigma_{\mathbf{w}^*}^2(m) \;<\; \min_{k\in\{1,\dots,M\}} \sigma_k^2(m),
-        \end{equation}
-        and for equal-variance backbones with mean correlation $\bar{\rho}(m)$,
-        $\sigma_{\mathrm{avg}}^2(m)=\sigma^2(m)\bigl(\frac{1}{M}+\frac{M-1}{M}\bar{\rho}(m)\bigr)$.
-  \item \emph{Zero-phase bidirectional noise attenuation without step lag:}
-        Over a stationary segment where $\eta_t^{(\mathbf{w})}$ is temporally
-        uncorrelated with variance $\sigma_{\mathbf{w}}^2$, causal EMA~\eqref{eq:ema}
-        attenuates noise variance by $\frac{a}{2-a}$ while introducing a
-        causal group delay of $\frac{1-a}{a}$ frames at transitions. By
-        contrast, bidirectional \texttt{bi-EMA}~\eqref{eq:biema} has zero phase
-        delay (symmetric kernel $h_\tau=\frac{a}{2}(1-a)^{|\tau|}$ for $\tau\neq 0$,
-        $h_0=a$) and reduces stationary noise variance further to
-        \begin{equation}\label{eq:biema-var}
-          \mathrm{Var}\bigl(q_t^{\mathrm{bi}}-y_t\bigr)
-          \;=\; \sigma_{\mathbf{w}}^2\,\frac{a\,(1+2a-a^2)}{2\,(2-a)}
-          \;\le\; \sigma_{\mathbf{w}}^2\,\frac{a}{2-a}
-          \quad \forall\,a\in(0,1],
-        \end{equation}
-        with strict inequality for every $a\in(0,1)$.
-\end{enumerate}
-\end{property}
-
-\begin{proof}
-For Part~(1), $\sigma_{\mathbf{w}}^2=\E[(\sum_k w_k\eta_t^{(k)})^2]=\mathbf{w}^\top\Sigma\mathbf{w}$.
-Suppose without loss of generality that $\sigma_1^2=\min_k\sigma_k^2$ and
-$\rho_{12}<1$. Consider $\mathbf{w}(\epsilon)=(1-\epsilon)\mathbf{e}_1+\epsilon\mathbf{e}_2$.
-Its derivative at $\epsilon=0$ is
-$\frac{d}{d\epsilon}\sigma_{\mathbf{w}(\epsilon)}^2\big|_0=2(\rho_{12}\sigma_1\sigma_2-\sigma_1^2)$,
-which is strictly negative whenever $\rho_{12}<\sigma_1/\sigma_2$ (and strictly
-negative for equal variances whenever $\rho_{12}<1$), which gives~\eqref{eq:ens-var}.
-For Part~(2), expanding $q_t^{\mathrm{fwd}}=a\sum_{\tau\ge 0}(1-a)^\tau p_{t-\tau}$
-gives impulse response $h_\tau^{\mathrm{fwd}}=a(1-a)^\tau$ with variance factor
-$\sum_{\tau\ge 0}a^2(1-a)^{2\tau}=\frac{a^2}{1-(1-a)^2}=\frac{a}{2-a}$ and
-center-of-mass lag $\sum_{\tau\ge 0}\tau h_\tau^{\mathrm{fwd}}=\frac{1-a}{a}$.
-For $q_t^{\mathrm{bi}}=\frac{1}{2}(q_t^{\mathrm{fwd}}+q_t^{\mathrm{bwd}})$,
-the combined impulse response is symmetric ($h_{-\tau}^{\mathrm{bi}}=h_\tau^{\mathrm{bi}}$),
-hence zero phase delay, with $h_0^{\mathrm{bi}}=a$ and
-$h_\tau^{\mathrm{bi}}=\frac{a}{2}(1-a)^{|\tau|}$ for $|\tau|\ge 1$. Summing
-squared weights gives
-$a^2 + 2\sum_{\tau=1}^\infty\frac{a^2}{4}(1-a)^{2\tau}
-= a^2 + \frac{a^2(1-a)^2}{2(1-(1-a)^2)}
-= a^2 + \frac{a(1-a)^2}{2(2-a)}
-= \frac{a[2a(2-a)+(1-a)^2]}{2(2-a)}
-= \frac{a(1+2a-a^2)}{2(2-a)}$.
-Comparing with causal EMA gives
-$\frac{a(1+2a-a^2)}{2(2-a)} - \frac{a}{2-a} = -\frac{a(1-a)^2}{2(2-a)} < 0$
-for all $a\in(0,1)$, as stated.
-\end{proof}
-
-For secondary triplet recognition ($\mathrm{AP}_{\mathrm{IVT}}$ and pairwise
-$\mathrm{AP}_{\mathrm{IV}}, \mathrm{AP}_{\mathrm{IT}}$), we evaluate both
-component--triplet factorized consistency:
+\emph{Stage~4: Hierarchical triplet calibration (\texttt{hCal}).} To ensure
+coherent predictions across constituent instruments ($I$), verbs ($V$),
+targets ($T$), and composite triplets ($IVT$), we map filtered component and
+triplet probabilities $q_{t,\cdot}$ into final triplet scores $S_{t,j}$ ($j\in\{1,\dots,100\}$
+referencing instrument $i(j)$, verb $v(j)$, and target $r(j)$). First,
+single-scale factorized consistency blends direct and product posteriors:
 \begin{equation}\label{eq:factor}
   S_{t,j}^{\mathrm{cons}} \;=\; \left(q_{t,j}^{\mathrm{IVT}}\right)^{\gamma}
   \left(q_{t,i(j)}^{I}\, q_{t,v(j)}^{V}\, q_{t,r(j)}^{T}\right)^{1-\gamma},
 \end{equation}
-where $(i(j),v(j),r(j))$ denote the instrument, verb, and target indices of triplet $j\in\{1,\dots,100\}$, and leak-free hierarchical calibration:
+with factor exponent $\gamma\in[0,1]$. Second, leak-free hierarchical
+calibration (\texttt{hCal}) further incorporates logit-space filtered triplet
+probabilities $q_{t,j}^{\mathrm{IVT,log}}$ and component exponents:
 \begin{equation}\label{eq:hcal}
-  S_{t,j}^{\mathrm{hcal}} \;=\; \mu_j\,\Bigl(\lambda\,q_{t,j}^{\mathrm{IVT}} + (1-\lambda)\,q_{t,j}^{\mathrm{IVT,log}}\Bigr)^{g_0}
-  \Bigl(\bigl(q_{t,i(j)}^{I}\bigr)^{w_I}\bigl(q_{t,v(j)}^{V}\bigr)^{w_V}\bigl(q_{t,r(j)}^{T}\bigr)^{w_T}\Bigr)^{1-g_0},
+\begin{aligned}
+  S_{t,j}^{\mathrm{hcal}} &\;=\; \mu_j\,\Bigl(\lambda\,q_{t,j}^{\mathrm{IVT}} + (1-\lambda)\,q_{t,j}^{\mathrm{IVT,log}}\Bigr)^{g_0} \\
+  &\quad\times \Bigl(\bigl(q_{t,i(j)}^{I}\bigr)^{w_I}\bigl(q_{t,v(j)}^{V}\bigr)^{w_V}\bigl(q_{t,r(j)}^{T}\bigr)^{w_T}\Bigr)^{1-g_0},
+\end{aligned}
 \end{equation}
-where $q_{t,j}^{\mathrm{IVT,log}}$ is the filtered logit-stream triplet probability, $(\lambda,g_0)\in[0,1]^2$ and $(w_I,w_V,w_T)\in\Delta^2$ weight the direct and component streams, and $\mu_j\in\{0.5,1\}$ attenuates triplets absent from the training split of that fold. Pairwise instrument--verb and instrument--target scores are obtained via standard max-pooling $S_{t,p}^{\mathrm{IV}}=\max_{j:(i(j),v(j))=p} S_{t,j}$ and $S_{t,q}^{\mathrm{IT}}=\max_{j:(i(j),r(j))=q} S_{t,j}$. All fusion weights $\mathbf{w}$, smoothing rates $a$, and calibration parameters are tuned per fold exclusively on the five validation videos.
+where $(\lambda,g_0)\in[0,1]^2$ balance probability/logit and direct/factor
+streams, $(w_I,w_V,w_T)\in\Delta^2$ weight the three semantic components, and
+$\mu_j\in\{0.5,1\}$ down-weights triplet combinations absent from that fold's
+training split (all parameters validation-tuned per fold). Pairwise scores
+follow official max-pooling $S_{t,p}^{\mathrm{IV}}=\max_{j:(i(j),v(j))=p} S_{t,j}$
+and $S_{t,q}^{\mathrm{IT}}=\max_{j:(i(j),r(j))=q} S_{t,j}$.
 
-\emph{Neural temporal and relational decoders for fair comparison.}
-To verify whether learned sequence or relational models outperform score-level
-temporal filtering when given identical multi-backbone outputs, we train four
-leak-free neural sequence decoders on the concatenated 3-backbone frame
-representations (393-d probability + logit projections per frame, 5 folds,
-early-stopped on validation $\mathrm{AP}_{\mathrm{IVT}}$):
-(i)~\textbf{Causal GRU} (2-layer unidirectional GRU, hidden width 256),
-(ii)~\textbf{BiGRU} (2-layer bidirectional GRU, hidden width 256),
-(iii)~\textbf{Bi-Transformer} (2-layer multi-head self-attention encoder with
-sinusoidal positional encoding), and
-(iv)~\textbf{Relational Triplet Attention Decoder (RTAD)}, which computes
-learned cross-component Instrument--Verb--Target bilinear and graph-attention
-interactions over the valid 100-triplet incidence matrix in both causal and
-offline bidirectional variants (and validation-tuned residual blending with
-the multi-backbone filtered streams).
+\emph{Comparison neural sequence decoders and six-route 1-fps motion-fusion audit.}
+To test fairly whether trained temporal or relational networks outperform our
+parameter-free filtering on the exact same fused backbone outputs, we train
+five leak-free sequence decoders over the concatenated 3-backbone 393-d
+probability-plus-logit frame stream (early-stopped on validation $\mathrm{AP}_{\mathrm{IVT}}$):
+two-stage \textbf{MS-TCN} (TeCNO-style dilated Conv1d, online and offline),
+2-layer \textbf{Causal GRU} (hidden width 256), 2-layer bidirectional
+\textbf{BiGRU} (hidden width 256), 2-layer 6-head \textbf{Bi-Transformer}
+with sinusoidal positional encoding, and a \textbf{Relational Triplet
+Attention Decoder (RTAD)} computing bilinear and graph-attention updates over
+the 100-triplet incidence matrix (evaluated standalone and as a validation-tuned
+residual blend \textbf{MAF + RTAD}).
 
-\emph{Causal TCN, linear probes, and six-route camera-motion audit.}
-To compare score-level filtering against learned 1-fps motion-feature fusion,
-we train a causal dilated TCN (Fig.~\ref{fig:architecture}b3: 6 residual
-layers, kernel size 3, dilations 1--32, receptive field 127 frames, width 256,
-3 seeds $\times$ 5 folds on 512-frame crops) over frozen ResNet-50 features
-fused with raw or warp-compensated flow descriptors, homography parameters,
-pair motion statistics, or FiLM gating~\cite{perez2018film}. Model-independent
-linear probes are fitted on frozen CLIP embeddings~\cite{radford2021} (2{,}112-d),
-pooled RAFT flow, and simulator encoders. Together, these instantiate six
-canonical camera-motion fusion routes, each paired with an identical-capacity
-control:
+Finally, to verify rigorously whether \emph{any} standard 1-fps camera-motion
+fusion design improves recognition, we construct a 127-frame-receptive-field
+causal dilated TCN (Fig.~\ref{fig:architecture}b3: 6 residual layers, kernel~3,
+dilations 1--32, width 256, 3~seeds $\times$ 5~folds) over frozen ResNet-50
+features, model-independent linear probes on frozen CLIP embeddings~\cite{radford2021}
+(2{,}112-d), and end-to-end ResNet-18 pair models across six canonical
+routes with identical-capacity controls:
 \begin{enumerate}
-  \item \textbf{R1 (post-hoc pooled compensation):} subtract estimated camera
-        warps from pooled motion features under controlled policy shift
-        (Sec.~\ref{sec:e4}).
-  \item \textbf{R2 (simulator feature fusion):} concatenate simulator-trained
-        encoder features to appearance features vs.\ a random-weights control.
-  \item \textbf{R3 (simulator initialization):} initialize the recognizer
-        backbone from the simulator ego encoder vs.\ random initialization.
-  \item \textbf{R4 (compensated flow descriptors):} consume camera-compensated
-        RAFT flow descriptors vs.\ raw flow.
+  \item \textbf{R1 (post-hoc pooled warp subtraction):} subtract fitted camera
+        warps from 16-d pooled flow under controlled policy shift (Simulator~v3).
+  \item \textbf{R2 (simulator feature fusion):} concatenate 128-d decoupling
+        features from StillNet to visual embeddings vs.\ random-weights control.
+  \item \textbf{R3 (simulator ego initialization):} initialize the recognition
+        backbone from the StillNet ego encoder vs.\ random initialization.
+  \item \textbf{R4 (compensated motion descriptors and FiLM gating):} fuse raw or
+        warp-compensated 16-d pooled flow, 84-d $6\times 6$ spatial grids, 8-d
+        homography parameters, 19-d pair statistics, or FiLM
+        modulation~\cite{perez2018film} into the causal TCN vs.\ appearance-only
+        and within-video temporally shuffled controls.
   \item \textbf{R5 (fixed-aperture injected-ego pretraining):} pretrain a
-        6-channel ResNet-18 pair encoder to regress exact injected similitudes
-        (median 5.6\,px at 240-px height, clipped to 16\,px) inside a fixed
-        interior view window (eroded by 24\,px so the circular rim cannot leak
-        displacement) at three validation error strengths (0.35, 0.24, 0.17 of
-        identity), then fine-tune for recognition vs.\ ImageNet initialization.
-  \item \textbf{R6 (camera-motion augmentation):} fine-tune with extra injected
-        camera warps on two thirds of pairs vs.\ unaugmented fine-tuning, plus
-        test-time robustness under injected steps of 0--32\,px at 480-px height.
+        6-channel ResNet-18 pair encoder to regress injected similitudes inside
+        a 24-px eroded fixed aperture (preventing trivial boundary shortcuts) at
+        three validation strength checkpoints before downstream recognition
+        fine-tuning vs.\ ImageNet initialization.
+  \item \textbf{R6 (camera-motion training augmentation):} inject synthetic
+        camera warps into two thirds of training pairs vs.\ unaugmented training,
+        plus test-time shift stress testing (0--32\,px at 480-px scale).
 \end{enumerate}
-Routes R2--R6 cover all 100{,}813 consecutive pairs across 5 video folds (3
-seeds for ResNet-18, AdamW $3\times 10^{-4}$, batch 64, 5 epochs, validation
-verb-AP selection), sharing split, seed, and head initialization with their
-matched controls.
 
-\subsection{Statistical testing protocol}\label{sec:method-stats}
+\subsection{Controlled statistical inference protocol}\label{sec:method-stats}
 
-\emph{Problem.} Because surgical frames within a video are strongly correlated
-and cross-validation folds share training videos, naive frame-level $p$-values
-severely overstate significance.
-
-\emph{Our approach.} We pair every route or fusion method with its matched
-control on identical folds, videos, and seeds, applying four complementary
-inferential tools: (i)~\textbf{exact paired $t$-tests over folds} ($\mathrm{df}=4$)
-with 95\% Student-$t$ confidence intervals ($t_{0.975,4}=2.776$) to test
-cross-fold consistency; (ii)~\textbf{sign-flip permutation tests over all 50
-test videos} ($2\times 10^4$ Monte Carlo draws) to test within-surgery
-consistency; (iii)~\textbf{video-cluster (or 60-s block) 95\% bootstrap
-intervals} for all descriptive motion and identifiability estimates; and
-(iv)~\textbf{Bonferroni correction} for multi-contrast tables. A camera-motion
-fusion route is judged beneficial only when it outperforms its matched control
-on instrument AP with fold-level $p<0.05$, wins in at least 4 of 5 folds,
-maintains the same direction across the 50 test videos, and exceeds appearance
-alone.
+Surgical frames within a procedure are strongly autocorrelated and
+cross-validation folds share training videos, causing naive frame-level
+$p$-values to inflate statistical significance. To ensure rigorous inference,
+every route or MAF variant is paired against its matched control on identical
+official folds, videos, and random seeds using four complementary tests:
+(i)~\textbf{exact paired Student-$t$ tests across the 5 folds} ($\mathrm{df}=4$,
+two-sided 95\% confidence intervals with $t_{0.975,4}=2.776$) to verify
+cross-fold consistency; (ii)~\textbf{within-video sign-flip permutation tests}
+($2\times 10^4$ Monte Carlo draws across all 50 CholecT50 surgeries) to test
+patient-level consistency; (iii)~\textbf{video-cluster (and 60-s block) 95\%
+bootstrap intervals} for all descriptive motion and identifiability metrics;
+and (iv)~\textbf{Bonferroni correction} across multi-contrast tables. A 1-fps
+camera-motion fusion route is accepted as genuinely beneficial only if it
+achieves fold-level $p<0.05$ on instrument AP over its matched control, wins
+in at least 4 of 5 folds, agrees in direction across the 50 test videos, and
+exceeds appearance alone.

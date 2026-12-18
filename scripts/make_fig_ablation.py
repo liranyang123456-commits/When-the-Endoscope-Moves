@@ -58,9 +58,9 @@ def build():
         ("r50_3seed_homog_M3__offline", "3x R50\n(Hom. M=3)"),
         ("cnx_1seed__offline", "CNX-T\n(1s)"),
         ("swin_1seed__offline", "Swin-T\n(1s)"),
-        ("pair_cnx_swin__offline", "CNX+Swin\n(M=2)"),
+        ("pair_cnx_swin__offline", "MAF-Lite\n(M=2)"),
         ("hetero_M3_1each__offline", "R+C+S\n(Het. M=3)"),
-        ("full_M5_3r50_cnx_swin__offline", "Full 3-BB\n(M=5)"),
+        ("full_M5_3r50_cnx_swin__offline", "MAF\n(M=5)"),
     ]
     xs = np.arange(len(sub_keys))
     w = 0.26
@@ -104,7 +104,7 @@ def build():
         ("causal_median", "Causal Median"),
         ("causal_boxcar", "Causal Boxcar"),
         ("causal_ema_S1", "Causal EMA (S1)"),
-        ("prop3_hazard_boost_S2plus_fix", "Prop.5 Boost (S2+)"),
+        ("prop3_hazard_boost_S2plus_fix", "Hazard Boost (S2+)"),
         ("offline_gaussian", "Offline Gaussian"),
         ("offline_bi_ema", "Offline bi-EMA"),
     ]
@@ -135,7 +135,7 @@ def build():
     # -----------------------------------------------------------------
     ax = axes[1, 0]
     c_models = [("r50_s0", "R50"), ("cnx_s0", "CNX-T"), ("swin_s0", "Swin-T"),
-                ("f3_s0", "3-BB\n(1-f)"), ("f3_on", "3-BB\nOnline"), ("f3_off", "3-BB\nOffline")]
+                ("f3_s0", "MAF\n(1-f)"), ("f3_on", "MAF-\nOnline"), ("f3_off", "MAF-\nOffline")]
     xc = np.arange(len(c_models))
     wc = 0.20
     cal_i = d["calibration_brier_ece"]["instrument"]

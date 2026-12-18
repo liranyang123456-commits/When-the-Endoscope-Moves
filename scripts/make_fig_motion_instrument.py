@@ -121,8 +121,8 @@ def build():
         ("ResNet-50 (1-f)",       np.array(iq["r50_single"]) * 100,           "--^", "#DC2626", 1.6),
         ("Swin-T (1-f)",          np.array(iq["swin_single"]) * 100,          "--s", "#2563EB", 1.6),
         ("ConvNeXt-T (1-f)",      np.array(iq["convnext_single"]) * 100,      "--o", "#D97706", 1.6),
-        ("3-BB Online EMA",       np.array(iq["fused3_online_ema"]) * 100,    "-D",  "#0D9488", 2.1),
-        ("3-BB Offline bi-EMA",   np.array(iq["fused3_offline_bi_ema"]) * 100,"-o",  "#1D3E63", 2.2),
+        ("MAF-Online (3-BB EMA)",   np.array(iq["fused3_online_ema"]) * 100,    "-D",  "#0D9488", 2.1),
+        ("MAF-Offline (3-BB bi-EMA)", np.array(iq["fused3_offline_bi_ema"]) * 100,"-o",  "#1D3E63", 2.2),
     ]
     for lbl, vals, fmt, col, lw in curves:
         ax.plot(x5, vals, fmt, color=col, lw=lw, ms=4.5, mec="white", mew=0.6, label=lbl, zorder=4)

@@ -150,7 +150,7 @@ ax2.tick_params(axis="y", labelcolor=C_VIOLET)
 h1, l1 = ax.get_legend_handles_labels()
 h2, l2 = ax2.get_legend_handles_labels()
 ax2.legend(h1 + h2, l1 + l2, fontsize=6.4, loc="upper left", facecolor="white", framealpha=0.92, edgecolor=GRID)
-ax.set_title("(b) Property 5 verification: 5.32x hazard surge lifts $a_t^*(m)$", fontsize=8.6, fontweight="bold", loc="left")
+ax.set_title("(b) Hazard trade-off: 5.32x flip surge lifts $a_t^*(m)$", fontsize=8.6, fontweight="bold", loc="left")
 
 # =============================================================================
 # (c) Stationary vs. transition frames in Q5 (>58.3 px)
@@ -203,8 +203,8 @@ forest = [
     ("R3 Sim. ego-init vs. Ctrl", -0.50, 1.10, "1/5 folds, p=0.25", C_GRAY),
     ("S2 Motion-disc. vs. S1", -0.14, 0.13, "9/50 vids, p=2e-4", C_RED),
     ("R4 TCN FiLM motion gate", -0.10, 0.07, "0/5 folds, p=0.020", C_GRAY),
-    ("3-BB Offline vs. Online", +0.72, 0.76, "38/50 vids, p=1e-4", C_TEAL),
-    ("3-BB Online vs. R50x3+EMA", +1.42, 0.76, "43/50 vids, p=5e-5", C_VIOLET),
+    ("MAF-Offline vs. Online", +0.72, 0.76, "38/50 vids, p=1e-4", C_TEAL),
+    ("MAF-Online vs. R50x3+EMA", +1.42, 0.76, "43/50 vids, p=5e-5", C_VIOLET),
     ("ConvNeXt-T: EMA vs. 1-f", +2.37, 0.41, "44/50 vids, p=5e-5", C_BLUE),
     ("Swin-T: EMA vs. 1-f", +2.53, 0.70, "43/50 vids, p=5e-5", C_BLUE),
     ("ResNet-50: EMA vs. 1-f", +3.49, 0.37, "47/50 vids, p=5e-5", C_TEAL),
@@ -241,15 +241,15 @@ t50_rows = [
     ("Tripnet [Online 1-f]", 89.1, 1.7, 58.8, 3.1, False),
     ("Rendezvous [Online 1-f]", 89.4, 2.0, 60.4, 2.8, False),
     ("DiffTriplet-RDV [Online causal]", 92.6, 1.7, 66.2, 2.1, False),
-    ("Ours: 3-BB+hCal [Online causal]", s50["fused3_online_hcal"]["i"]["mean"]*100, s50["fused3_online_hcal"]["i"]["sd"]*100,
+    ("MAF-Online [causal, hCal]", s50["fused3_online_hcal"]["i"]["mean"]*100, s50["fused3_online_hcal"]["i"]["sd"]*100,
      s50["fused3_online_hcal"]["v"]["mean"]*100, s50["fused3_online_hcal"]["v"]["sd"]*100, True),
-    ("Ours: 3-BB+RTAD [Online causal]", t50_rt["blend_online"]["i"]["mean"]*100, t50_rt["blend_online"]["i"]["sd"]*100,
+    ("MAF-Online+RTAD [causal]", t50_rt["blend_online"]["i"]["mean"]*100, t50_rt["blend_online"]["i"]["sd"]*100,
      t50_rt["blend_online"]["v"]["mean"]*100, t50_rt["blend_online"]["v"]["sd"]*100, True),
     ("DiffTriplet-RDV [Offline diff.]", 94.0, 1.1, 68.2, 2.2, False),
     ("DiffTriplet-SDSwin [Offline diff.]", 95.3, 1.4, 70.9, 0.8, False),
-    ("Ours: 3-BB+hCal [Offline bi-EMA]", s50["fused3_offline_hcal"]["i"]["mean"]*100, s50["fused3_offline_hcal"]["i"]["sd"]*100,
+    ("MAF-Offline [bi-EMA, hCal]", s50["fused3_offline_hcal"]["i"]["mean"]*100, s50["fused3_offline_hcal"]["i"]["sd"]*100,
      s50["fused3_offline_hcal"]["v"]["mean"]*100, s50["fused3_offline_hcal"]["v"]["sd"]*100, True),
-    ("Ours: 3-BB+RTAD [Offline bi-EMA]", t50_rt["blend_offline"]["i"]["mean"]*100, t50_rt["blend_offline"]["i"]["sd"]*100,
+    ("MAF-Offline+RTAD [bi-EMA]", t50_rt["blend_offline"]["i"]["mean"]*100, t50_rt["blend_offline"]["i"]["sd"]*100,
      t50_rt["blend_offline"]["v"]["mean"]*100, t50_rt["blend_offline"]["v"]["sd"]*100, True),
 ]
 y5 = np.arange(len(t50_rows))
@@ -291,8 +291,8 @@ t45_methods = [
     ("DiffTrip\n'24", 95.1, 71.1, 40.2, False),
     ("MoeCo-T\n'26", 93.8, 72.1, 40.5, False),
     ("MoeCo-E\n'26", 94.7, 72.5, 42.6, False),
-    ("Ours\nOnline", t45_rt["blend_online"]["i"]["mean"]*100, t45_rt["blend_online"]["v"]["mean"]*100, rab["subsets_cholect45"]["pair_cnx_swin__online"]["ivt"]["mean"]*100, True),
-    ("Ours\nOffline", rab["multiscale_bi_ema_hcal"]["cholect45"]["i"]["mean"]*100, t45_rt["blend_offline"]["v"]["mean"]*100, rab["subsets_cholect45"]["pair_cnx_swin__offline"]["ivt"]["mean"]*100, True),
+    ("MAF\nOnline", t45_rt["blend_online"]["i"]["mean"]*100, t45_rt["blend_online"]["v"]["mean"]*100, rab["subsets_cholect45"]["pair_cnx_swin__online"]["ivt"]["mean"]*100, True),
+    ("MAF\nOffline", rab["multiscale_bi_ema_hcal"]["cholect45"]["i"]["mean"]*100, t45_rt["blend_offline"]["v"]["mean"]*100, rab["subsets_cholect45"]["pair_cnx_swin__offline"]["ivt"]["mean"]*100, True),
 ]
 x6 = np.arange(len(t45_methods))
 w6 = 0.26

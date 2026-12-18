@@ -12,11 +12,11 @@ Laparoscopic cameras move continuously during surgery, blending camera ego-motio
 
 ### Core Contributions & Findings
 
-1. **Projective Identifiability, Chaining, and Fusion Analysis:** Derives the 3-D $\mathrm{SE}(3)$ planar-homography parallax bound (Property 1), finite-sample Gauss–Markov spatial-support variance and dominant coherent-drift consensus bounds (Properties 2–3), 20-Hz trajectory-chaining error bounds (Property 4), the corruption–transition hazard trade-off for causal filtering (Property 5), and the variance-reduction analysis for heterogeneous zero-phase multi-backbone fusion (Property 6).
-2. **Continuous Camera & Ego-Compensated Instrument Trajectories (StereoMIS & SimTraj-Bench):** Against da Vinci Xi 6-DoF kinematics across 10 synchronized stereo sequences, coherent organ drift (6.3–12.9 px/s) blinds direct 1-s warps below 50 px, whereas chaining classical 20-Hz sparse homographies lifts fast-camera 1-s skill from **0.052 to 0.766**, cuts 5-s continuous camera ATE by **60.1%** (104.44 to 41.64 px; fast $\ge 80$ px skill **0.686**) and instrument centroid/tip ATE by **31.3%–38.5%**, and boosts 6-class simulated surgical motion-pattern recognition from **50.0%–58.9% to 83.3%–94.4%**.
+1. **Projective Identifiability, Chaining, and Hazard-Aware Fusion Theory:** Derives the 3-D $\mathrm{SE}(3)$ planar-homography parallax bound, finite-sample Gauss–Markov spatial-support conditioning and coherent-drift consensus bounds, 20-Hz trajectory-chaining error bounds (**MAF-Track**), the closed-form corruption–transition hazard trade-off for causal filtering (**MAF-Online**), and cross-family variance-reduction conditions for zero-phase multi-backbone fusion (**MAF-Offline**).
+2. **Continuous Camera & Ego-Compensated Instrument Trajectories (MAF-Track on StereoMIS & SimTraj-Bench):** Against da Vinci Xi 6-DoF kinematics across 10 synchronized stereo sequences, coherent organ drift (6.3–12.9 px/s) blinds direct 1-s warps below 50 px, whereas chaining classical 20-Hz sparse homographies in **MAF-Track** lifts fast-camera 1-s skill from **0.052 to 0.766**, cuts 5-s continuous camera ATE by **60.1%** (104.44 to 41.64 px; fast $\ge 80$ px skill **0.686**) and instrument centroid/tip ATE by **31.3%–38.5%**, and boosts 6-class simulated surgical motion-pattern recognition from **50.0%–58.9% to 83.3%–94.4%**.
 3. **Cross-Architecture High-Motion Recognition Audit (CholecT50, 100,801 pairs):** Fast camera motion lowers single-frame instrument AP by **8.5–10.0 points** and 10-class macro action verb AP by **6.5–7.2 points** across ResNet-50, ConvNeXt-T, and Swin-T, surviving controls for prevalence, video identity, sharpness, and transitions. Exposure blur explains only **7%** (0.7 AP) of the loss.
-4. **Six-Route 1-fps Motion Audit & Hazard Verification:** All six controlled 1-fps camera-motion fusion routes (R1–R6) fail to beat matched controls (strong ego specialization causes **-11.8 AP** negative transfer). Because tool transition hazard surges **5.32x** during camera repositioning (2.64% to 14.07%), optimal causal gain $a_t^*(m)$ *increases* with motion and motion-discounted filtering collapses by **17.6–20.0 AP** on Q5 transitions.
-5. **State-of-the-Art Multi-Backbone Fusion on CholecT50 & CholecT45 (33.3 FPS on A100):** Leak-free 3-backbone temporal score fusion (ResNet-50 + ConvNeXt-T + Swin-T) with hierarchical calibration (`hCal`) and relational triplet attention blending (`RTAD`) outperforms standalone neural sequence decoders (Causal TCN, Causal GRU, BiGRU, Bi-Transformer, RTAD) and 2022–2026 published benchmarks.
+4. **Six-Route 1-fps Motion Audit & Transition-Hazard Verification:** All six controlled 1-fps camera-motion fusion routes (R1–R6) fail to beat matched controls (strong ego specialization causes **-11.8 AP** negative transfer). Because tool transition hazard surges **5.32x** during camera repositioning (2.64% to 14.07%), optimal causal gain $a_t^*(m)$ *increases* with motion and motion-discounted filtering collapses by **17.6–20.0 AP** on Q5 transitions.
+5. **State-of-the-Art Multi-Backbone MAF & MAF-Lite Fusion on CholecT50 & CholecT45 (33.3–45.0 FPS on A100):** Leak-free heterogeneous temporal score fusion across ResNet-50, ConvNeXt-T, and Swin-T with hierarchical calibration (`hCal`) and relational triplet attention blending (`RTAD`) outperforms standalone neural sequence decoders (Causal TCN, Causal GRU, BiGRU, Bi-Transformer, RTAD) and 2022–2026 published benchmarks.
 
 ## Official 5-Fold Benchmark Results (Video-Wise AP, %)
 
@@ -25,15 +25,15 @@ Laparoscopic cameras move continuously during surgery, blending camera ego-motio
 | **CholecT50** — Rendezvous (2022) | Online (1-f) | 89.4 ± 2.0 | 60.4 ± 2.8 | 40.3 ± 2.2 | 34.5 ± 2.8 | 31.8 ± 1.0 | 29.4 ± 2.5 |
 | **CholecT50** — DiffTriplet-RDV (2024) | Online causal | 92.6 ± 1.7 | 66.2 ± 2.1 | 45.0 ± 2.1 | 42.5 ± 4.3 | 42.4 ± 1.3 | 35.1 ± 2.7 |
 | **CholecT50** — DiffTriplet-SDSwin (2024) | Offline diff. | 95.3 ± 1.4 | 70.9 ± 0.8 | 53.1 ± 2.6 | 46.4 ± 4.1 | **48.2 ± 1.8** | **40.3 ± 2.5** |
-| **CholecT50** — **Ours: 3-BB + EMA + hCal** | Online causal | 95.2 ± 1.3 | 70.7 ± 2.3 | 51.4 ± 4.8 | 45.5 ± 4.5 | 45.8 ± 3.4 | 38.3 ± 4.1 |
-| **CholecT50** — **Ours: 3-BB + EMA + RTAD** | Online causal | **95.4 ± 1.5** | **71.3 ± 2.2** | **51.8 ± 4.0** | **45.7 ± 4.5** | **46.8 ± 3.5** | **38.9 ± 4.6** |
-| **CholecT50** — **Ours: 3-BB Multi-Scale bi-EMA + hCal** | Offline | **96.1 ± 1.4** | **72.1 ± 2.3** | 53.1 (53.8 logit) | 46.5 ± 4.4 | 47.4 ± 3.0 | 39.9 ± 3.5 |
-| **CholecT50** — **Ours: CNX+Swin (2-BB) bi-EMA + hCal** | Offline (45 FPS) | 95.9 ± 1.5 | 71.8 ± 1.3 | 52.9 ± 4.7 | **46.6 ± 5.0** | 47.8 ± 3.2 | **40.4 ± 3.6** |
+| **CholecT50** — **MAF-Online (ours, 3-BB EMA+hCal)** | Online causal | 95.2 ± 1.3 | 70.7 ± 2.3 | 51.4 ± 4.8 | 45.5 ± 4.5 | 45.8 ± 3.4 | 38.3 ± 4.1 |
+| **CholecT50** — **MAF-Online + RTAD (ours)** | Online causal | **95.4 ± 1.5** | **71.3 ± 2.2** | **51.8 ± 4.0** | **45.7 ± 4.5** | **46.8 ± 3.5** | **38.9 ± 4.6** |
+| **CholecT50** — **MAF-Offline MS (ours, primary)** | Offline | **96.1 ± 1.4** | **72.1 ± 2.3** | 53.1 (53.8 logit) | 46.5 ± 4.4 | 47.4 ± 3.0 | 39.9 ± 3.5 |
+| **CholecT50** — **MAF-Lite (ours, 2-BB, 45 FPS)** | Offline | 95.9 ± 1.5 | 71.8 ± 1.3 | 52.9 ± 4.7 | **46.6 ± 5.0** | 47.8 ± 3.2 | **40.4 ± 3.6** |
 | **CholecT45** — DiffTriplet-SDSwin (2024) | Offline diff. | 95.1 ± 1.6 | 71.1 ± 1.3 | 51.7 ± 3.3 | 46.2 ± 3.9 | 47.4 ± 2.4 | 40.2 ± 1.9 |
 | **CholecT45** — MoeCo-T / B (2026, Swin-T / B) | Offline MoE | 93.8 / 94.5 | 72.1 / 72.9 | 51.1 / 51.5 | 47.5 / **48.4** | 46.6 / 46.6 | 40.5 / 41.7 |
-| **CholecT45** — **Ours: CNX+Swin Online EMA + hCal** | Online causal | 95.8 ± 1.5 | 71.9 ± 1.3 | 51.9 ± 4.5 | 46.7 ± 4.6 | 47.5 ± 2.9 | **40.2 ± 2.7** |
-| **CholecT45** — **Ours: 3-BB Multi-Scale bi-EMA + hCal** | Offline | **96.6 ± 1.1** | **73.3 ± 1.7** | **53.6 ± 4.6** | 47.1 ± 4.8 | 48.6 ± 3.2 | 41.0 ± 2.8 |
-| **CholecT45** — **Ours: CNX+Swin (2-BB) bi-EMA + hCal** | Offline (45 FPS) | 96.4 ± 1.2 | **73.3 ± 1.3** | 53.3 ± 4.7 | 47.5 ± 5.2 | **49.1 ± 3.0** | **41.7 ± 2.5** |
+| **CholecT45** — **MAF-Lite Online (ours, 2-BB)** | Online causal | 95.8 ± 1.5 | 71.9 ± 1.3 | 51.9 ± 4.5 | 46.7 ± 4.6 | 47.5 ± 2.9 | **40.2 ± 2.7** |
+| **CholecT45** — **MAF-Offline MS (ours, primary)** | Offline | **96.6 ± 1.1** | **73.3 ± 1.7** | **53.6 ± 4.6** | 47.1 ± 4.8 | 48.6 ± 3.2 | 41.0 ± 2.8 |
+| **CholecT45** — **MAF-Lite (ours, 2-BB, 45 FPS)** | Offline | 96.4 ± 1.2 | **73.3 ± 1.3** | 53.3 ± 4.7 | 47.5 ± 5.2 | **49.1 ± 3.0** | **41.7 ± 2.5** |
 
 ## Repository Structure
 
@@ -45,7 +45,7 @@ scripts/                        # End-to-end training, trajectory recovery, audi
   stereomis_chaining.py         # 20-Hz classical homography chaining & velocity-dominance analysis
   stereomis_trajectory.py       # 5-s continuous camera & ego-compensated instrument trajectory recovery
   simtraj_bench.py              # SimTraj-Bench 20-frame continuous trajectory & 6-class motion recognition
-  fusion_multibackbone.py       # Property 5 verification & leak-free multi-backbone score fusion
+  fusion_multibackbone.py       # Hazard-trade-off verification & leak-free multi-backbone score fusion
   action_triplet_eval.py        # 6-metric CholecT50/T45, 10-verb Q1-Q5, complementarity & A100 latency
   train_triplet_relational.py   # Neural sequence/relational heads (Causal GRU, BiGRU, Bi-Trans, RTAD)
   fusion_reviewer_ablation.py   # Equal-budget M=3, operators, 8 filters, MS-TCN, Brier/ECE & sensitivity

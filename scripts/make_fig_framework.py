@@ -1,13 +1,16 @@
 """High-Level Unified Conceptual Framework & Regime-Boundary Overview (Figure 1).
 
 Distinct from Figure 2 (which details 3-D neural architectures & tensor dimensions),
-Figure 1 focuses purely on the scientific problem, physical identifiability boundary,
-diagnostic pivot, dual-regime paradigm, and unified clinical/robotic outputs.
+Figure 1 visually illustrates the surgical ego-motion entanglement problem using
+3-D medical renderings paired with real laparoscopic frames and empirical regime
+charts, presenting the dual-regime Motion-Aware Fusion (MAF) framework:
+  - MAF-Track: video-rate (>=20 Hz) chained homography trajectory stabilization
+  - MAF / MAF-Lite: 1-fps heterogeneous multi-backbone score fusion (Online & Offline)
 
 Visual style:
   - Unified single light Elsevier / Information Fusion ice-blue palette.
   - Purely straight horizontal/vertical inter-box arrows (zero bends, zero crossings).
-  - Real border-cropped surgical imagery + compact empirical regime charts.
+  - Crisp 3-D medical renders + real border-cropped surgical imagery + empirical insets.
 
 Outputs: paper/figs/fig_framework.pdf and paper/figs/fig_framework.png
 """
@@ -26,7 +29,7 @@ sys.path.insert(0, str(HERE))
 from fig_3d_primitives import (  # noqa: E402
     PAL, crop_surgical_frame, render_flow_field,
     rbox, banner, curved_arrow, ortho_arrow,
-    place_real_img, place_tilted_frame,
+    place_real_img,
 )
 
 ROOT = HERE.parent
@@ -40,7 +43,21 @@ plt.rcParams.update({
 })
 
 
-def load_real_assets():
+def _trim_white(arr: np.ndarray, thresh: int = 248, pad: int = 8) -> np.ndarray:
+    """Tightly trim excess white margins around a 3-D rendered inset."""
+    mask = (arr < thresh).any(axis=2)
+    ys, xs = np.where(mask)
+    if len(ys) == 0:
+        return arr
+    h, w = arr.shape[:2]
+    y0 = max(0, int(ys.min()) - pad)
+    y1 = min(h, int(ys.max()) + pad + 1)
+    x0 = max(0, int(xs.min()) - pad)
+    x1 = min(w, int(xs.max()) + pad + 1)
+    return arr[y0:y1, x0:x1].copy()
+
+
+def load_assets():
     ag = np.load(ROOT / "results/fusion_and_hazard/action_gallery.npz", allow_pickle=True)
     sm_clip = np.load(ROOT / "results/stereomis/trajectory/best_clip.npz", allow_pickle=True)
 
@@ -59,52 +76,67 @@ def load_real_assets():
     sim_f = crop_surgical_frame(np.asarray(Image.open(sim_f_p).convert("RGB")), 0.13, 0.10) if sim_f_p.exists() else ch_curr
     sim_m = crop_surgical_frame(np.asarray(Image.open(sim_m_p).convert("RGB")), 0.13, 0.10) if sim_m_p.exists() else ch_flow
 
+    # 3-D medical renders depicting the physical ego-motion problem & dual-regime solution
+    r1 = np.asarray(Image.open(ROOT / "paper/figs/raw_render_insets.png").convert("RGB"))
+    h1, w1 = r1.shape[:2]
+    ren_aperture_flow = _trim_white(r1[:, : w1 // 3], pad=6)
+    ren_scope_chain = _trim_white(r1[:, w1 // 3 : 2 * w1 // 3], pad=10)
+
+    r2 = np.asarray(Image.open(ROOT / "paper/figs/raw_render_insets_v2.png").convert("RGB"))
+    h2, w2 = r2.shape[:2]
+    ren_robot_frustum = _trim_white(r2[: h2 // 2, : w2 // 2], pad=6)
+    ren_layered_decomp = _trim_white(r2[: h2 // 2, w2 // 2 :], pad=10)
+
     return {
         "ch_curr": ch_curr, "ch_hook": ch_hook, "ch_flow": ch_flow, "ch_alt": ch_alt,
         "sm_mask": sm_mask_ov, "sm_left": sm_left,
         "sim_f": sim_f, "sim_m": sim_m, "sm_clip": sm_clip,
+        "ren_aperture_flow": ren_aperture_flow,
+        "ren_scope_chain": ren_scope_chain,
+        "ren_robot_frustum": ren_robot_frustum,
+        "ren_layered_decomp": ren_layered_decomp,
     }
 
 
 def draw_regime_skill_inset(fig, rect):
-    """Compact real-data bar chart comparing 1-s direct vs 20-Hz chained skill (StereoMIS & SimTraj)."""
+    """Compact real-data bar chart comparing 1-s direct vs 20-Hz MAF-Track (StereoMIS & SimTraj)."""
     ax_r = fig.add_axes(rect)
     ax_r.set_facecolor("#FAFCFF")
     cats = ["1-s Fast\nCam", "5-s Cam\nATE", "5-s Tool\nTip", "SimTraj\n6-Act"]
     base_v = [5.2, 1.2, 0.0, 50.0]     # 1-s sparse / uncompensated (%)
     ours_v = [76.6, 60.1, 36.5, 93.3]  # 20-Hz chained (%)
     x = np.arange(len(cats))
-    w = 0.34
-    ax_r.bar(x - w / 2, base_v, width=w, color="#CBD9E8", edgecolor="#8CA8C4", lw=0.6, label="1-s / Raw")
-    ax_r.bar(x + w / 2, ours_v, width=w, color="#7DA8D1", edgecolor="#4A749C", lw=0.6, label="20-Hz Chained")
+    w = 0.36
+    ax_r.bar(x - w / 2, base_v, width=w, color="#CBD9E8", edgecolor="#8CA8C4", lw=0.55, label="1-s / Raw")
+    ax_r.bar(x + w / 2, ours_v, width=w, color="#7DA8D1", edgecolor="#4A749C", lw=0.55, label="MAF-Track")
     for xi, ov in zip(x, ours_v):
-        ax_r.text(xi + w / 2, ov + 3.0, f"{ov:.0f}%", ha="center", va="bottom", fontsize=4.6, color=PAL["ink"])
-    ax_r.set_ylim(0, 114)
+        ax_r.text(xi + w / 2, ov + 3.0, f"{ov:.1f}", ha="center", va="bottom", fontsize=4.2, color=PAL["ink"])
+    ax_r.set_ylim(0, 118)
     ax_r.set_xticks(x)
-    ax_r.set_xticklabels(cats, fontsize=4.65, color=PAL["ink"])
+    ax_r.set_xticklabels(cats, fontsize=4.15, color=PAL["ink"])
     ax_r.set_yticks([0, 50, 100])
-    ax_r.set_yticklabels(["0", "50", "100"], fontsize=4.5, color=PAL["slate"])
-    ax_r.grid(True, axis="y", color="#E2ECF5", lw=0.5)
+    ax_r.set_yticklabels(["0", "50", "100"], fontsize=4.15, color=PAL["slate"])
+    ax_r.grid(True, axis="y", color="#E2ECF5", lw=0.45)
     ax_r.set_axisbelow(True)
     for sp in ("top", "right"):
         ax_r.spines[sp].set_visible(False)
     for sp in ("left", "bottom"):
         ax_r.spines[sp].set_edgecolor(PAL["card_bd"])
-        ax_r.spines[sp].set_linewidth(0.7)
-    ax_r.legend(loc="upper left", ncol=2, fontsize=4.5, frameon=True, facecolor="white",
-                edgecolor="none", handlelength=1.0, columnspacing=0.6, borderpad=0.15)
-    ax_r.set_title("Video-Rate Gain: Skill & Action Acc. (%)", fontsize=5.15, color=PAL["ink"], pad=2.5)
+        ax_r.spines[sp].set_linewidth(0.65)
+    ax_r.legend(loc="upper left", ncol=1, fontsize=4.0, frameon=True, facecolor="white",
+                edgecolor="none", handlelength=0.9, borderpad=0.12, labelspacing=0.2)
+    ax_r.set_title("Skill & Action Acc. (%)", fontsize=4.85, color=PAL["ink"], pad=2.0)
 
 
 def draw_hazard_gain_inset(fig, rect):
-    """Compact empirical Property 5 chart: Q1->Q5 hazard surge (5.32x) & rising optimal gain a*."""
+    """Compact empirical chart: Q1->Q5 transition hazard surge (5.32x) & rising optimal gain a*."""
     ax_h = fig.add_axes(rect)
     ax_h.set_facecolor("#FAFCFF")
     qs = np.arange(5)
     haz = [2.64, 3.61, 5.61, 8.58, 14.07]
     astar = [0.516, 0.530, 0.551, 0.581, 0.608]
     ax_h.bar(qs, haz, width=0.52, color="#DCEAF7", edgecolor="#8CA8C4", lw=0.65, label="Flip Hazard (%)")
-    ax_h.set_ylim(0, 19.5)
+    ax_h.set_ylim(0, 19.8)
     ax_h.set_xticks(qs)
     ax_h.set_xticklabels(["Q1", "Q2", "Q3", "Q4", "Q5"], fontsize=4.7, color=PAL["ink"])
     ax_h.set_yticks([0, 7, 14])
@@ -112,7 +144,7 @@ def draw_hazard_gain_inset(fig, rect):
     ax_h.grid(True, axis="y", color="#E2ECF5", lw=0.5)
     ax_h.set_axisbelow(True)
     ax_h2 = ax_h.twinx()
-    ax_h2.plot(qs, astar, "-o", color=PAL["accent"], lw=1.4, ms=3.0, mec="white", mew=0.4, label="Opt. Gain a*")
+    ax_h2.plot(qs, astar, "-o", color=PAL["accent"], lw=1.45, ms=3.1, mec="white", mew=0.4, label="Opt. Gain a*")
     ax_h2.set_ylim(0.46, 0.66)
     ax_h2.set_yticks([0.50, 0.60])
     ax_h2.set_yticklabels(["0.5", "0.6"], fontsize=4.4, color=PAL["accent"])
@@ -124,13 +156,13 @@ def draw_hazard_gain_inset(fig, rect):
     ax_h2.spines["right"].set_edgecolor(PAL["card_bd"])
     ax_h.legend(loc="upper left", fontsize=4.3, frameon=True, facecolor="white", edgecolor="none", handlelength=1.0, borderpad=0.14)
     ax_h2.legend(loc="upper center", bbox_to_anchor=(0.64, 1.02), fontsize=4.3, frameon=True, facecolor="white", edgecolor="none", handlelength=1.0, borderpad=0.14)
-    ax_h.text(4.0, 15.0, "5.32×", ha="center", va="bottom", fontsize=4.7, color=PAL["ink"])
-    ax_h.set_title("Property 5: Flip Hazard vs. Optimal Gain a*", fontsize=5.15, color=PAL["ink"], pad=2.5)
+    ax_h.text(4.0, 15.0, "5.32×", ha="center", va="bottom", fontsize=4.75, fontweight="bold", color=PAL["ink"])
+    ax_h.set_title("Transition Hazard vs. Optimal Causal Gain a*", fontsize=5.15, color=PAL["ink"], pad=2.5)
 
 
 def build():
-    A = load_real_assets()
-    fw, fh = 13.2, 5.65
+    A = load_assets()
+    fw, fh = 13.2, 5.72
     fig = plt.figure(figsize=(fw, fh), dpi=300)
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, 1); ax.set_ylim(0, 1)
@@ -139,23 +171,23 @@ def build():
 
     # Centered Header & Conceptual Flow Line
     ax.text(
-        0.5, 0.974,
-        "Unified Paradigm for Endoscopic Ego-Motion Identifiability, Trajectory Stabilization, and Surgical Recognition",
-        ha="center", va="center", fontsize=9.35, fontweight="bold", color=PAL["ink"],
+        0.5, 0.975,
+        "Motion-Aware Fusion (MAF): Ego-Motion Identifiability, Trajectory Stabilization, and Surgical Recognition",
+        ha="center", va="center", fontsize=9.25, fontweight="bold", color=PAL["ink"],
     )
     ax.text(
-        0.5, 0.945,
-        "1. Multi-Source Evidence   →   2A. Geometric Identifiability & Video-Rate Regime   |   Diagnostic Pivot   →   2B. 1-fps Score-Space Fusion Paradigm   →   3. Unified Outputs",
-        ha="center", va="center", fontsize=6.15, color=PAL["slate"],
+        0.5, 0.946,
+        "1. Multi-Source Surgical Evidence   →   2A. Physical Mixing & Video-Rate MAF-Track   |   Diagnostic Pivot   →   2B. 1-fps Score-Space MAF   →   3. Unified Outputs",
+        ha="center", va="center", fontsize=6.05, color=PAL["slate"],
     )
 
     lx, lw = 0.008, 0.210
-    mx, mw = 0.260, 0.480
+    mx, mw = 0.256, 0.488
     rx, rw = 0.782, 0.210
     y0, h_col = 0.012, 0.914
 
     # =========================================================================
-    # STAGE 1: Multi-Source Evidence Domains
+    # STAGE 1: Multi-Source Evidence Domains (3-D Surgical Renders + Real Data)
     # =========================================================================
     rbox(ax, lx, y0, lw, h_col, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.05, r=0.010, zorder=1)
     banner(ax, lx + 0.006, y0 + h_col - 0.041, lw - 0.012, 0.035, "1. Multi-Source Evidence", dark=True, fs=7.1)
@@ -163,12 +195,12 @@ def build():
     c1_h = 0.276
     c1a_y, c1b_y, c1c_y = 0.600, 0.311, 0.022
 
-    # Card 1A: Robotic Kinematics (StereoMIS)
+    # Card 1A: Robotic Kinematics (StereoMIS) — 3D robotic laparoscope frustum + real mask
     rbox(ax, lx + 0.006, c1a_y, lw - 0.012, c1_h, zorder=2)
     banner(ax, lx + 0.010, c1a_y + c1_h - 0.032, lw - 0.020, 0.026,
            "Robotic Kinematics (StereoMIS)", dark=False, fs=6.15)
-    place_real_img(ax, A["sm_left"], lx + 0.011, c1a_y + 0.064, 0.091, 0.172, zorder=4)
-    place_real_img(ax, A["sm_mask"], lx + 0.108, c1a_y + 0.064, 0.091, 0.172, zorder=4)
+    place_real_img(ax, A["ren_robot_frustum"], lx + 0.011, c1a_y + 0.064, 0.091, 0.172, zorder=4)
+    place_real_img(ax, A["sm_mask"],           lx + 0.108, c1a_y + 0.064, 0.091, 0.172, zorder=4)
     ax.text(lx + lw / 2, c1a_y + 0.041, "da Vinci Xi 6-DoF Pose & Stereo Depth",
             ha="center", va="center", fontsize=5.7, color=PAL["ink"], zorder=5)
     ax.text(lx + lw / 2, c1a_y + 0.018, "10 stereo videos (20–60 Hz) + tool masks",
@@ -185,61 +217,71 @@ def build():
     ax.text(lx + lw / 2, c1b_y + 0.018, "Controlled rigid support & 6 motion classes",
             ha="center", va="center", fontsize=5.45, color=PAL["slate"], zorder=5)
 
-    # Card 1C: Clinical Video (CholecT50 / T45)
+    # Card 1C: Clinical Video (CholecT50 / T45) — 3D endoscopic ego-motion render + real RAFT flow
     rbox(ax, lx + 0.006, c1c_y, lw - 0.012, c1_h, zorder=2)
     banner(ax, lx + 0.010, c1c_y + c1_h - 0.032, lw - 0.020, 0.026,
            "Clinical Video (CholecT50 / T45)", dark=False, fs=6.15)
-    place_real_img(ax, A["ch_hook"], lx + 0.011, c1c_y + 0.064, 0.091, 0.172, zorder=4)
-    place_real_img(ax, A["ch_flow"], lx + 0.108, c1c_y + 0.064, 0.091, 0.172, zorder=4)
+    place_real_img(ax, A["ren_aperture_flow"], lx + 0.011, c1c_y + 0.064, 0.091, 0.172, zorder=4)
+    place_real_img(ax, A["ch_flow"],           lx + 0.108, c1c_y + 0.064, 0.091, 0.172, zorder=4)
     ax.text(lx + lw / 2, c1c_y + 0.041, "50 Surgeries at 1 fps (100,801 Pairs)",
             ha="center", va="center", fontsize=5.7, color=PAL["ink"], zorder=5)
     ax.text(lx + lw / 2, c1c_y + 0.018, "Camera, organ drift & tool motion mixed",
             ha="center", va="center", fontsize=5.45, color=PAL["slate"], zorder=5)
 
     # =========================================================================
-    # STAGE 2A: Geometric Identifiability Boundary & Video-Rate Regime
+    # STAGE 2A: Geometric Identifiability & Video-Rate Regime (MAF-Track)
     # =========================================================================
     b2a_y, b2a_h = 0.514, 0.412
     rbox(ax, mx, b2a_y, mw, b2a_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.05, r=0.010, zorder=1)
     banner(ax, mx + 0.007, b2a_y + b2a_h - 0.041, mw - 0.014, 0.035,
-           "2A. Geometric Identifiability Bounds & Video-Rate (≥20 Hz) Trajectory Regime",
-           dark=True, fs=6.95)
+           "2A. Physical Motion Entanglement & Video-Rate Regime (MAF-Track, ≥20 Hz)",
+           dark=True, fs=6.9)
 
-    sub_w = 0.219
+    sub_w = 0.223
     a1x = mx + 0.008
     a2x = mx + mw - 0.008 - sub_w
     sub_h = 0.351
 
-    # Module 2A-1: Physical Decomposition & 1-fps Boundary
+    # Module 2A-1: 3-D Layered Scene Decomposition & 1-fps Limit
     rbox(ax, a1x, b2a_y + 0.009, sub_w, sub_h, zorder=2)
     banner(ax, a1x + 0.006, b2a_y + sub_h - 0.023, sub_w - 0.012, 0.026,
-           "Physical Mixing & 1-fps Unidentifiability", dark=False, fs=6.1)
-    place_tilted_frame(ax, A["ch_hook"], a1x + 0.012, b2a_y + 0.108, 0.056, 0.200, shear_y=0.17, zorder=4)
-    place_tilted_frame(ax, A["sim_m"],   a1x + 0.081, b2a_y + 0.108, 0.056, 0.200, shear_y=0.17, zorder=5)
-    place_tilted_frame(ax, A["ch_flow"], a1x + 0.150, b2a_y + 0.108, 0.056, 0.200, shear_y=0.17, zorder=6)
-    curved_arrow(ax, a1x + 0.065, b2a_y + 0.208, a1x + 0.083, b2a_y + 0.208, rad=-0.16, lw=1.2, ms=8.2)
-    curved_arrow(ax, a1x + 0.134, b2a_y + 0.208, a1x + 0.152, b2a_y + 0.208, rad=-0.16, lw=1.2, ms=8.2)
-    ax.text(a1x + sub_w / 2, b2a_y + 0.086, "SE(3) Camera + Parallax + Organ Drift (Properties 1–3)",
-            ha="center", va="center", fontsize=5.0, color=PAL["ink"], zorder=7)
+           "3-D Layered Motion Mixing & 1-fps Limit", dark=False, fs=6.05)
+    # High-impact 3-D exploded surgical layers render
+    place_real_img(ax, A["ren_layered_decomp"], a1x + 0.010, b2a_y + 0.112, sub_w - 0.088, 0.202,
+                   border_col=PAL["card_bd"], lw=0.75, zorder=4)
+    # Clean side callout pills labeling the 3 physical motion layers
+    layer_tags = [
+        ("Camera SE(3)", r"Warp $W_H$", b2a_y + 0.264),
+        ("Organ Drift", "6–13 px/s", b2a_y + 0.197),
+        ("Tool Motion", r"Parallax $S$", b2a_y + 0.130),
+    ]
+    for t_top, t_sub, ly in layer_tags:
+        rbox(ax, a1x + sub_w - 0.072, ly, 0.064, 0.044, fc=PAL["sub_pill"], ec=PAL["sub_pill_bd"], lw=0.65, r=0.004, zorder=5)
+        ax.text(a1x + sub_w - 0.040, ly + 0.029, t_top, ha="center", va="center", fontsize=4.65, fontweight="bold", color=PAL["ink"], zorder=6)
+        ax.text(a1x + sub_w - 0.040, ly + 0.011, t_sub, ha="center", va="center", fontsize=4.45, color=PAL["slate"], zorder=6)
+    ax.text(a1x + sub_w / 2, b2a_y + 0.088, r"$F(x)=W_H(x)+S(x)+\varepsilon(x)$  |  Identifiable iff $v_{\mathrm{cam}} > v_{\mathrm{tis}}$",
+            ha="center", va="center", fontsize=4.95, fontweight="bold", color=PAL["ink"], zorder=7)
     ax.text(
         a1x + sub_w / 2, b2a_y + 0.043,
-        "Coherent tissue drift (6.3–12.9 px/s) blinds 1-s warps <50 px\n"
-        "All 6 canonical 1-fps motion-fusion routes fail on CholecT50",
-        ha="center", va="center", fontsize=5.35, color=PAL["slate"], linespacing=1.32, zorder=7,
+        "Coherent organ drift blinds 1-fps warps <50 px (75.5% of pairs)\n"
+        "All 6 canonical 1-fps camera-motion fusion routes fail on CholecT50",
+        ha="center", va="center", fontsize=5.25, color=PAL["slate"], linespacing=1.32, zorder=7,
     )
 
-    # Module 2A-2: Video-Rate Regime Operating Boundary (distinct from Fig. 2b1)
+    # Module 2A-2: Video-Rate Chaining (MAF-Track) — 3D multi-frustum render + empirical bar chart
     rbox(ax, a2x, b2a_y + 0.009, sub_w, sub_h, zorder=2)
     banner(ax, a2x + 0.006, b2a_y + sub_h - 0.023, sub_w - 0.012, 0.026,
-           "Video-Rate (≥20 Hz) Chaining Regime", dark=False, fs=6.1)
-    draw_regime_skill_inset(fig, [a2x + 0.024, b2a_y + 0.148, sub_w - 0.036, 0.154])
-    ax.text(a2x + sub_w / 2, b2a_y + 0.084, "Velocity-Dominant Trajectory Stabilization (Property 4)",
-            ha="center", va="center", fontsize=5.0, color=PAL["ink"], zorder=7)
+           "Video-Rate Chaining (MAF-Track, ≥20 Hz)", dark=False, fs=6.05)
+    place_real_img(ax, A["ren_scope_chain"], a2x + 0.009, b2a_y + 0.116, 0.094, 0.194,
+                   border_col=PAL["card_bd"], lw=0.75, zorder=4)
+    draw_regime_skill_inset(fig, [a2x + 0.121, b2a_y + 0.144, sub_w - 0.130, 0.156])
+    ax.text(a2x + sub_w / 2, b2a_y + 0.088, r"Chained Homographies $H_{0\leftarrow t}$ & Inverse Tool Stabilization",
+            ha="center", va="center", fontsize=4.95, fontweight="bold", color=PAL["ink"], zorder=7)
     ax.text(
         a2x + sub_w / 2, b2a_y + 0.043,
-        "20-Hz classical chaining eliminates 1-s track loss (99.7% pass)\n"
-        "Recovers camera & tissue-frame paths (details in Fig. 2b1)",
-        ha="center", va="center", fontsize=5.35, color=PAL["slate"], linespacing=1.32, zorder=7,
+        "20-Hz chaining eliminates 1-s track loss (99.7% step acceptance)\n"
+        "Stabilizes camera & tissue-frame tool paths (details in Fig. 2b1)",
+        ha="center", va="center", fontsize=5.25, color=PAL["slate"], linespacing=1.32, zorder=7,
     )
     ortho_arrow(ax, a1x + sub_w + 0.002, b2a_y + 0.185, a2x - 0.002, b2a_y + 0.185, lw=1.75, ms=11.0)
 
@@ -247,9 +289,9 @@ def build():
     # CENTER DIAGNOSTIC PIVOT BANNER (Strictly Vertical Straight Arrows)
     # =========================================================================
     piv_y, piv_h = 0.451, 0.032
-    banner(ax, mx + 0.018, piv_y, mw - 0.036, piv_h,
-           "Diagnostic Pivot: 1-fps warps fail (<50 px) & Q5 flip hazard surges 5.32×  →  Switch to Score-Space Fusion",
-           dark=False, fs=5.75, zorder=8)
+    banner(ax, mx + 0.016, piv_y, mw - 0.032, piv_h,
+           "Diagnostic Pivot: 1-fps warps fail (<50 px) & Q5 flip hazard surges 5.32×  →  Switch to Score-Space MAF",
+           dark=False, fs=5.7, zorder=8)
     mid_cx = mx + mw / 2
     ortho_arrow(ax, mid_cx - 0.09, b2a_y - 0.002, mid_cx - 0.09, piv_y + piv_h + 0.002, lw=1.6, ms=9.8)
     ortho_arrow(ax, mid_cx + 0.09, b2a_y - 0.002, mid_cx + 0.09, piv_y + piv_h + 0.002, lw=1.6, ms=9.8)
@@ -257,54 +299,53 @@ def build():
     ortho_arrow(ax, mid_cx + 0.09, piv_y - 0.002, mid_cx + 0.09, 0.426, lw=1.6, ms=9.8)
 
     # =========================================================================
-    # STAGE 2B: 1-fps Heterogeneous Multi-Backbone & Hazard-Aware Paradigm
-    # (High-level conceptual principles; network details delegated to Fig. 2a)
+    # STAGE 2B: 1-fps Heterogeneous Multi-Backbone Score Fusion (MAF / MAF-Lite)
     # =========================================================================
     b2b_y, b2b_h = 0.012, 0.412
     rbox(ax, mx, b2b_y, mw, b2b_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.05, r=0.010, zorder=1)
     banner(ax, mx + 0.007, b2b_y + b2b_h - 0.041, mw - 0.014, 0.035,
-           "2B. 1-fps Score-Space Fusion Paradigm: Architectural Diversity & Hazard Awareness",
-           dark=True, fs=6.95)
+           "2B. 1-fps Score-Space Fusion Paradigm (MAF & MAF-Lite): Diversity & Hazard Awareness",
+           dark=True, fs=6.9)
 
-    # Module 2B-1: Architectural Complementarity Principle (no duplicate 3D CNN stacks!)
+    # Module 2B-1: Architectural Complementarity Principle
     rbox(ax, a1x, b2b_y + 0.009, sub_w, sub_h, zorder=2)
     banner(ax, a1x + 0.006, b2b_y + sub_h - 0.023, sub_w - 0.012, 0.026,
-           "Cross-Family Error Decorrelation (Property 6)", dark=False, fs=6.1)
+           "Cross-Family Error Decorrelation", dark=False, fs=6.05)
     fams = [
         ("Local Residual CNN", "ResNet-50 (3×3 conv)", b2b_y + 0.258),
         ("Large-Kernel ConvNet", "ConvNeXt-T (7×7 DW)", b2b_y + 0.200),
         ("Hierarchical ViT", "Swin-T (Shifted Win.)", b2b_y + 0.142),
     ]
     for fname, fdesc, fy in fams:
-        rbox(ax, a1x + 0.012, fy, 0.106, 0.046, fc=PAL["sub_pill"], ec=PAL["sub_pill_bd"], lw=0.75, r=0.005, zorder=4)
-        ax.text(a1x + 0.065, fy + 0.030, fname, ha="center", va="center", fontsize=5.15, color=PAL["ink"], zorder=5)
-        ax.text(a1x + 0.065, fy + 0.012, fdesc, ha="center", va="center", fontsize=4.65, color=PAL["slate"], zorder=5)
-        curved_arrow(ax, a1x + 0.119, fy + 0.023, a1x + 0.141, b2b_y + 0.223, rad=0.0, lw=1.0, ms=7.2, halo=False)
-    rbox(ax, a1x + 0.143, b2b_y + 0.146, 0.065, 0.154, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=0.85, r=0.006, zorder=4)
-    ax.text(a1x + 0.1755, b2b_y + 0.270, "43.6%", ha="center", va="center", fontsize=8.5, fontweight="bold", color=PAL["ink"], zorder=5)
-    ax.text(a1x + 0.1755, b2b_y + 0.233, "Errors Unique\nto 1 Family", ha="center", va="center", fontsize=4.8, color=PAL["slate"], linespacing=1.2, zorder=5)
-    ax.text(a1x + 0.1755, b2b_y + 0.184, "ρ = 0.78–0.82\nHet > Hom\n(5/5 folds)", ha="center", va="center", fontsize=4.75, color=PAL["ink"], linespacing=1.25, zorder=5)
-    ax.text(a1x + sub_w / 2, b2b_y + 0.104, "Leak-Free Validation Simplex Score Fusion (details in Fig. 2a)",
-            ha="center", va="center", fontsize=5.0, color=PAL["ink"], zorder=7)
+        rbox(ax, a1x + 0.012, fy, 0.108, 0.046, fc=PAL["sub_pill"], ec=PAL["sub_pill_bd"], lw=0.75, r=0.005, zorder=4)
+        ax.text(a1x + 0.066, fy + 0.030, fname, ha="center", va="center", fontsize=5.15, color=PAL["ink"], zorder=5)
+        ax.text(a1x + 0.066, fy + 0.012, fdesc, ha="center", va="center", fontsize=4.65, color=PAL["slate"], zorder=5)
+        curved_arrow(ax, a1x + 0.121, fy + 0.023, a1x + 0.143, b2b_y + 0.223, rad=0.0, lw=1.0, ms=7.2, halo=False)
+    rbox(ax, a1x + 0.145, b2b_y + 0.146, 0.067, 0.154, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=0.85, r=0.006, zorder=4)
+    ax.text(a1x + 0.1785, b2b_y + 0.270, "43.6%", ha="center", va="center", fontsize=8.5, fontweight="bold", color=PAL["ink"], zorder=5)
+    ax.text(a1x + 0.1785, b2b_y + 0.233, "Errors Unique\nto 1 Family", ha="center", va="center", fontsize=4.8, color=PAL["slate"], linespacing=1.2, zorder=5)
+    ax.text(a1x + 0.1785, b2b_y + 0.184, "ρ = 0.78–0.82\nHet > Hom\n(5/5 folds)", ha="center", va="center", fontsize=4.75, color=PAL["ink"], linespacing=1.25, zorder=5)
+    ax.text(a1x + sub_w / 2, b2b_y + 0.104, "MAF (3-Family, 33 FPS)  |  MAF-Lite (CNX+Swin, 45 FPS)",
+            ha="center", va="center", fontsize=4.95, fontweight="bold", color=PAL["ink"], zorder=7)
     ax.text(
         a1x + sub_w / 2, b2b_y + 0.048,
         "Exposure blur explains only 7% of Q5 drop (3-D viewpoint shift)\n"
         "Beats equal-budget (M=3) homogeneous ensembles (p ≤ 0.030)",
-        ha="center", va="center", fontsize=5.35, color=PAL["slate"], linespacing=1.32, zorder=7,
+        ha="center", va="center", fontsize=5.25, color=PAL["slate"], linespacing=1.32, zorder=7,
     )
 
-    # Module 2B-2: Hazard-Aware Temporal Filtering Principle (Property 5 chart; no duplicate VID02 curve!)
+    # Module 2B-2: Hazard-Aware Temporal Filtering & Calibration
     rbox(ax, a2x, b2b_y + 0.009, sub_w, sub_h, zorder=2)
     banner(ax, a2x + 0.006, b2b_y + sub_h - 0.023, sub_w - 0.012, 0.026,
-           "Hazard-Aware Filtering & Triplet Calibration", dark=False, fs=6.1)
-    draw_hazard_gain_inset(fig, [a2x + 0.024, b2b_y + 0.138, sub_w - 0.048, 0.164])
-    ax.text(a2x + sub_w / 2, b2b_y + 0.084, "Online Causal EMA / Offline Zero-Phase bi-EMA + hCal",
-            ha="center", va="center", fontsize=5.0, color=PAL["ink"], zorder=7)
+           "Hazard-Aware Filtering & Triplet Calibration", dark=False, fs=6.05)
+    draw_hazard_gain_inset(fig, [a2x + 0.025, b2b_y + 0.138, sub_w - 0.050, 0.164])
+    ax.text(a2x + sub_w / 2, b2b_y + 0.084, "MAF-Online (Causal EMA)  |  MAF-Offline (Zero-Phase bi-EMA + hCal)",
+            ha="center", va="center", fontsize=4.85, fontweight="bold", color=PAL["ink"], zorder=7)
     ax.text(
         a2x + sub_w / 2, b2b_y + 0.043,
         "Motion discounting collapses Q5 transitions (-20 AP); constant/boosted\n"
         "gain avoids lag & cuts Q5 verb calibration error (ECE) by 84%",
-        ha="center", va="center", fontsize=5.35, color=PAL["slate"], linespacing=1.32, zorder=7,
+        ha="center", va="center", fontsize=5.25, color=PAL["slate"], linespacing=1.32, zorder=7,
     )
     ortho_arrow(ax, a1x + sub_w + 0.002, b2b_y + 0.185, a2x - 0.002, b2b_y + 0.185, lw=1.75, ms=11.0)
 
@@ -314,10 +355,10 @@ def build():
     rbox(ax, rx, y0, rw, h_col, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.05, r=0.010, zorder=1)
     banner(ax, rx + 0.006, y0 + h_col - 0.041, rw - 0.012, 0.035, "3. Unified Outputs", dark=True, fs=7.1)
 
-    # Card 3A: Stabilized Camera & Tool Paths
+    # Card 3A: MAF-Track Stabilized Camera & Tool Paths
     rbox(ax, rx + 0.006, c1a_y, rw - 0.012, c1_h, zorder=2)
     banner(ax, rx + 0.010, c1a_y + c1_h - 0.032, rw - 0.020, 0.026,
-           "Stabilized Camera & Tool Paths", dark=False, fs=6.15)
+           "MAF-Track: Stabilized Paths", dark=False, fs=6.15)
     place_real_img(ax, A["sm_mask"], rx + 0.012, c1a_y + 0.098, rw - 0.024, 0.138, zorder=4)
     ig_r, ic_r, ir_r = A["sm_clip"]["inst_gt_xy"], A["sm_clip"]["inst_sp20_xy"], A["sm_clip"]["inst_raw_xy"]
     all_xy = np.vstack([ig_r, ic_r, ir_r])
@@ -336,16 +377,16 @@ def build():
         rx + rw / 2, c1a_y + 0.049,
         "StereoMIS 5-s Camera ATE Cut 60.1%\n"
         "Tool Tip/Centroid ATE Cut 31.3–38.5%\n"
-        "SimTraj 6-Action Acc.: +50–87% Rel.",
-        ha="center", va="center", fontsize=5.55, color=PAL["ink"], linespacing=1.33, zorder=5,
+        "SimTraj 6-Action Acc.: 83.3–94.4%",
+        ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.33, zorder=5,
     )
 
-    # Card 3B: Surgical Instrument Recognition
+    # Card 3B: MAF Surgical Instrument Recognition
     rbox(ax, rx + 0.006, c1b_y, rw - 0.012, c1_h, zorder=2)
     banner(ax, rx + 0.010, c1b_y + c1_h - 0.032, rw - 0.020, 0.026,
-           "Surgical Instrument Recognition", dark=False, fs=6.15)
+           "MAF: Instrument Recognition", dark=False, fs=6.15)
     place_real_img(ax, A["ch_alt"], rx + 0.012, c1b_y + 0.098, 0.092, 0.138, zorder=4)
-    tools_demo = [("Irrigator (On.)", 0.88), ("Irrigator (Off.)", 0.87), ("1-f ResNet-50", 0.15)]
+    tools_demo = [("MAF-Online", 0.88), ("MAF-Offline", 0.87), ("1-f ResNet-50", 0.15)]
     for ti, (tn, tv) in enumerate(tools_demo):
         by = c1b_y + 0.206 - ti * 0.043
         ax.text(rx + 0.151, by + 0.013, f"{tn}: {tv:.2f}", ha="center", va="center",
@@ -354,16 +395,16 @@ def build():
         rbox(ax, rx + 0.109, by - 0.006, 0.085 * tv, 0.011, fc="#8BB5DC" if ti < 2 else "#CBD5E1", ec="none", r=0.002, zorder=5)
     ax.text(
         rx + rw / 2, c1b_y + 0.049,
-        "Eliminates 57% of Q5 Single-Frame Error\n"
+        "Removes 57% of Q5 Single-Frame Error\n"
         "CholecT50: 95.4% Online / 96.1% Offline\n"
         "CholecT45: 96.6% AP (33.3–45.0 FPS)",
-        ha="center", va="center", fontsize=5.55, color=PAL["ink"], linespacing=1.33, zorder=5,
+        ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.33, zorder=5,
     )
 
-    # Card 3C: Surgical Action & Triplet SOTA
+    # Card 3C: MAF / MAF-Lite Action & Triplet SOTA
     rbox(ax, rx + 0.006, c1c_y, rw - 0.012, c1_h, zorder=2)
     banner(ax, rx + 0.010, c1c_y + c1_h - 0.032, rw - 0.020, 0.026,
-           "Surgical Action & Triplet SOTA", dark=False, fs=6.15)
+           "MAF / Lite: Action & Triplet SOTA", dark=False, fs=6.15)
     place_real_img(ax, A["ch_curr"], rx + 0.012, c1c_y + 0.098, 0.092, 0.138, zorder=4)
     acts_demo = [("Coagulate (V)", 0.87), ("Triplet (IVT)", 0.81), ("1-f R50 (V)", 0.06)]
     for ti, (tn, tv) in enumerate(acts_demo):
@@ -377,7 +418,7 @@ def build():
         "10 Action Verbs, IV/IT & 100 Triplets\n"
         "Verb AP: 72.1% (T50) / 73.3% (T45)\n"
         "Triplet AP: 40.4% (T50) / 41.7% (T45)",
-        ha="center", va="center", fontsize=5.55, color=PAL["ink"], linespacing=1.33, zorder=5,
+        ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.33, zorder=5,
     )
 
     # Purely Straight Horizontal Inter-Stage Arrows (Zero Bends, Mirror Symmetric)

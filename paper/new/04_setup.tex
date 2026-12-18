@@ -1,110 +1,136 @@
 %==============================================================================
-\section{Experimental setup}\label{sec:setup}
+\section{Experiments}\label{sec:experiments}
 %==============================================================================
+
+To validate every physical, geometric, and algorithmic premise of the Motion-Aware Fusion (MAF) framework against clinical, robotic, and simulated evidence, we organize our experimental evaluation into two parts. Sections~\ref{sec:env}--\ref{sec:roadmap} specify the hardware and software execution environment, datasets and leakage-free split protocols, quantitative evaluation metrics, and overall nine-experiment hypothesis map. Sections~\ref{sec:e1}--\ref{sec:e8-backbone} then execute Experiments~E1--E9 sequentially, moving from real 1-fps motion regimes and 20-Hz trajectory stabilization (MAF-Track) to clinical degradation diagnosis, controlled 1-fps motion-fusion auditing, and state-of-the-art MAF and MAF-Lite recognition.
 
 \subsection{Implementation environment}\label{sec:env}
 
-All deep model training, dense optical-flow extraction, simulator rendering, and multi-fold statistical evaluations were executed on Linux compute nodes equipped with an NVIDIA A100-PCIE-40GB GPU (driver 595.71.05, up to 96 logical CPU threads and 91\,GiB host RAM). The software environment comprises Ubuntu Linux, Python 3.10.12, PyTorch 2.6.0 with CUDA 12.4, \texttt{torchvision} 0.21.0 (official ImageNet-1K pretrained weights and RAFT-large optical flow), OpenCV 4.11.0, NumPy 2.2.6, and SciPy 1.15.2. At the $320\times 240$ working resolution, RAFT-large processes 113 frame pairs/s, completing all 100{,}801 CholecT50 pairs in approximately 15 minutes. All random seeds for backbone training, sequence decoding, simulation, and $2\times 10^4$-draw permutation/bootstrap tests are fixed and released in our public repository (\url{https://github.com/liranyang123456-commits/When-the-Endoscope-Moves}), allowing exact one-command regeneration of every table and figure from saved JSON artifacts.
+All deep neural network training, dense optical-flow extraction, 2.5-D simulation rendering, runtime profiling, and statistical hypothesis tests were executed on Ubuntu Linux compute nodes equipped with an NVIDIA A100-PCIE-40GB GPU (driver 595.71.05), up to 96 logical CPU threads, and 91\,GiB host RAM. The software stack comprises Python 3.10.12, PyTorch 2.6.0 with CUDA 12.4, \texttt{torchvision} 0.21.0 (official ImageNet-1K pretrained weights and RAFT-large optical flow), OpenCV 4.11.0 (classical Shi--Tomasi, pyramidal Lucas--Kanade, Farneback, and RANSAC), NumPy 2.2.6, and SciPy 1.15.2. At the $320\times 240$ flow-extraction working resolution, RAFT-large processes 113 frame pairs/s, completing all 100{,}801 consecutive CholecT50 frame pairs in approximately 15 minutes. All random seeds for backbone training, neural temporal decoders, synthetic blur and simulation rendering, and $2\times 10^4$-draw permutation/bootstrap tests are fixed and released in our public repository (\url{https://github.com/liranyang123456-commits/When-the-Endoscope-Moves}), enabling exact one-command reproduction of every table and figure from saved JSON summaries.
 
 \subsection{Datasets and experimental splits}\label{sec:datasets}
 
-Table~\ref{tab:datasets} details the datasets, frame counts, annotation structures, and experimental roles across our study. CholecT50 (and its official 45-video subset CholecT45) provides clinical scale and standardized surgical instrument, action verb, anatomical target, and triplet benchmarks at 1\,fps, but lacks physical camera pose labels. StereoMIS provides video-rate (26--60\,Hz) stereo laparoscopic sequences with physical 6-DoF da~Vinci~Xi forward-kinematics camera poses, stereo depth, and every-second-frame binary tool masks across ~90.9k stereo frames. Simulator~v3 and its continuous 20-frame extension SimTraj-Bench (Fig.~\ref{fig:sim_showcase}) provide exact pixel-level still masks $\Rset$, controllable quasi-static tissue jitter, and six articulated surgical motion patterns across independent and coupled camera policies. Every scientific claim is cross-validated across at least two of these sources.
+Table~\ref{tab:datasets} summarizes the datasets, sample scales, annotation structures, and experimental roles across our study. Combining three complementary evidence domains ensures that no claim relies solely on either unposed clinical video or synthetic imagery: (1)~CholecT50 (and its official 45-video CholecT45 subset) provides clinical surgical scale and standardized 1-fps instrument, action verb, target, and triplet labels across 100{,}863 frames; (2)~StereoMIS provides raw video-rate (26--60\,Hz) in-vivo porcine stereo video with physical 6-DoF da~Vinci~Xi forward-kinematics camera poses, stereo depth maps, and binary tool masks every second frame; and (3)~our procedural 2.5-D Simulator~v3 and its 20-frame extension SimTraj-Bench (Fig.~\ref{fig:sim_showcase}) provide exact pixel-level still masks $\Rset$, controllable quasi-static tissue jitter, and six articulated surgical motion patterns under independent and coupled camera policies.
 
 \begin{table*}[!t]
 \centering\small
-\caption{Summary of datasets, sample sizes, and roles across Experiments~E1--E9.}
+\caption{Summary of datasets, annotation scales, and experimental roles across Experiments~E1--E9.}
 \label{tab:datasets}
 \setlength{\tabcolsep}{4pt}
 \footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{5.0cm}}
 \toprule
-Dataset & Content and annotations & Scale and models & Experimental role\\
+Dataset & Content and annotations & Scale and evaluated models & Experimental role\\
 \midrule
 CholecT50 \& CholecT45~\cite{rendezvous2022,nwoye2022splits} &
 50 laparoscopic cholecystectomy videos (45-video CholecT45 subset) annotated at 1\,fps: 6 instruments, 10 verbs, 15 targets, 100 triplets; official 5-fold CV &
 100{,}863 frames; 100{,}801 pairs (97{,}766 usable); 25 backbone models (ResNet-50 $5\times 3$, ConvNeXt-T $\times 5$, Swin-T $\times 5$) $+$ 20 neural temporal/relational models &
-Apparent motion (E1); high-motion instrument \& action drop and blur audit (E5, E6); 6-route fusion audit (E7); Property~\ref{prop:hazard}--\ref{prop:fusion} verification \& SOTA fusion on T50/T45 (E8, E9)\\
+Apparent motion census (E1); motion-quintile instrument \& action loss and blur audit (E5, E6); 6-route audit (E7); hazard-trade-off, decorrelation, and MAF SOTA fusion (E8, E9)\\
 \midrule
 StereoMIS~\cite{hayoz2023stereomis} &
-In-vivo porcine stereo video from a da~Vinci Xi with 6-DoF forward-kinematics camera poses, stereo depth, and binary instrument masks every second frame &
-11 sequences (3 animals), 26--60\,fps, $1280\times 1024$; 10 synchronized sequences, 3{,}156 multi-spacing pairs, 789 20-Hz 1-s chains, and 180 continuous 5-s windows (68 with tracked instruments) &
-Physical camera GT, coherent tissue drift, 20-Hz chaining, 5-s continuous camera trajectories, and ego-compensated instrument centroid/tip trajectories (E2)\\
+In-vivo porcine stereo video from a da~Vinci~Xi with 6-DoF forward-kinematics camera poses, stereo depth, and binary instrument masks every second frame &
+11 sequences (3 animals), 26--60\,fps, $1280\times 1024$; 10 synchronized sequences, 3{,}156 multi-spacing pairs, 789 20-Hz 1-s chains, and 180 continuous 5-s windows (68 with tracked tools) &
+Physical camera GT alignment, coherent tissue drift, 20-Hz MAF-Track chaining, 5-s camera paths, and ego-compensated tool trajectories (E2)\\
 \midrule
 Simulator~v3 \& SimTraj-Bench (ours) &
 Procedural 2.5-D scenes combining held-out CholecT50 textures, articulated instruments (6 motion patterns), tissue deformation, homographic camera, and exact still masks &
 3{,}072-pair identifiability grid $\times$ 3 jitter levels; 12k/3k policy pairs; SimTraj-Bench: 180 20-frame clips ($L1$--$L3$) $+$ 540 train / 270 test motion-pattern clips &
-Still-set identifiability and quasi-static tissue test (E3); camera-policy shortcuts, 20-frame trajectory stabilization, and 6-class instrument motion recognition (E4)\\
+Still-set identifiability and quasi-static tissue test (E3); camera-policy shortcuts, 20-frame MAF-Track trajectory stabilization, and 6-class motion recognition (E4)\\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
-\emph{CholecT50 split protocol.} All main recognition and SOTA benchmark
-experiments follow the official 5-fold cross-validation split of
-CholecT50~\cite{nwoye2022splits}: each fold holds out 10 unseen test videos,
-uses 35 training videos, and reserves the final 5 training-split videos for
-validation (checkpoint selection, EMA gain $a$, motion scale $m_0$, fusion
-weights $\mathbf{w}$, and factor exponent $\gamma$). Test videos are never
-accessed during training or hyperparameter tuning. Published results evaluated
-on alternative fixed splits (e.g., the Rendezvous or CholecTriplet challenge
-splits) are explicitly segregated in Table~\ref{tab:sota}.
+\emph{Leak-free CholecT50 and CholecT45 split protocol.} All clinical recognition, temporal ablation, and SOTA comparisons adhere strictly to the official 5-fold video-wise cross-validation split of CholecT50~\cite{nwoye2022splits} (and joint official 5-fold evaluation on CholecT45). Each fold holds out 10 completely unseen test videos, trains on 35 training videos, and reserves the final 5 training-split videos strictly as a validation set for checkpoint early stopping, backbone simplex fusion weights $\mathbf{w}$, EMA/bi-EMA gains $a$, motion scales $m_0$, and hierarchical calibration parameters $(\lambda, g_0, w_I, w_V, w_T, \mu_j)$ and RTAD blend weights. Test videos are never accessed during training or hyperparameter selection. Prior studies evaluated on alternative single hold-out splits (such as the Rendezvous split or challenge test split) are separated explicitly in Table~\ref{tab:sota}.
 
-\emph{StereoMIS and Simulator~v3 splits.} On StereoMIS, ten synchronized
-sequences from three animals are evaluated at 480-px image height matching
-CholecT50. In Simulator~v3, all evaluation textures come from held-out
-CholecT50 frames outside training folds, and policy pools are generated once
-and shared across all classifiers so every comparison in Sec.~\ref{sec:e4} is
-strictly paired on identical images.
+\emph{StereoMIS and Simulator~v3 splits.} On StereoMIS, ten synchronized sequences across three porcine subjects are evaluated at 480-px frame height matching CholecT50's working aspect scale. In Simulator~v3 and SimTraj-Bench, all tissue and anatomical background textures come strictly from held-out CholecT50 frames outside training folds, and fixed image pools are shared across all compared estimators and policy probes so every contrast in Secs.~\ref{sec:e3}--\ref{sec:e4} is paired on identical inputs.
 
 \subsection{Evaluation metrics and definitions}\label{sec:metrics}
 
-Table~\ref{tab:metrics} defines every quantitative metric reported in this
-study. Distinguishing \emph{video-wise AP} from \emph{global AP} is essential
-for benchmark fidelity: video-wise AP computes precision--recall area inside
-each test video first, averages across videos where the class actually occurs
-(treating absent classes as undefined rather than zero), and then averages over
-classes. It is the official CholecT50 metric~\cite{nwoye2022splits} used for
-all published comparisons and motion-quintile summaries. Global AP pools all
-test frames of a fold together and is used solely for paired route-minus-control
-contrasts evaluated on identical frame sets (Table~\ref{tab:audit}).
+Table~\ref{tab:metrics} defines all evaluation metrics spanning geometry, kinematics, calibration, and semantic recognition. Distinguishing official \emph{video-wise AP} from \emph{global AP} is essential for fair comparison: video-wise AP computes precision--recall area independently inside each test video, averages across videos where class $c$ occurs (skipping absent classes rather than scoring zero), and then averages over all classes~\cite{nwoye2022splits}. All SOTA comparisons, MAF evaluations, and RAFT motion-quintile summaries use official video-wise AP (via a fixed \texttt{scikit-learn}$\ge$1.6-compatible implementation of \texttt{ivtmetrics}), alongside prevalence-invariant ROC-AUC to separate genuine discriminative degradation from empty-frame rate shifts under camera motion. Pooled global AP is used exclusively for paired route-minus-control contrasts evaluated on identical test-fold frame pools (Table~\ref{tab:audit}).
 
 \begin{table*}[!t]
 \centering\small
-\caption{Definitions and roles of all evaluation metrics used in Experiments~E1--E9.}
+\caption{Mathematical definitions and diagnostic roles of all evaluation metrics across Experiments~E1--E9.}
 \label{tab:metrics}
 \setlength{\tabcolsep}{4pt}
 \footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{8.4cm}>{\raggedright\arraybackslash}p{5.4cm}}
 \toprule
-Metric & Mathematical definition and interpretation & Experimental role\\
+Metric & Mathematical definition and physical interpretation & Experimental role\\
 \midrule
-Video-wise AP (\%) & Area under the precision--recall curve per class $c$ and
-video $v$, averaged over videos where $c$ appears and then across classes,
-reported across all six standard tasks ($\mathrm{AP}_{I}, \mathrm{AP}_{V}, \mathrm{AP}_{T}, \mathrm{AP}_{IV}, \mathrm{AP}_{IT}, \mathrm{AP}_{IVT}$) &
-Official CholecT50 / CholecT45 metric for SOTA benchmarks, E5, E8, and E9\\
-Global AP & Precision--recall area computed on all pooled test frames of a fold
-& Strictly for paired within-protocol route-minus-control audits (E7)\\
-ROC-AUC & Area under the receiver operating characteristic curve; invariant to
-class prevalence shifts across motion quintiles &
-Separates genuine instrument/verb loss from prevalence shifts (E5, E6, E9)\\
-Coherent share $c_\tau$ & Fraction of interior lattice points whose dense flow
-agrees with one RANSAC homography within $\tau$\,px &
-Quantifies single-warp scene explainability on real video (E1, E2)\\
-Still ratio $\alpha$ & Fraction $|\Rset|/|\Om|$ of background pixels with zero
-intrinsic scene motion $S(x)=0$ (exact in simulation) &
-Controls identifiability regime in Property~\ref{prop:nonunique} and E3\\
-Estimator skill & $1-\mathrm{err}(\hat{H})/\mathrm{err}(\mathrm{id})$: fraction
-of camera or trajectory error removed relative to zero-motion baseline (identity = 0)
-& Primary camera and trajectory recovery metric on StereoMIS (E2), Sim.~v3 (E3), SimTraj-Bench (E4)\\
-Trajectory ATE / FDE (px) & Mean (ATE) and final-step (FDE) Euclidean pixel error
-over 5-s (StereoMIS) or 20-frame (SimTraj-Bench) camera and stabilized instrument trajectories &
-Quantifies multi-second camera and instrument trajectory recovery (E2, E4)\\
-Motion-pattern acc.\ (\%) & Top-1 classification accuracy across 6 surgical instrument motion patterns from 20-frame tool trajectories &
-Evaluates kinematic action recognition across camera policies (E4)\\
-Step hazard $\delta^2(m)$ & Empirical probability $\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$
-that an instrument state flips between consecutive 1-fps frames &
-Empirical verification of Property~\ref{prop:hazard} (E8)\\
+Video-wise AP (\%) & Area under the precision--recall curve per class $c$ and video $v$, averaged across occurrence videos and then over classes across six standard tasks ($\mathrm{AP}_{I}, \mathrm{AP}_{V}, \mathrm{AP}_{T}, \mathrm{AP}_{IV}, \mathrm{AP}_{IT}, \mathrm{AP}_{IVT}$) &
+Official CholecT50 / CholecT45 benchmark metric (E5, E8, E9)\\
+Global AP & Precision--recall area pooled over all frames of a test fold &
+Strictly for paired within-protocol route-minus-control contrasts on identical frames (E7)\\
+ROC-AUC & Area under the receiver operating characteristic curve; invariant to foreground tool prevalence changes across motion quintiles &
+Isolates true visual recognition loss from tool absence (E5, E6, E9)\\
+Calibration (Brier, ECE) & Mean squared probability error (Brier) and 15-bin Expected Calibration Error (ECE) on high-motion Q5 confidence reliability &
+Evaluates confidence reliability under rapid motion fusion (E9)\\
+Coherent share $c_\tau$ & Fraction of interior lattice points $L$ whose dense flow lies within $\tau$\,px of one fitted RANSAC homography &
+Quantifies single-warp geometric explainability on real video (E1, E2)\\
+Still ratio $\alpha$ & Exact fraction $|\Rset|/|\Om|$ of background pixels with zero intrinsic scene motion $S(x)=0$ in simulation &
+Tests spatial-support bounds in Eqs.~\eqref{eq:staticset}--\eqref{eq:gm-bound} (E3)\\
+Estimator skill & $1-\mathrm{err}(\hat{H})/\mathrm{err}(\mathrm{id})$ (Eq.~\eqref{eq:skill}): fraction of camera or trajectory error removed relative to zero-motion identity ($=0$) &
+Primary geometric and trajectory accuracy metric on StereoMIS (E2), Sim.~v3 (E3), SimTraj-Bench (E4)\\
+Trajectory ATE / FDE (px) & Mean (ATE) and terminal (FDE) Euclidean pixel error over 5-s (StereoMIS) or 20-frame (SimTraj-Bench) camera and tissue-frame tool paths &
+Assesses multi-second stabilization of MAF-Track (E2, E4)\\
+Motion-pattern acc.\ (\%) & Top-1 accuracy classifying 6 surgical instrument kinematic patterns from 20-frame tool trajectories &
+Tests policy invariance and downstream value of MAF-Track (E4)\\
+Step hazard $\delta^2(m)$ & Conditional flip probability $\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$ between consecutive 1-fps clinical frames &
+Empirically tests the hazard--noise trade-off in Eqs.~\eqref{eq:optgain}--\eqref{eq:excess-mse} (E8)\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\subsection{Experimental roadmap and hypothesis mapping}\label{sec:roadmap}
+
+Table~\ref{tab:exp} organizes Experiments~E1--E9 into three coherent pillars directly reflecting our title, abstract, and methodology:
+\begin{enumerate}
+  \item \emph{Geometric regime boundary and MAF-Track validation (E1--E4):} Characterizes clinical 1-fps motion on CholecT50 (E1), validates velocity dominance and 20-Hz MAF-Track stabilization against da~Vinci~Xi kinematics on StereoMIS (E2), isolates still-set and tissue-jitter bounds in Simulator~v3 (E3), and tests camera-policy shortcuts plus 20-frame kinematic pattern recognition on SimTraj-Bench (E4).
+  \item \emph{Clinical failure mechanisms and 1-fps motion-fusion audit (E5--E7):} Quantifies how strongly endoscopic motion harms CNN, ConvNeXt, and ViT recognition (E5), isolates optical exposure blur from 3-D geometric viewpoint loss (E6), and audits six canonical 1-fps camera-motion fusion routes against matched controls (E7).
+  \item \emph{Hazard-aware score fusion and SOTA benchmarking (E8--E9):} Tests the corruption--transition hazard law of Eqs.~\eqref{eq:optgain}--\eqref{eq:excess-mse} on real Q5 flips (E8) and evaluates MAF-Online, MAF-Offline, MAF-Offline MS, and MAF-Lite against learned neural sequence decoders and 2022--2026 published state of the art across CholecT50 and CholecT45 (E9).
+\end{enumerate}
+
+\begin{table*}[!t]
+\centering\small
+\caption{Roadmap of Experiments~E1--E9 mapping each scientific hypothesis in Section~\ref{sec:method} to datasets, experimental controls, and reported tables/figures.}
+\label{tab:exp}
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{cllll}
+\toprule
+ID & Core scientific question & Dataset & Experimental design & Output\\
+\midrule
+E1 & How large is coherent still support on clinical 1-fps video? & CholecT50 (100{,}801 pairs) &
+Unfiltered aperture-masked RAFT audit with sensor-noise, DOF, and Farneback controls &
+Tab.~\ref{tab:real}, Fig.~\ref{fig:real}\\
+E2 & When do warps recover physical cameras, and does MAF-Track stabilize 5-s paths? & StereoMIS &
+Kinematic alignment ($\delta$ sweep), 4 spacings, 20-Hz chaining, 5-s camera \& tool paths &
+Tab.~\ref{tab:traj}, Figs.~\ref{fig:stereomis}, \ref{fig:trajectory}\\
+E3 & What governs two-frame camera identifiability across estimators? & Simulator~v3 &
+3{,}072-pair grid $\times$ 3 tissue-jitter levels vs.\ zero-motion identity and StillNet &
+Tab.~\ref{tab:ident}, Figs.~\ref{fig:sim_showcase}, \ref{fig:identifiability}\\
+E4 & Does camera policy induce shortcuts, and does MAF-Track rescue kinematics? & Sim.~v3 \& SimTraj-Bench &
+Controlled policy dial (\emph{follows/indep./anti}), 20-frame stabilization, 6-class accuracy &
+Tabs.~\ref{tab:policy}, \ref{tab:traj}, Figs.~\ref{fig:sim_showcase}, \ref{fig:policy}, \ref{fig:trajectory}\\
+E5 & How severely does endoscope motion degrade instrument \& verb recognition? & CholecT50 &
+RAFT quintiles across 25 official runs with 4 confound controls + frozen CLIP probes &
+Figs.~\ref{fig:motioninst}, \ref{fig:action}, Tab.~\ref{tab:probes}\\
+E6 & How much high-motion degradation comes from exposure motion blur? & CholecT50 &
+Synthetic blur dose--response, Q5 sharpness decomposition, blur-hardened retraining &
+Fig.~\ref{fig:simblur}\\
+E7 & Do standard 1-fps camera-motion fusion routes beat matched controls? & CholecT50, Sim.~v3 &
+Controlled six-route audit (R1--R6) vs.\ identical-capacity and shuffled controls &
+Tabs.~\ref{tab:pretext}, \ref{tab:audit}, \ref{tab:temporal}, Fig.~\ref{fig:robustness}\\
+E8 & Why does constant/boosted filtering beat motion discounting on Q5? & CholecT50 &
+Empirical audit of transition hazard $\delta^2(m)$, $\sigma^2(m)$, and optimal gain $a_t^*(m)$ &
+Tabs.~\ref{tab:prop3}, \ref{tab:stats}, Figs.~\ref{fig:qualitative}, \ref{fig:sota}\\
+E9 & Does MAF / MAF-Lite surpass neural decoders and 2022--2026 SOTA? & CholecT50 \& CholecT45 &
+3-family online/offline fusion, 10-verb audit, neural heads, ablations, latency, SOTA &
+Tabs.~\ref{tab:neural_eff}--\ref{tab:ablation_fusion}, Figs.~\ref{fig:action}--\ref{fig:ablation}\\
 \bottomrule
 \end{tabular}}
 \end{table*}
