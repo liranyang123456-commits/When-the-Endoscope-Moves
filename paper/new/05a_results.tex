@@ -1,9 +1,8 @@
 %==============================================================================
-\FloatBarrier
 \section{Experimental results}\label{sec:experiments}
 %==============================================================================
 
-Table~\ref{tab:exp} maps our nine experiments (E1--E9) onto the unified theoretical and fusion narrative established in Sections~\ref{sec:intro}--\ref{sec:method}. Experiments~E1--E4 test our projective identifiability and trajectory-chaining theory (Lemma~\ref{lem:se3}, Propositions~\ref{prop:nonunique}--\ref{prop:dominant}, Corollary~\ref{cor:threshold}) across 1-fps clinical video, video-rate robotic kinematics, and exact-ground-truth simulation, establishing when camera ego-motion and continuous tissue-frame instrument trajectories are recoverable. Experiments~E5--E6 quantify how severely camera ego-motion degrades surgical instrument and action recognition on CholecT50 and isolate exposure blur from 3-D geometric viewpoint corruption. Experiments~E7--E9 audit six canonical 1-fps camera-motion fusion routes against matched controls, verify the corruption--transition hazard trade-off (Proposition~\ref{prop:hazard}) and cross-architecture variance reduction (Proposition~\ref{prop:fusion}), and benchmark our leak-free three-backbone temporal score fusion against neural sequence decoders and 2022--2026 state-of-the-art methods on CholecT50 and CholecT45.
+Table~\ref{tab:exp} maps our nine experiments (E1--E9) onto the unified theoretical and fusion narrative established in Sections~\ref{sec:intro}--\ref{sec:method}. Experiments~E1--E4 test our projective identifiability and trajectory-chaining theory (Property~\ref{lem:se3}, Properties~\ref{prop:nonunique}--\ref{prop:dominant}, Property~\ref{cor:threshold}) across 1-fps clinical video, video-rate robotic kinematics, and exact-ground-truth simulation, establishing when camera ego-motion and continuous tissue-frame instrument trajectories are recoverable. Experiments~E5--E6 quantify how severely camera ego-motion degrades surgical instrument and action recognition on CholecT50 and isolate exposure blur from 3-D geometric viewpoint corruption. Experiments~E7--E9 audit six canonical 1-fps camera-motion fusion routes against matched controls, verify the corruption--transition hazard trade-off (Property~\ref{prop:hazard}) and cross-architecture variance reduction (Property~\ref{prop:fusion}), and benchmark our leak-free three-backbone temporal score fusion against neural sequence decoders and 2022--2026 state-of-the-art methods on CholecT50 and CholecT45.
 
 \begin{table*}[!t]
 \centering\small
@@ -39,7 +38,7 @@ E7 & Do 1-fps camera-motion fusion routes beat matched controls? & CholecT50, Si
 Controlled six-route audit (R1--R6) with identical-capacity baselines &
 Tabs.~\ref{tab:pretext}, \ref{tab:audit}, \ref{tab:temporal}, Fig.~\ref{fig:robustness}\\
 E8 & Why does constant temporal filtering beat motion discounting? & CholecT50 &
-Empirical verification of Prop.~\ref{prop:hazard} ($\sigma^2, \delta^2, V, a^*$) &
+Empirical verification of Property~\ref{prop:hazard} ($\sigma^2, \delta^2, V, a^*$) &
 Tabs.~\ref{tab:prop3}, \ref{tab:stats}, Figs.~\ref{fig:qualitative}, \ref{fig:sota}\\
 E9 & Does 3-backbone fusion surpass neural heads and 2022--2026 SOTA? & CholecT50 \& CholecT45 &
 3-family online/offline fusion, 10-verb audit, neural decoders, latency, SOTA &
@@ -50,7 +49,7 @@ Tabs.~\ref{tab:neural_eff}--\ref{tab:sota_t45}, Figs.~\ref{fig:action}--\ref{fig
 
 \subsection{Persistent motion and limited single-warp coherence in real surgery}\label{sec:e1}
 
-Proposition~\ref{prop:nonunique} shows that two-frame camera ego-motion
+Property~\ref{prop:nonunique} shows that two-frame camera ego-motion
 recovery relies on a well-supported still set $\Rset$. To measure whether real
 1-fps surgical benchmarks satisfy this premise, we evaluate apparent pixel
 displacement, single-homography coherence, and strict pixel stillness across
@@ -168,7 +167,7 @@ camera movement ($<2$\,px), median tissue displacement still reaches 0.7, 1.5,
 3.3--11.2\,px, IQR 1.6--19\,px; Fig.~\ref{fig:stereomis}b), while a single
 homography explains $c_4=1.00$, $1.00$, $0.94$, and $0.88$ of the view.
 Respiratory and manipulative organ drift therefore mimics a global camera warp
-in image space, activating Corollary~\ref{cor:threshold} whenever camera
+in image space, activating Property~\ref{cor:threshold} whenever camera
 displacement fails to exceed tissue drift.
 
 Second, \emph{direct 1-s estimation recovers the camera only above 50\,px,
@@ -215,7 +214,7 @@ identifiability at any frame rate requires camera velocity to exceed coherent
 tissue velocity.
 
 Fourth, \emph{continuous 5-s camera and ego-compensated surgical instrument
-trajectory tracking confirms Corollary~\ref{cor:threshold} on real robotic
+trajectory tracking confirms Property~\ref{cor:threshold} on real robotic
 video}. Across all 180 non-overlapping 5-s windows of StereoMIS
 (Table~\ref{tab:traj} and Fig.~\ref{fig:trajectory}a--c), direct 1-s sparse
 homographies fail nearly completely (50.7\% step acceptance; camera ATE
@@ -236,7 +235,7 @@ P2\_1@f6971 in Fig.~\ref{fig:trajectory}a,b cuts camera ATE from 584.2 to
 direct 1-s warps \emph{worsen} instrument trajectories (ATE 95.85\,px, skill
 $-0.287$; moving $-0.293$), and during calm camera windows ($<30$\,px) 20-Hz
 chaining accumulates coherent tissue drift (camera ATE 2.67 to 14.51\,px;
-instrument ATE 1.24 to 10.32\,px), directly matching Corollary~\ref{cor:threshold}.
+instrument ATE 1.24 to 10.32\,px), directly matching Property~\ref{cor:threshold}.
 
 \begin{table*}[!t]
 \centering\small
@@ -347,7 +346,7 @@ than blind RANSAC across realistic still ratios (0.14 vs.\ 0.40 at $\alpha=0.3$;
 RANSAC, knowing $\Rset$ exactly adds zero net skill at any still ratio (paired
 difference $+0.001$ [$-0.002,+0.006$] at $\alpha=1$; $-0.013$ [$-0.038,+0.010$]
 at 0.6; $-0.010$ [$-0.024,+0.001$] at 0.4; $-0.017$ [$-0.032,-0.004$] at 0.3).
-This quantifies the finite-sample reality behind Proposition~\ref{prop:nonunique}:
+This quantifies the finite-sample reality behind Property~\ref{prop:nonunique}:
 four points guarantee algebraic uniqueness, yet one-third of the view offers no
 better homography conditioning than the unmasked scene.
 
@@ -472,17 +471,17 @@ instrument ATE 1.82 vs.\ 5.51\,px; tip ATE 1.85 vs.\ 47.97\,px raw). Feeding
 the resulting 20-frame kinematic trajectories into a 6-class surgical motion
 classifier (\texttt{sweep}, \texttt{grasp-cycle}, \texttt{pull},
 \texttt{dissect-oscillate}, \texttt{insert}, \texttt{withdraw}; chance 16.7\%)
-shows that uncompensated camera-frame trajectories saturate at 50.0--55.6\%
-accuracy when trained under \emph{follows} (48.9--53.3\% under
+shows that uncompensated camera-frame trajectories saturate at 53.3--57.8\%
+accuracy when trained under \emph{follows} (50.0--58.9\% under
 \emph{independent}). Stabilizing trajectories with chained homographies
 Eq.~\eqref{eq:traj-comp} boosts recognition across all three test camera
-policies to 83.3\% (\emph{independent}), 93.3\% (\emph{follows}), and 91.1\%
-(\emph{anti}) when trained under \emph{follows} (85.6\%, 92.2\%, and 93.3\%
-under \emph{independent}; average 84.4--92.8\%, Fig.~\ref{fig:trajectory}d),
-approaching the 95.6--96.7\% oracle ceiling. Thus, high-rate camera
+policies to 93.3\% (\emph{independent}), 86.7\% (\emph{follows}), and 90.0\%
+(\emph{anti}) when trained under \emph{follows} (94.4\%, 83.3\%, and 91.1\%
+under \emph{independent}; per-test-policy average 85.0--93.9\%, Fig.~\ref{fig:trajectory}d),
+approaching the 91.1--97.8\% oracle ceiling. Thus, high-rate camera
 compensation is highly effective for continuous kinematic trajectory and
 motion-pattern recognition once the video-rate and velocity-dominance
-conditions of Corollary~\ref{cor:threshold} are met, whereas 1-fps semantic
+conditions of Property~\ref{cor:threshold} are met, whereas 1-fps semantic
 instrument presence recognition on clinical benchmarks operates outside that
 regime.
 

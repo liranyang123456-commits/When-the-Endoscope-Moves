@@ -27,6 +27,7 @@ import time
 from pathlib import Path
 
 import cv2
+import zlib
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
@@ -284,7 +285,7 @@ def main():
             for i in range(n_cnt):
                 pid = i % len(PATTERNS)
                 cfg = SS.SceneConfig(
-                    seed=base_seed + hash(pol) % 997 + i * 7, n_frames=N_FRAMES, ego_level=2,
+                    seed=base_seed + zlib.crc32(pol.encode()) % 997 + i * 7, n_frames=N_FRAMES, ego_level=2,
                     static_ratio=0.55, deform=SS.DEFORMS[1 + (i % 3)], deform_mag=1.5,
                     layout=SS.LAYOUTS[i % 4], instruments=[PATTERNS[pid]],
                     img_size=(HIMG, WIMG), cam_policy=pol, policy_beta=0.9, still_jitter=0.5,

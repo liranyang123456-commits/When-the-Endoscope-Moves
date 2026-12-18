@@ -64,36 +64,36 @@
   "motion_recognition_acc": {
     "follows": {
       "raw": {
-        "independent": 0.5556,
-        "follows": 0.5111,
-        "anti": 0.5
+        "independent": 0.5444,
+        "follows": 0.5778,
+        "anti": 0.5333
       },
       "chained": {
-        "independent": 0.8333,
-        "follows": 0.9333,
-        "anti": 0.9111
+        "independent": 0.9333,
+        "follows": 0.8667,
+        "anti": 0.9
       },
       "oracle": {
         "independent": 0.9667,
-        "follows": 0.9667,
-        "anti": 0.9667
+        "follows": 0.9111,
+        "anti": 0.9778
       }
     },
     "independent": {
       "raw": {
-        "independent": 0.5333,
-        "follows": 0.4889,
-        "anti": 0.5333
+        "independent": 0.5111,
+        "follows": 0.5889,
+        "anti": 0.5
       },
       "chained": {
-        "independent": 0.8556,
-        "follows": 0.9222,
-        "anti": 0.9333
+        "independent": 0.9444,
+        "follows": 0.8333,
+        "anti": 0.9111
       },
       "oracle": {
-        "independent": 0.9556,
-        "follows": 0.9667,
-        "anti": 0.9556
+        "independent": 0.9667,
+        "follows": 0.9111,
+        "anti": 0.9778
       }
     }
   }

@@ -37,7 +37,7 @@ import torch.nn.functional as F
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from eval_official import classwise, load_maps, read_multihot, video_map  # noqa: E402
 
-DEV = "cuda"
+DEV = "cuda" if torch.cuda.is_available() else "cpu"
 H = W = 448
 BS = int(os.environ.get("BS", 32))
 LR = float(os.environ.get("LR", 1e-4))

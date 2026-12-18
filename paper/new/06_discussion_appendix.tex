@@ -1,5 +1,4 @@
 %==============================================================================
-\FloatBarrier
 \section{Discussion}\label{sec:discussion}
 %==============================================================================
 
@@ -11,7 +10,7 @@ fusion in laparoscopic video recognition.
 \emph{1.\ Align the fusion mechanism with the geometric identifiability regime.}
 Feature-level ego-motion decoupling presupposes that an estimated warp
 faithfully represents physical camera movement.
-Propositions~\ref{prop:nonunique} and~\ref{prop:dominant}, validated across
+Properties~\ref{prop:nonunique} and~\ref{prop:dominant}, validated across
 CholecT50, StereoMIS, and Simulator~v3, reveal two distinct failure modes across
 1-s benchmark intervals: feature-correspondence breakdown during rapid camera
 sweeps, and coherent organ drift (6.3--12.9\,px/s) during calm dissection.
@@ -31,7 +30,7 @@ clinical laparoscopy, however, camera motion is tightly coupled to surgical
 workflow transitions: step transition hazard $\Pr(y_t\neq y_{t-1})$ increases
 $5.32\times$ from Q1 to Q5 ($\delta^2(m)$ rises $5.54\times$, whereas
 single-frame MSE $\sigma^2(m)$ rises only $1.48\times$--$1.64\times$;
-Table~\ref{tab:prop3}). By Proposition~\ref{prop:hazard}, the optimal causal
+Table~\ref{tab:prop3}). By Property~\ref{prop:hazard}, the optimal causal
 filter gain increases rather than decreases with motion, and down-weighting
 fast-moving frames induces an 18--20~AP collapse on transition frames across
 ResNet-50, ConvNeXt-T, and Swin-T alike (Fig.~\ref{fig:sota}c). Constant-gain
@@ -46,14 +45,14 @@ instrument AP by 2.81--3.36 points (verb AP by 4.84--5.46 points) yet leaves the
 perspective and truncates tool shafts at the aperture rim rather than merely
 blurring or translating pixels. Combining all three visual architecture families
 with validation-tuned temporal score filtering compounds architectural diversity
-with temporal continuity (Proposition~\ref{prop:fusion}), achieving 95.2--95.4\%
+with temporal continuity (Property~\ref{prop:fusion}), achieving 95.2--95.4\%
 online causal and 95.9--96.0\% offline zero-phase instrument AP on CholecT50
 (95.8--96.0\% online and 96.5\% offline on CholecT45; 89.9--91.4\% on Q5)
 at 33.3\,FPS on a single A100 GPU with zero test-set leakage.
 
 \subsection{Eleven methodological safeguards for endoscopic motion-fusion benchmarks}\label{sec:pitfalls}
 
-Rigorous evaluation of motion decoupling and temporal fusion in surgical video
+Evaluation of motion decoupling and temporal fusion in surgical video
 requires guarding against eleven recurring experimental confounders:
 \begin{enumerate}
   \item \textbf{Unmasked circular aperture.} The black endoscopic surround has
@@ -127,8 +126,8 @@ Our StereoMIS and SimTraj-Bench experiments resolve an apparent tension in
 surgical motion analysis: camera ego-motion compensation is highly beneficial
 for \emph{video-rate continuous trajectory and kinematic motion-pattern
 recognition} (cutting 5-s StereoMIS camera ATE by 60.1\% and instrument ATE by
-31.3--38.5\%, and raising simulated 6-class motion recognition from 50--56\% to
-83--93\%), provided frames are chained at $\ge 20$\,Hz and camera speed exceeds
+31.3--38.5\%, and raising simulated 6-class motion recognition from 50--59\% to
+83--94\%), provided frames are chained at $\ge 20$\,Hz and camera speed exceeds
 coherent tissue drift. In contrast, on 1-fps semantic recognition benchmarks
 such as CholecT50, direct 1-s geometric compensation fails over most frames and
 adds zero benefit over visual appearance + temporal score fusion. Testing
@@ -159,19 +158,19 @@ fastest motion quintile across CNN, ConvNeXt, and Vision Transformer backbones,
 persisting within individual surgeries, across image-sharpness bands, and
 outside label transitions, with exposure blur accounting for only 7\% of the
 loss. Our projective parallax, finite-sample support, and consensus bounds
-(Lemma~\ref{lem:se3}, Propositions~\ref{prop:nonunique}--\ref{prop:dominant},
-Corollary~\ref{cor:threshold}), validated against StereoMIS robotic kinematics
+(Property~\ref{lem:se3}, Properties~\ref{prop:nonunique}--\ref{prop:dominant},
+Property~\ref{cor:threshold}), validated against StereoMIS robotic kinematics
 and SimTraj-Bench, demarcate two regimes: direct 1-s camera estimation fails
 below 50\,px due to coherent tissue drift (6--13\,px/s), whereas chaining 20-Hz
 classical homographies lifts fast-camera 1-s skill from 0.05 to 0.77, cuts 5-s
 StereoMIS camera ATE by 60.1\% and instrument centroid/tip ATE by 31.3--38.5\%,
 and raises 6-class simulated instrument motion-pattern recognition from
-50--56\% to 83--93\%. Consistent with these geometric limits, six controlled
+50--59\% to 83--94\%. Consistent with these geometric limits, six controlled
 1-fps camera-motion fusion routes fail to beat matched CholecT50 controls, and
 motion-discounted filtering backfires because instrument transition hazard
-surges $5.32\times$ during camera repositioning (Proposition~\ref{prop:hazard}).
+surges $5.32\times$ during camera repositioning (Property~\ref{prop:hazard}).
 Replacing fragile 1-fps compensation with leak-free heterogeneous multi-backbone
-temporal score fusion (Proposition~\ref{prop:fusion}) beats equal-budget
+temporal score fusion (Property~\ref{prop:fusion}) beats equal-budget
 homogeneous ensembles across 5/5 folds ($p\le 0.030$), cuts Q5 verb calibration
 error six-fold, and recovers high-motion recognition at 33.3--45.0\,FPS
 on A100, with our primary 3-backbone system achieving 95.4\% online and 96.05\% offline instrument AP (72.12\%
@@ -272,7 +271,7 @@ steepest high-motion accuracy losses across CNN, modern ConvNet, and Vision
 Transformer architectures alike, and benefit most strongly from causal temporal
 filtering.
 
-\begin{table*}[!t]
+\begin{table*}[!tp]
 \centering\small
 \caption{Per-instrument pooled AP and ROC-AUC in the lowest (Q1) and highest
 (Q5) RAFT motion quintiles on CholecT50 across three visual backbone families:
@@ -304,7 +303,7 @@ Instrument (Q1$\to$Q5 prev.) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($
 
 Tables~\ref{tab:probes} and~\ref{tab:pretext} and Fig.~\ref{fig:robustness} document the auxiliary diagnostic controls referenced in Experiments~E5 and~E7: frozen CLIP linear probes for Routes~R2 and R4, pretext learnability verification for fixed-aperture injected camera warps (Route~R5), and test-time sensitivity to injected 2-D camera displacements (Route~R6).
 
-\begin{table*}[!t]
+\begin{table*}[!tp]
 \centering\small
 \caption{Linear probes on frozen visual and motion representations across 5
 video folds of CholecT50 (macro AP, fold mean; between-fold sd 0.002--0.020).
@@ -336,7 +335,7 @@ CLIP $+$ pooled flow descriptor (16-d) & 0.4178 & 0.2775 & 0.0576\\
 \end{tabular}
 \end{table*}
 
-\begin{table}[!t]
+\begin{table}[!tp]
 \centering\small
 \caption{Verification of pretext learnability for fixed-aperture injected
 camera warps (validation corner error divided by identity-predictor error on a
@@ -359,7 +358,7 @@ Learning rate $10^{-4}$ & 8{,}000 & 0.15\\
 \end{tabular}}
 \end{table}
 
-\begin{figure*}[!t]
+\begin{figure*}[!tp]
 \centering
 \includegraphics[width=0.88\textwidth]{figs/fig_robustness.pdf}
 \caption{Test-time sensitivity of fine-tuned ResNet-18 pair recognizers to

@@ -122,7 +122,7 @@ def main():
     ax.set_xticklabels(regimes)
     ax.set_ylim(0, 1.18)
     ax.set_ylabel("Correlation $\\rho_{kl}$ / Fraction of Any-Error Frames")
-    ax.set_title("(c) Cross-Architecture Diversity & Proposition 4 Mechanism")
+    ax.set_title("(c) Cross-Architecture Diversity & Property 6 Mechanism")
     ax.grid(True, axis="y", ls=":", alpha=0.45)
     ax.legend(loc="upper center", frameon=True, facecolor="white", framealpha=0.95, fontsize=6.8, ncol=2)
 

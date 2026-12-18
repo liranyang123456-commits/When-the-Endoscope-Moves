@@ -10,9 +10,9 @@ multi-frame camera ego-motion estimation, including inverse-warp instrument
 trajectory stabilization. Sections~\ref{sec:method-motion} and~\ref{sec:sim}
 specify our multi-source measurement protocols on CholecT50, StereoMIS, and the
 calibrated 2.5-D simulator (extended to SimTraj-Bench, Fig.~\ref{fig:sim_showcase}). Section~\ref{sec:method-rec}
-formalizes the parallel visual encoders, proves
+formalizes the parallel visual encoders, derives
 the corruption--transition hazard trade-off for causal filtering and the
-variance-reduction theorem for heterogeneous zero-phase multi-backbone fusion,
+variance-reduction analysis for heterogeneous zero-phase multi-backbone fusion,
 and defines the six-route motion-fusion audit. Section~\ref{sec:method-stats}
 formalizes the paired statistical testing protocol. Primary mathematical
 symbols are summarized in Table~\ref{tab:notation}.
@@ -66,13 +66,13 @@ a multi-second trajectory compensation can be guaranteed to recover the camera.
 
 \emph{Our approach.} We derive a complete five-step geometric chain:
 (i)~projecting 3D $\mathrm{SE}(3)$ rigid camera motion onto a reference tissue
-plane with an explicit depth-parallax residual bound (Lemma~\ref{lem:se3});
-(ii)~proving both algebraic non-uniqueness without a still set and the
+plane with an explicit depth-parallax residual bound (Property~\ref{lem:se3});
+(ii)~showing both algebraic non-uniqueness without a still set and the
 finite-sample Gauss--Markov variance bound controlled by the spatial support of
-$\Rset$ (Proposition~\ref{prop:nonunique}); (iii)~establishing the coherent
-tissue-drift consensus obstruction (Proposition~\ref{prop:dominant}); and
+$\Rset$ (Property~\ref{prop:nonunique}); (iii)~establishing the coherent
+tissue-drift consensus obstruction (Property~\ref{prop:dominant}); and
 (iv)~bounding 20-Hz chained homography composition and inverse-warp instrument
-trajectory stabilization error (Corollary~\ref{cor:threshold}).
+trajectory stabilization error (Property~\ref{cor:threshold}).
 
 \emph{3D-to-2D ego-motion decomposition.} Let $K\in\mathbb{R}^{3\times 3}$ be
 the endoscopic intrinsic matrix and let $(R,\mathbf{t})\in\mathrm{SE}(3)$ be
@@ -82,7 +82,7 @@ $\tilde{x}=(x_1,x_2,1)^\top \propto K X$. Approximate the local background
 organ surface by a reference plane $\mathbf{n}^\top X = d_0$ ($d_0>0$,
 $\|\mathbf{n}\|_2=1$) with plane depth $Z_{\mathrm{pl}}(x)=d_0/(\mathbf{n}^\top K^{-1}\tilde{x})$.
 
-\begin{lemma}[Planar homography plus depth-parallax decomposition]\label{lem:se3}
+\begin{property}[Planar homography plus depth-parallax decomposition]\label{lem:se3}
 For any rigid background point $X$ with inverse-depth deviation
 $\Delta\rho(x)=Z(x)^{-1}-Z_{\mathrm{pl}}(x)^{-1}$ from the reference plane
 $(\mathbf{n}, d_0)$, the exact camera-induced pixel flow satisfies
@@ -100,7 +100,7 @@ and the out-of-plane parallax residual is bounded by
 with $f_{\max}=\max(f_x,f_y)$ the largest focal scale of $K$ and $\underline{\lambda}(x)=\min\bigl((H\tilde{x})_3,(H\tilde{x}+\Delta\rho(x)K\mathbf{t})_3\bigr)>0$
 the minimum projective depth factor at $t$. Under pure camera rotation
 ($\mathbf{t}=\mathbf{0}$) or planar tissue ($\Delta\rho\equiv 0$), $S_{\mathrm{par}}\equiv 0$.
-\end{lemma}
+\end{property}
 
 \begin{proof}
 At frame $t$, the rigidly transformed point is $X'=RX+\mathbf{t}$. Dividing
@@ -132,7 +132,7 @@ $\sigma_\varepsilon^2 I_2$ ($I_2$ denoting the $2\times 2$ identity matrix). Den
   \Rset \;=\; \{\,x\in\Om \,:\, S(x)=0\,\}, \qquad \alpha \;=\; \frac{|\Rset|}{|\Om|}.
 \end{equation}
 
-\begin{proposition}[Identifiability and finite-sample support variance bound]\label{prop:nonunique}
+\begin{property}[Identifiability and finite-sample support variance bound]\label{prop:nonunique}
 Let $\mathcal{H}$ be the 8-DOF planar homography group and $F$ a flow field on
 $\Om$.
 \begin{enumerate}
@@ -157,7 +157,7 @@ $\Om$.
         where $\kappa(J_{\Rset})=\sqrt{\lambda_{\max}(J_{\Rset}^\top J_{\Rset})/\lambda_{\min}(J_{\Rset}^\top J_{\Rset})}$ is the spectral condition number ($\lambda_{\max},\lambda_{\min}$ denoting largest and smallest eigenvalues) and
         $\mathrm{Var}_x(\Rset)$ the spatial coordinate variance of pixels in $\Rset$ across $\Om$.
 \end{enumerate}
-\end{proposition}
+\end{property}
 
 \begin{proof}
 Part~(1) follows immediately from $W_{H'}+(F-W_{H'})=F$. For Part~(2), each
@@ -181,7 +181,7 @@ nonzero noise $\sigma_\varepsilon>0$.
 A second, structural obstruction arises when deformable tissue moves coherently
 as a body across the field of view:
 
-\begin{proposition}[Consensus returns the dominant coherent motion]\label{prop:dominant}
+\begin{property}[Consensus returns the dominant coherent motion]\label{prop:dominant}
 Let $L\subset\Om$ be a finite evaluation lattice, let
 $N(H)=\sum_{x\in L}\ind{\|F(x)-W_H(x)\|_2\le\tau}$ count lattice points
 consistent with $H$ within Euclidean tolerance $\tau>0$ (where $\ind{\cdot}\in\{0,1\}$ is the indicator function), and let
@@ -195,7 +195,7 @@ $v_{\mathrm{tis}}$ while the camera induces speed $v_{\mathrm{cam}}$, the
 resulting estimation error satisfies $\mathrm{err}(\hat{H})\ge v_{\mathrm{tis}}$,
 so positive skill~\eqref{eq:skill} requires
 $v_{\mathrm{cam}} > v_{\mathrm{tis}}$.
-\end{proposition}
+\end{property}
 
 \begin{proof}
 By hypothesis, $N(H_T)\ge |T\cap L|>|\Rset\cap L|\ge N(H)$ for any warp
@@ -210,7 +210,7 @@ $\mathrm{Skill} \approx 1 - v_{\mathrm{tis}}/v_{\mathrm{cam}} > 0$
 if and only if $v_{\mathrm{cam}} > v_{\mathrm{tis}}$.
 \end{proof}
 
-\begin{corollary}[20-Hz chaining and ego-compensated trajectory stabilization]\label{cor:threshold}
+\begin{property}[20-Hz chaining and ego-compensated trajectory stabilization]\label{cor:threshold}
 Over a multi-second window $t\in\{0,\dots,T\}$ sampled at rate $f_s$ (step
 $\Delta t=1/f_s$, $K=T$ steps), let $H_{0\leftarrow t}=\prod_{j=1}^t H_j^{-1}$
 map frame-$t$ pixels back to the initial tissue reference frame $t=0$, and let
@@ -241,14 +241,14 @@ $\hat{H}_{0\leftarrow t}=\prod_{j=1}^t \hat{H}_j^{-1}$ be the chained estimate.
         whenever camera motion dominates tissue drift ($v_{\mathrm{cam}}>v_{\mathrm{tis}}$),
         but accumulates tissue drift when the camera is nearly still.
 \end{enumerate}
-\end{corollary}
+\end{property}
 
 This analysis separates two mechanisms by which camera ego-motion degrades
 surgical recognition: \textbf{M1 (corrupted views)}, where camera repositioning
 induces unusual viewpoints, rim truncation, blur, and overwhelming global flow;
 and \textbf{M2 (motion shortcut)}, where camera handling correlates with
 surgical actions and breaks under policy shifts. Both mechanisms motivate
-decoupling, yet Propositions~\ref{prop:nonunique}--\ref{prop:dominant} show
+decoupling, yet Properties~\ref{prop:nonunique}--\ref{prop:dominant} show
 that decoupling is viable only in the high-frame-rate, camera-dominant regime.
 
 \subsection{Measuring endoscopic motion, kinematics, and 5-s trajectories}\label{sec:method-motion}
@@ -305,7 +305,7 @@ Farneback) homographies $\{\hat{H}_j\}_{j=1}^K$ computed at $\sim$20\,Hz
 (3-frame steps, identity fallback on rejected steps) are composed via
 $\hat{H}_{\mathrm{chain}}=\prod_{j=K}^1 \hat{H}_j$.
 
-To test Corollary~\ref{cor:threshold} on continuous multi-second trajectories,
+To test Property~\ref{cor:threshold} on continuous multi-second trajectories,
 we further sample 180 non-overlapping 5-s windows across the 10 synchronized
 StereoMIS sequences (68 windows containing continuous tracked instruments).
 Within each 5-s window, we compose $\hat{H}_{0\leftarrow t}$ at 20\,Hz (and at
@@ -395,11 +395,11 @@ pretraining, augmentation, or motion-discounted filtering) helps, and
 reliably recovers high-motion accuracy without test-set leakage.
 
 \emph{Our approach.} Figure~\ref{fig:architecture}a details our complete neural
-and fusion architecture. First, we prove the exact optimality condition for
+and fusion architecture. First, we derive the exact optimality condition for
 motion-conditioned causal score filtering via a corruption--transition hazard
-trade-off (Proposition~\ref{prop:hazard}). Second, we prove a variance- and
-MSE-reduction theorem for heterogeneous multi-backbone score fusion paired with
-zero-phase bidirectional filtering (Proposition~\ref{prop:fusion}). Third, we
+trade-off (Property~\ref{prop:hazard}). Second, we derive a variance- and
+MSE-reduction result for heterogeneous multi-backbone score fusion paired with
+zero-phase bidirectional filtering (Property~\ref{prop:fusion}). Third, we
 benchmark this leak-free parameter-free fusion against five trained neural
 temporal/relational decoders (Causal GRU, BiGRU, Bi-Transformer, two-stage MS-TCN, and a
 Relational Triplet Attention Decoder, RTAD) as well as our controlled six-route
@@ -432,7 +432,7 @@ Motion-discounted EMA ($S_2$) replaces $a$ by
 with $(a,m_0)$ selected on validation videos across eight scale thresholds
 $m_0\in\{10, 20, 30, 45, 60, 90, 135, 200\}$\,px.
 
-\begin{proposition}[Corruption--transition hazard trade-off in causal filtering]\label{prop:hazard}
+\begin{property}[Corruption--transition hazard trade-off in causal filtering]\label{prop:hazard}
 Let $y_t\in\{0,1\}$ be a binary class presence state with conditional step
 transition hazard
 $\delta^2(m)=\E[(y_t-y_{t-1})^2\mid m_t{=}m]=\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$,
@@ -460,7 +460,7 @@ hazard grows faster than observation noise) incurs exact excess MSE
   J(a_t; m) - J(a_t^*; m) \;=\; \bigl(V_{t-1}+\delta^2(m)+\sigma^2(m)\bigr)\,(a_t - a_t^*(m))^2,
 \end{equation}
 dominated on transition frames by the lag penalty $(1-a_t)^2\delta^2(m)$.
-\end{proposition}
+\end{property}
 
 \begin{proof}
 Write the estimation error as
@@ -473,7 +473,7 @@ and setting $dJ/da_t = -2(1-a_t)(V_{t-1}+\delta^2(m))+2a_t\sigma^2(m)=0$ gives
 the unique minimizer~\eqref{eq:optgain}. Completing the square in $a_t$ around
 $a_t^*$ yields the exact excess-error identity~\eqref{eq:excess-mse}. Finally,
 writing $a_t^*(m)=\bigl(1+\sigma^2(m)/(V_{t-1}+\delta^2(m))\bigr)^{-1}$
-proves that $a_t^*(m)$ is strictly decreasing in $m$ if and only if the ratio
+shows that $a_t^*(m)$ is strictly decreasing in $m$ if and only if the ratio
 $\sigma^2(m)/(V_{t-1}+\delta^2(m))$ is strictly increasing in $m$.
 \end{proof}
 
@@ -494,7 +494,7 @@ non-causal diffusion recognizers such as DiffTriplet~\cite{difftriplet2024}):
 where $q_t^{\mathrm{bwd}}=(1-a)q_{t+1}^{\mathrm{bwd}}+a\,p_t^{(\mathbf{w})}$
 runs backward from the end of the video.
 
-\begin{proposition}[Variance and MSE reduction of heterogeneous multi-backbone zero-phase fusion]\label{prop:fusion}
+\begin{property}[Variance and MSE reduction of heterogeneous multi-backbone zero-phase fusion]\label{prop:fusion}
 Let $p_t^{(k)}=y_t+\eta_t^{(k)}$ ($k=1,\dots,M$) be unbiased single-frame
 estimators with conditional error variances $\sigma_k^2(m)$ and pairwise
 residual correlations $\rho_{kl}(m)=\mathrm{Corr}(\eta_t^{(k)},\eta_t^{(l)}\mid m_t{=}m)$,
@@ -527,7 +527,7 @@ and let $\Sigma(m)$ denote the $M\times M$ error covariance matrix.
         \end{equation}
         with strict inequality for every $a\in(0,1)$.
 \end{enumerate}
-\end{proposition}
+\end{property}
 
 \begin{proof}
 For Part~(1), $\sigma_{\mathbf{w}}^2=\E[(\sum_k w_k\eta_t^{(k)})^2]=\mathbf{w}^\top\Sigma\mathbf{w}$.
@@ -536,7 +536,7 @@ $\rho_{12}<1$. Consider $\mathbf{w}(\epsilon)=(1-\epsilon)\mathbf{e}_1+\epsilon\
 Its derivative at $\epsilon=0$ is
 $\frac{d}{d\epsilon}\sigma_{\mathbf{w}(\epsilon)}^2\big|_0=2(\rho_{12}\sigma_1\sigma_2-\sigma_1^2)$,
 which is strictly negative whenever $\rho_{12}<\sigma_1/\sigma_2$ (and strictly
-negative for equal variances whenever $\rho_{12}<1$), proving~\eqref{eq:ens-var}.
+negative for equal variances whenever $\rho_{12}<1$), which gives~\eqref{eq:ens-var}.
 For Part~(2), expanding $q_t^{\mathrm{fwd}}=a\sum_{\tau\ge 0}(1-a)^\tau p_{t-\tau}$
 gives impulse response $h_\tau^{\mathrm{fwd}}=a(1-a)^\tau$ with variance factor
 $\sum_{\tau\ge 0}a^2(1-a)^{2\tau}=\frac{a^2}{1-(1-a)^2}=\frac{a}{2-a}$ and
@@ -553,7 +553,7 @@ $a^2 + 2\sum_{\tau=1}^\infty\frac{a^2}{4}(1-a)^{2\tau}
 = \frac{a(1+2a-a^2)}{2(2-a)}$.
 Comparing with causal EMA gives
 $\frac{a(1+2a-a^2)}{2(2-a)} - \frac{a}{2-a} = -\frac{a(1-a)^2}{2(2-a)} < 0$
-for all $a\in(0,1)$, completing the proof.
+for all $a\in(0,1)$, as stated.
 \end{proof}
 
 For secondary triplet recognition ($\mathrm{AP}_{\mathrm{IVT}}$ and pairwise

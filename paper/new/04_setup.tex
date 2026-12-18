@@ -1,5 +1,4 @@
 %==============================================================================
-\FloatBarrier
 \section{Experimental setup}\label{sec:setup}
 %==============================================================================
 
@@ -25,7 +24,7 @@ Dataset & Content and annotations & Scale and models & Experimental role\\
 CholecT50 \& CholecT45~\cite{rendezvous2022,nwoye2022splits} &
 50 laparoscopic cholecystectomy videos (45-video CholecT45 subset) annotated at 1\,fps: 6 instruments, 10 verbs, 15 targets, 100 triplets; official 5-fold CV &
 100{,}863 frames; 100{,}801 pairs (97{,}766 usable); 25 backbone models (ResNet-50 $5\times 3$, ConvNeXt-T $\times 5$, Swin-T $\times 5$) $+$ 20 neural temporal/relational models &
-Apparent motion (E1); high-motion instrument \& action drop and blur audit (E5, E6); 6-route fusion audit (E7); Prop.~\ref{prop:hazard}--\ref{prop:fusion} verification \& SOTA fusion on T50/T45 (E8, E9)\\
+Apparent motion (E1); high-motion instrument \& action drop and blur audit (E5, E6); 6-route fusion audit (E7); Property~\ref{prop:hazard}--\ref{prop:fusion} verification \& SOTA fusion on T50/T45 (E8, E9)\\
 \midrule
 StereoMIS~\cite{hayoz2023stereomis} &
 In-vivo porcine stereo video from a da~Vinci Xi with 6-DoF forward-kinematics camera poses, stereo depth, and binary instrument masks every second frame &
@@ -94,7 +93,7 @@ agrees with one RANSAC homography within $\tau$\,px &
 Quantifies single-warp scene explainability on real video (E1, E2)\\
 Still ratio $\alpha$ & Fraction $|\Rset|/|\Om|$ of background pixels with zero
 intrinsic scene motion $S(x)=0$ (exact in simulation) &
-Controls identifiability regime in Prop.~\ref{prop:nonunique} and E3\\
+Controls identifiability regime in Property~\ref{prop:nonunique} and E3\\
 Estimator skill & $1-\mathrm{err}(\hat{H})/\mathrm{err}(\mathrm{id})$: fraction
 of camera or trajectory error removed relative to zero-motion baseline (identity = 0)
 & Primary camera and trajectory recovery metric on StereoMIS (E2), Sim.~v3 (E3), SimTraj-Bench (E4)\\
@@ -105,7 +104,7 @@ Motion-pattern acc.\ (\%) & Top-1 classification accuracy across 6 surgical inst
 Evaluates kinematic action recognition across camera policies (E4)\\
 Step hazard $\delta^2(m)$ & Empirical probability $\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$
 that an instrument state flips between consecutive 1-fps frames &
-Empirical verification of Proposition~\ref{prop:hazard} (E8)\\
+Empirical verification of Property~\ref{prop:hazard} (E8)\\
 \bottomrule
 \end{tabular}}
 \end{table*}

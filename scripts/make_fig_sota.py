@@ -5,7 +5,7 @@ Usage:
 
 Panels (3x2 publication-grade layout):
   (a) Cross-architecture instrument AP (%) across RAFT motion quintiles Q1..Q5.
-  (b) Empirical verification of Proposition 3: 5.32x surge in step transition hazard
+  (b) Empirical verification of Property 5: 5.32x surge in step transition hazard
       and monotonic rise in theoretical MSE-optimal causal gain a_t*(m).
   (c) Q5 (>58.3 px) stationary vs. transition breakdown showing 17.6-20.0 pt collapse
       of motion-discounted EMA (m0=30 px).
@@ -117,7 +117,7 @@ ax.legend(fontsize=6.3, loc="lower left", facecolor="white", framealpha=0.92, ed
 ax.set_title("(a) High-motion instrument AP degradation & 3-backbone recovery", fontsize=8.6, fontweight="bold", loc="left")
 
 # =============================================================================
-# (b) Proposition 3 empirical verification: transition hazard & optimal gain a*
+# (b) Property 5 empirical verification: transition hazard & optimal gain a*
 # =============================================================================
 ax = fig.add_subplot(gs[0, 1])
 style_ax(ax, "y")
@@ -150,7 +150,7 @@ ax2.tick_params(axis="y", labelcolor=C_VIOLET)
 h1, l1 = ax.get_legend_handles_labels()
 h2, l2 = ax2.get_legend_handles_labels()
 ax2.legend(h1 + h2, l1 + l2, fontsize=6.4, loc="upper left", facecolor="white", framealpha=0.92, edgecolor=GRID)
-ax.set_title("(b) Proposition 3 verification: 5.32x hazard surge lifts $a_t^*(m)$", fontsize=8.6, fontweight="bold", loc="left")
+ax.set_title("(b) Property 5 verification: 5.32x hazard surge lifts $a_t^*(m)$", fontsize=8.6, fontweight="bold", loc="left")
 
 # =============================================================================
 # (c) Stationary vs. transition frames in Q5 (>58.3 px)

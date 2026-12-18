@@ -156,8 +156,8 @@ def main() -> int:
          f"{sim_tr['trajectory_by_level']['L3']['cam_ate_chained_px']:.2f}" == "2.71"
          and f"{sim_tr['trajectory_by_level']['L3']['inst_ate_chained_px']:.2f}" == "1.82"
          and "2.71" in TEX and "1.82" in TEX),
-        ("E4 SimTraj-Bench 6-class chained 93.3%",
-         f"{sim_tr['motion_recognition_acc']['follows']['chained']['follows']*100:.1f}" == "93.3" and "93.3" in TEX),
+        ("E4 SimTraj-Bench 6-class chained 86.7%",
+         f"{sim_tr['motion_recognition_acc']['follows']['chained']['follows']*100:.1f}" == "86.7" and "86.7" in TEX),
         ("Includes Simulator showcase figure (fig_simulator_showcase.pdf)",
          "figs/fig_simulator_showcase.pdf" in TEX and (ROOT / "paper/figs/fig_simulator_showcase.pdf").exists()),
         ("Includes 6-action visual gallery figure (fig_action_gallery.pdf)",

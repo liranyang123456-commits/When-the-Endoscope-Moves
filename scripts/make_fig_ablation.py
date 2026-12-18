@@ -4,7 +4,7 @@ Generates paper/figs/fig_ablation.pdf and .png from
 results/fusion_and_hazard/reviewer_ablation.json:
   (a) Equal-Budget (M=3) & 7-Subset Backbone Ablation (CholecT50 Offline AP)
   (b) Temporal Filter Family Comparison on Q5 Stationary vs. Q5 Transition Frames
-      (directly verifying Prop. 3: S2+ hazard-boost vs. S1 constant vs. S2- collapse)
+      (directly verifying Property 5: S2+ hazard-boost vs. S1 constant vs. S2- collapse)
   (c) Probability Calibration Reliability Audit (Brier Score & 15-Bin ECE on Q5)
   (d) Broad Hyperparameter Sensitivity Plateau over EMA / bi-EMA Gain a in [0.05, 1.0]
 """
@@ -104,7 +104,7 @@ def build():
         ("causal_median", "Causal Median"),
         ("causal_boxcar", "Causal Boxcar"),
         ("causal_ema_S1", "Causal EMA (S1)"),
-        ("prop3_hazard_boost_S2plus_fix", "Prop.3 Boost (S2+)"),
+        ("prop3_hazard_boost_S2plus_fix", "Prop.5 Boost (S2+)"),
         ("offline_gaussian", "Offline Gaussian"),
         ("offline_bi_ema", "Offline bi-EMA"),
     ]

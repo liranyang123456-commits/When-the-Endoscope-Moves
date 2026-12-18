@@ -97,7 +97,7 @@ def draw_regime_skill_inset(fig, rect):
 
 
 def draw_hazard_gain_inset(fig, rect):
-    """Compact empirical Proposition 3 chart: Q1->Q5 hazard surge (5.32x) & rising optimal gain a*."""
+    """Compact empirical Property 5 chart: Q1->Q5 hazard surge (5.32x) & rising optimal gain a*."""
     ax_h = fig.add_axes(rect)
     ax_h.set_facecolor("#FAFCFF")
     qs = np.arange(5)
@@ -125,7 +125,7 @@ def draw_hazard_gain_inset(fig, rect):
     ax_h.legend(loc="upper left", fontsize=4.3, frameon=True, facecolor="white", edgecolor="none", handlelength=1.0, borderpad=0.14)
     ax_h2.legend(loc="upper center", bbox_to_anchor=(0.64, 1.02), fontsize=4.3, frameon=True, facecolor="white", edgecolor="none", handlelength=1.0, borderpad=0.14)
     ax_h.text(4.0, 15.0, "5.32×", ha="center", va="bottom", fontsize=4.7, color=PAL["ink"])
-    ax_h.set_title("Prop. 3: Flip Hazard vs. Optimal Gain a*", fontsize=5.15, color=PAL["ink"], pad=2.5)
+    ax_h.set_title("Property 5: Flip Hazard vs. Optimal Gain a*", fontsize=5.15, color=PAL["ink"], pad=2.5)
 
 
 def build():
@@ -219,7 +219,7 @@ def build():
     place_tilted_frame(ax, A["ch_flow"], a1x + 0.150, b2a_y + 0.108, 0.056, 0.200, shear_y=0.17, zorder=6)
     curved_arrow(ax, a1x + 0.065, b2a_y + 0.208, a1x + 0.083, b2a_y + 0.208, rad=-0.16, lw=1.2, ms=8.2)
     curved_arrow(ax, a1x + 0.134, b2a_y + 0.208, a1x + 0.152, b2a_y + 0.208, rad=-0.16, lw=1.2, ms=8.2)
-    ax.text(a1x + sub_w / 2, b2a_y + 0.086, "SE(3) Camera + Parallax + Organ Drift (Lemma 1, Prop. 1–2)",
+    ax.text(a1x + sub_w / 2, b2a_y + 0.086, "SE(3) Camera + Parallax + Organ Drift (Properties 1–3)",
             ha="center", va="center", fontsize=5.0, color=PAL["ink"], zorder=7)
     ax.text(
         a1x + sub_w / 2, b2a_y + 0.043,
@@ -233,7 +233,7 @@ def build():
     banner(ax, a2x + 0.006, b2a_y + sub_h - 0.023, sub_w - 0.012, 0.026,
            "Video-Rate (≥20 Hz) Chaining Regime", dark=False, fs=6.1)
     draw_regime_skill_inset(fig, [a2x + 0.024, b2a_y + 0.148, sub_w - 0.036, 0.154])
-    ax.text(a2x + sub_w / 2, b2a_y + 0.084, "Velocity-Dominant Trajectory Stabilization (Corollary 1)",
+    ax.text(a2x + sub_w / 2, b2a_y + 0.084, "Velocity-Dominant Trajectory Stabilization (Property 4)",
             ha="center", va="center", fontsize=5.0, color=PAL["ink"], zorder=7)
     ax.text(
         a2x + sub_w / 2, b2a_y + 0.043,
@@ -269,7 +269,7 @@ def build():
     # Module 2B-1: Architectural Complementarity Principle (no duplicate 3D CNN stacks!)
     rbox(ax, a1x, b2b_y + 0.009, sub_w, sub_h, zorder=2)
     banner(ax, a1x + 0.006, b2b_y + sub_h - 0.023, sub_w - 0.012, 0.026,
-           "Cross-Family Error Decorrelation (Prop. 4)", dark=False, fs=6.1)
+           "Cross-Family Error Decorrelation (Property 6)", dark=False, fs=6.1)
     fams = [
         ("Local Residual CNN", "ResNet-50 (3×3 conv)", b2b_y + 0.258),
         ("Large-Kernel ConvNet", "ConvNeXt-T (7×7 DW)", b2b_y + 0.200),
@@ -293,7 +293,7 @@ def build():
         ha="center", va="center", fontsize=5.35, color=PAL["slate"], linespacing=1.32, zorder=7,
     )
 
-    # Module 2B-2: Hazard-Aware Temporal Filtering Principle (Prop. 3 chart; no duplicate VID02 curve!)
+    # Module 2B-2: Hazard-Aware Temporal Filtering Principle (Property 5 chart; no duplicate VID02 curve!)
     rbox(ax, a2x, b2b_y + 0.009, sub_w, sub_h, zorder=2)
     banner(ax, a2x + 0.006, b2b_y + sub_h - 0.023, sub_w - 0.012, 0.026,
            "Hazard-Aware Filtering & Triplet Calibration", dark=False, fs=6.1)

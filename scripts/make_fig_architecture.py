@@ -227,7 +227,7 @@ def build():
     curved_arrow(ax, s3x + s3w - 0.024, cy + 0.215, s3x + 0.024, cy + 0.215, rad=-0.08, lw=1.1, ms=8.0, ls="--", halo=False)
 
     rbox(ax, s3x + 0.007, cy + 0.110, s3w - 0.014, 0.088, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, zorder=3)
-    ax.text(s3x + s3w / 2, cy + 0.178, "Online Causal EMA / Prop. 3 Boost", ha="center", va="center",
+    ax.text(s3x + s3w / 2, cy + 0.178, "Online Causal EMA / Property 5 Boost", ha="center", va="center",
             fontsize=5.45, fontweight="normal", color=PAL["ink"], zorder=5)
     ax.text(s3x + s3w / 2, cy + 0.138, "Zero future lookahead (<0.01 ms)\nAvoids 5.32× Q5 transition-lag collapse",
             ha="center", va="center", fontsize=5.15, color=PAL["ink"], linespacing=1.28, zorder=5)

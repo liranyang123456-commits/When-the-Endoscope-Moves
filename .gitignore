@@ -118,3 +118,5 @@ venv/
 .vscode/
 .DS_Store
 Thumbs.db
+submission/build/
+submission/frames/
