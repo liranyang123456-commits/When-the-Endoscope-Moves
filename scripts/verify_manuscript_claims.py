@@ -65,6 +65,9 @@ def main() -> int:
     authors_req = ["Ranyang Li", "Nan Wei", "Zhipeng Lin", "Xiaodong Guo", "Wufeng Liu", "Chao Fan"]
     all_ok &= check("All six authors present with zero placeholders",
                     all(a in TEX for a in authors_req) and "Author One" not in TEX and "Author Two" not in TEX)
+    eads = re.findall(r"\\ead\{([^}]+)\}", TEX)
+    all_ok &= check("Only corresponding author Ranyang Li has email address",
+                    eads == ["lry@haut.edu.cn"], f"eads={eads}")
     all_ok &= check("E2 CholecT50 band shares exact (75.5%, 56.7%, 24.6%)",
                     all(s in TEX for s in ("75.5\\%", "56.7\\%", "24.6\\%")))
 

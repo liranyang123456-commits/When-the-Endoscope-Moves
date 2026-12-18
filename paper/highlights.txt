@@ -1,5 +1,5 @@
-- Camera motion lowers instrument AP 8.5-10.0 pts and verb AP 6.5-7.2 pts
-- MAF-Track 20-Hz chaining cuts 5-s camera ATE 60% and tool ATE 31-39%
-- Six 1-fps camera-motion fusion routes fail to beat matched CholecT50 controls
-- Five-fold transition hazard surge under motion breaks quality-discounted EMA
-- Multi-backbone MAF hits 96.6% I, 73.3% V, 41.7% IVT on CholecT45 at 45 FPS
+- Scope motion cuts tool AP 8.5-10.0 pts and verb AP 6.5-7.2 pts (blur only 7%)
+- Organ drift blinds 1-fps warps, while 5.3x hazard surges break discounted EMA
+- Video-rate MAF-Track cuts 5-s robotic camera ATE by 60% and tool ATE by 31-39%
+- Online MAF beats causal SOTA by +2.8-4.8 tool, +5.1-7.1 verb, +3.9-6.4 IVT AP
+- Offline MAF/Lite cuts SOTA tool error 16-36% (96.6% I, 41.7% IVT, 33-45 FPS)

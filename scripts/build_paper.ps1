@@ -7,4 +7,4 @@ pdflatex -interaction=nonstopmode main *>$null; bibtex main *>$null; pdflatex -i
 pdflatex -interaction=nonstopmode main 2>$null | Select-String 'Output written'
 Select-String main.log -Pattern 'undefined|Float too large|Label\(s\) may have changed' | select -First 5
 Copy-Item main.pdf main_InformationFusion.pdf -Force
-python $env:TEMP\ws2.py
+python -I ..\scripts\verify_manuscript_claims.py
