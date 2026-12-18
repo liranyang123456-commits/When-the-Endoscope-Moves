@@ -1,4 +1,4 @@
-# When the Endoscope Moves: Camera Ego-Motion Identifiability and Multi-Backbone Fusion for Surgical Instrument and Action Recognition
+# When the Endoscope Moves: Motion-Aware Fusion for Surgical Instrument and Action Recognition
 
 Official codebase, calibrated 2.5-D surgical motion simulator (`Simulator v3` & `SimTraj-Bench`), statistical audit pipeline, and reproducible JSON result summaries for our manuscript prepared for *Information Fusion* (Elsevier).
 
@@ -10,7 +10,7 @@ Laparoscopic cameras move continuously during surgery, blending camera ego-motio
 
 ### Core Contributions & Findings
 
-1. **Projective Identifiability, Chaining, and Fusion Theory:** Derives the 3-D $\mathrm{SE}(3)$ planar-homography parallax bound (Lemma 1), finite-sample Gauss–Markov spatial-support variance and dominant coherent-drift consensus bounds (Propositions 1–2), 20-Hz trajectory-chaining error bounds (Corollary 1), the corruption–transition hazard trade-off for causal filtering (Proposition 3), and a strict variance-reduction theorem for heterogeneous zero-phase multi-backbone fusion (Proposition 4).
+1. **Projective Identifiability, Chaining, and Fusion Analysis:** Derives the 3-D $\mathrm{SE}(3)$ planar-homography parallax bound (Property 1), finite-sample Gauss–Markov spatial-support variance and dominant coherent-drift consensus bounds (Properties 2–3), 20-Hz trajectory-chaining error bounds (Property 4), the corruption–transition hazard trade-off for causal filtering (Property 5), and the variance-reduction analysis for heterogeneous zero-phase multi-backbone fusion (Property 6).
 2. **Continuous Camera & Ego-Compensated Instrument Trajectories (StereoMIS & SimTraj-Bench):** Against da Vinci Xi 6-DoF kinematics across 10 synchronized stereo sequences, coherent organ drift (6.3–12.9 px/s) blinds direct 1-s warps below 50 px, whereas chaining classical 20-Hz sparse homographies lifts fast-camera 1-s skill from **0.052 to 0.766**, cuts 5-s continuous camera ATE by **60.1%** (104.44 to 41.64 px; fast $\ge 80$ px skill **0.686**) and instrument centroid/tip ATE by **31.3%–38.5%**, and boosts 6-class simulated surgical motion-pattern recognition from **50.0%–58.9% to 83.3%–94.4%**.
 3. **Cross-Architecture High-Motion Recognition Audit (CholecT50, 100,801 pairs):** Fast camera motion lowers single-frame instrument AP by **8.5–10.0 points** and 10-class macro action verb AP by **6.5–7.2 points** across ResNet-50, ConvNeXt-T, and Swin-T, surviving controls for prevalence, video identity, sharpness, and transitions. Exposure blur explains only **7%** (0.7 AP) of the loss.
 4. **Six-Route 1-fps Motion Audit & Hazard Verification:** All six controlled 1-fps camera-motion fusion routes (R1–R6) fail to beat matched controls (strong ego specialization causes **-11.8 AP** negative transfer). Because tool transition hazard surges **5.32x** during camera repositioning (2.64% to 14.07%), optimal causal gain $a_t^*(m)$ *increases* with motion and motion-discounted filtering collapses by **17.6–20.0 AP** on Q5 transitions.
@@ -43,7 +43,7 @@ scripts/                        # End-to-end training, trajectory recovery, audi
   stereomis_chaining.py         # 20-Hz classical homography chaining & velocity-dominance analysis
   stereomis_trajectory.py       # 5-s continuous camera & ego-compensated instrument trajectory recovery
   simtraj_bench.py              # SimTraj-Bench 20-frame continuous trajectory & 6-class motion recognition
-  fusion_multibackbone.py       # Proposition 3 verification & leak-free multi-backbone score fusion
+  fusion_multibackbone.py       # Property 5 verification & leak-free multi-backbone score fusion
   action_triplet_eval.py        # 6-metric CholecT50/T45, 10-verb Q1-Q5, complementarity & A100 latency
   train_triplet_relational.py   # Neural sequence/relational heads (Causal GRU, BiGRU, Bi-Trans, RTAD)
   fusion_reviewer_ablation.py   # Equal-budget M=3, operators, 8 filters, MS-TCN, Brier/ECE & sensitivity
