@@ -1,53 +1,111 @@
 %==============================================================================
-% Experiments E1--E4: Real-video motion census, StereoMIS chaining, and Sim v3
+% Pillar I -- Experiments E1--E4: Motion regime boundary & MAF-Track validation
 %==============================================================================
 
-\subsection{Apparent motion and limited single-warp coherence on CholecT50 (Experiment~E1)}\label{sec:e1}
+\subsection{Apparent motion and single-warp coherence on clinical 1-fps video (Experiment~E1)}\label{sec:e1}
 
-\emph{Objective and protocol.} Our geometric analysis in Section~\ref{sec:method-problem} (Eqs.~\eqref{eq:staticset}--\eqref{eq:gm-bound}) shows that recovering a two-frame camera homography relies on a sufficiently broad, well-conditioned rigid still set $\Rset$. To determine whether clinical 1-fps recognition benchmarks satisfy this premise in practice, Experiment~E1 measures apparent pixel motion, global single-homography coherence $c_\tau$, and strictly static background fractions across every consecutive annotated frame pair of CholecT50 ($100{,}801$ pairs; $97{,}766$ with a valid interior aperture $\Om$) following Section~\ref{sec:method-motion}. Zero pairs are discarded via RANSAC quality gates so fast camera pans and non-rigid frames are never hidden by selection bias. Internal measurement controls verify the sensor noise floor ($\sigma=2$ grey levels on static frames), geometric model sensitivity across 2{,}000 pairs (4-DOF similarity, 6-DOF affine, and 8-DOF homography), and dense-flow saturation relative to classical Farneback optical flow~\cite{farneback2003}.
+Our projective identifiability analysis in Section~\ref{sec:method-problem}
+(Eqs.~\eqref{eq:mixture}--\eqref{eq:gm-bound}) establishes that recovering a
+two-frame camera homography requires a broad, spatially well-conditioned rigid
+still set $\Rset$. Before designing a recognition or tracking pipeline around
+1-fps camera compensation, we must first verify whether real clinical
+cholecystectomy benchmarks actually satisfy this geometric premise when the
+endoscope moves. Experiment~E1 therefore conducts an unfiltered,
+aperture-masked RAFT optical-flow census across all $100{,}801$ consecutive
+1-fps frame pairs of CholecT50 ($97{,}766$ pairs with a valid eroded interior
+aperture $\Om$; Sec.~\ref{sec:datasets}). Unlike prior studies that evaluate
+only pairs passing sparse RANSAC inlier thresholds, zero pairs are discarded so
+rapid camera sweeps and non-rigid organ deformations are never hidden by
+selection bias. Three internal measurement controls accompany the census: a
+static-frame sensor noise test ($\sigma=2$ grey levels), a projective
+degrees-of-freedom sweep comparing 4-DOF similarity, 6-DOF affine, and 8-DOF
+homography consensus across 2{,}000 pairs, and a dense-flow saturation check
+against classical Farneback flow~\cite{farneback2003}.
 
-\emph{Quantitative findings.} Table~\ref{tab:real} and Fig.~\ref{fig:real} establish that clinical laparoscopy at 1\,fps operates in a continuous, high-amplitude motion regime with fragmented planar rigidity. Across all usable pairs, the median pixel shifts 25.7\,px per annotated second (95\% video-cluster bootstrap CI 24.5--27.0\,px, or 5.4\% of 480-px frame height); one quarter of pairs exceed 49.3\,px, one tenth exceed 89.5\,px (99th percentile 231\,px), and 61.0\% (CI 56.9--61.2\%) exceed 20\,px. Crucially, camera displacement doubles when no surgical tool is in view (median 50.2\,px across the 11\% tool-absent pairs vs.\ 24.6\,px when at least one tool is present), reflecting active scope repositioning between operative phases. Per-video medians fall inside a tight 22.7--28.1\,px interquartile range across all 50 surgeries (intraclass correlation $\mathrm{ICC}=0.04$ for both flow magnitude and coherence), showing that vigorous camera movement is pervasive rather than surgical-case specific.
+As summarized in Table~\ref{tab:real} and illustrated in Fig.~\ref{fig:real},
+clinical laparoscopy at 1\,fps operates in a continuous, high-displacement
+regime where global planar rigidity is the exception rather than the rule.
+Across all $97{,}766$ usable pairs, median apparent pixel displacement reaches
+25.7\,px per annotated second (95\% video-cluster bootstrap CI 24.5--27.0\,px,
+corresponding to 5.4\% of 480-px frame height); 61.0\% of pairs (CI
+56.9--61.2\%) exceed 20\,px, 25\% exceed 49.3\,px, and 10\% exceed 89.5\,px
+(99th percentile 231\,px). Notably, apparent displacement more than doubles
+when no surgical instrument is visible in the field (median 50.2\,px across the
+11\% tool-absent pairs vs.\ 24.6\,px when at least one tool is present),
+confirming clinically that camera assistants actively pan and reframe the
+endoscope during instrument withdrawals and insertions. Across all 50 surgeries,
+per-video median motion lies within a narrow 22.7--28.1\,px interquartile range
+(intraclass correlation $\mathrm{ICC}=0.04$ for both flow magnitude and
+coherence), showing that vigorous camera ego-motion is ubiquitous across
+patients and surgeons.
 
-A single global camera homography leaves most of the laparoscopic field unexplained at 1\,fps. At a 4-px tolerance, the median coherent share is $c_4=0.44$ (IQR 0.31--0.58; $c_2=0.32$, $c_6=0.51$); one global warp explains at least half of interior lattice pixels in only 38.1\% of pairs (CI 36.1--40.2\%) and 80\% of the view in just 5.5\% (per-verb medians range narrowly from 0.40 on \texttt{aspirate} to 0.50 on \texttt{coagulate}). Strictly static pixels moving $<2$\,px vanish in the median pair ($0.000$; 75th percentile $0.003$) and constitute a majority in only 0.2\% of pairs. Subtracting the best global homography reduces median flow from 25.7\,px to a 5.7-px residual field populated by non-planar parallax and tissue deformation (Fig.~\ref{fig:real}, top). Meanwhile, the classical sparse LK+RANSAC quality gate rejects 61.3\% of all 1-fps pairs (56.9\% due to insufficient inlier ratio, 4.4\% due to track loss), passing only 38.7\% (median corner shift 25.6\,px). Internal measurement controls confirm these findings are physical rather than estimator artifacts: the static-frame noise floor is just 0.028\,px ($900\times$ below clinical motion), simplifying projective degrees of freedom from 8-DOF homography ($c_4=0.44$) to 6-DOF affine ($0.42$) and 4-DOF similarity ($0.36$) never improves fit support, and classical Farneback saturates near 20\,px at $320\times 240$ working resolution (under-reporting CholecT50 median displacement at 11\,px).
+Crucially for 1-fps geometric decoupling, a single 8-DOF camera homography
+leaves most of the endoscopic view unexplained. At a $\tau=4$\,px tolerance,
+median single-warp coherent share is only $c_4=0.44$ (IQR 0.31--0.58; $c_2=0.32$,
+$c_6=0.51$); one global homography explains a majority of interior pixels
+($c_4\ge 0.5$) in only 38.1\% of pairs (CI 36.1--40.2\%) and 80\% of pixels in
+just 5.5\% (per-verb medians vary narrowly from 0.40 on \texttt{aspirate} to
+0.50 on \texttt{coagulate}). Strictly stationary pixels moving $<2$\,px are
+virtually nonexistent at 1\,fps (median $0.000$, 75th percentile $0.003$;
+majority static in only 0.2\% of pairs). Even after subtracting the best-fitting
+global homography, median flow drops from 25.7\,px to a structured 5.7-px
+residual driven by 3-D anatomical parallax~\eqref{eq:parallax-bound} and tissue
+traction (Fig.~\ref{fig:real}, top). Standard sparse LK+RANSAC quality gating
+rejects 61.3\% of all clinical 1-fps pairs (56.9\% for low inlier ratio, 4.4\%
+for feature track loss), retaining only 38.7\% (median corner shift 25.6\,px).
+All three measurement controls confirm that these limits are physical: the
+synthetic sensor noise floor is 0.028\,px ($900\times$ smaller than real 1-s
+motion), restricting model capacity from 8-DOF homography ($c_4=0.44$) to 6-DOF
+affine ($0.42$) or 4-DOF similarity ($0.36$) monotonically lowers fit support,
+and classical Farneback flow saturates near 20\,px at $320\times 240$ working
+resolution, under-reporting median CholecT50 motion by more than half (11\,px
+vs.\ 25.7\,px).
 
-\emph{Takeaway.} Because strictly stationary background pixels are effectively absent at 1\,fps and over 60\% of consecutive pairs defeat sparse correspondence gates, camera ego-motion cannot be treated as easily separable on clinical 1-fps benchmarks. Moreover, camera displacement correlates strongly with tool absence, requiring downstream recognition audits (E5) to isolate intrinsic visual failure from prevalence shifts.
+These results directly answer our first question and echo the warning in our
+Abstract: at 1\,fps, strictly static background support vanishes and over 60\%
+of clinical frame pairs fail classical correspondence gates. Because unposed
+video cannot tell whether the 38.1\% coherent pairs reflect true camera movement
+or coherent whole-organ drift, Experiment~E2 turns next to physical robotic
+kinematics on StereoMIS to test the velocity-dominance threshold
+Eq.~\eqref{eq:vel-dom} and evaluate our video-rate stabilizer
+\textbf{MAF-Track (Ours)}.
 
 \begin{table}[!t]
 \centering\small
-\caption{Apparent motion and global-warp coherence across all 100{,}801
-consecutive 1-fps frame pairs of CholecT50 (97{,}766 with usable interior
-aperture), measured with RAFT at 480-px frame height. Bracketed intervals
-denote 95\% video-cluster bootstrap CIs or interquartile ranges (IQR).}
+\caption{Apparent motion and single-homography coherence across all 100{,}801
+consecutive 1-fps frame pairs of CholecT50 (97{,}766 valid interior-aperture
+pairs), measured via RAFT at 480-px frame height. Bracketed intervals denote
+95\% video-cluster bootstrap CIs or interquartile ranges (IQR).}
 \label{tab:real}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lc}
 \toprule
-Measured statistic & Value\\
+Measured clinical motion statistic & Value\\
 \midrule
-\multicolumn{2}{l}{\emph{Apparent pixel displacement (per-pair median over $\Om$)}}\\
+\multicolumn{2}{l}{\emph{Apparent 1-s pixel displacement $m_t$ (median over $\Om$)}}\\
 \quad Median [95\% CI] & 25.7 [24.5--27.0]\,px\\
 \quad 75th / 90th / 99th percentile & 49.3 / 89.5 / 231\,px\\
 \quad Pairs with median displacement $>20$\,px [95\% CI] & 61.0\% [56.9--61.2]\\
 \quad Median with / without an instrument in view & 24.6 / 50.2\,px\\
 \midrule
-\multicolumn{2}{l}{\emph{Coherent share $c_\tau$ explained by one global homography}}\\
+\multicolumn{2}{l}{\emph{Coherent share $c_\tau$ explained by one 8-DOF homography}}\\
 \quad $c_{4}$ median [IQR] & 0.44 [0.31--0.58]\\
 \quad Pairs with majority coherence ($c_{4}\ge 0.5$) [95\% CI] & 38.1\% [36.1--40.2]\\
 \quad Pairs with high coherence ($c_{4}\ge 0.8$) & 5.5\%\\
 \quad $c_{2}$ / $c_{6}$ median & 0.32 / 0.51\\
-\quad Median residual flow after global warp subtraction & 5.7\,px\\
+\quad Median residual flow after best global warp subtraction & 5.7\,px\\
 \midrule
-\multicolumn{2}{l}{\emph{Strictly static share (pixel motion $<2$\,px)}}\\
+\multicolumn{2}{l}{\emph{Strictly static background share (flow $<2$\,px)}}\\
 \quad Median [75th percentile] & 0.000 [0.003]\\
 \quad Pairs with static majority ($\ge 0.5$) & 0.2\%\\
 \midrule
 \multicolumn{2}{l}{\emph{Classical sparse LK+RANSAC pipeline (standard quality gate)}}\\
-\quad Pairs passing quality gate & 38.7\%\\
+\quad Pairs passing quality gate / rejected & 38.7\% / 61.3\%\\
 \quad Median corner displacement on accepted pairs & 25.6\,px\\
 \midrule
-\multicolumn{2}{l}{\emph{Measurement controls}}\\
+\multicolumn{2}{l}{\emph{Internal measurement controls}}\\
 \quad Static-frame flow noise floor ($\sigma{=}2$ grey levels) & 0.028\,px\\
 \quad $c_4$ by DOF: similarity (4) / affine (6) / homography (8) & 0.36 / 0.42 / 0.44\\
 \bottomrule
@@ -57,41 +115,142 @@ Measured statistic & Value\\
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.95\textwidth]{figs/fig_real_motion.pdf}
-\caption{Apparent motion structure on real CholecT50 laparoscopic video (RAFT
+\caption{Apparent motion structure on clinical CholecT50 laparoscopic video (RAFT
 optical flow). Top: representative consecutive 1-fps pairs showing raw dense
 flow and residual flow after subtracting the best global homography; in (b) an
-88-px camera shift is largely removed, leaving spatially structured parallax
-and tissue deformation. Bottom: empirical distributions across the 97{,}766
-usable interior-aperture pairs (out of all 100{,}801 consecutive pairs) of
-median pixel displacement (log scale) and coherent share $c_4$ (dashed line:
-majority coherence $c_4=0.5$, reached by 38.1\% of pairs).}
+88-px camera pan is largely removed, leaving structured 3-D parallax and tissue
+deformation. Bottom: empirical distributions across all 97{,}766 usable
+interior-aperture pairs of median pixel displacement (log scale) and coherent
+share $c_4$ (dashed line: majority coherence $c_4=0.5$, reached by only 38.1\%
+of pairs).}
 \label{fig:real}
 \end{figure*}
 
+%------------------------------------------------------------------------------
 \subsection{Velocity dominance and 20-Hz MAF-Track trajectory stabilization on StereoMIS (Experiment~E2)}\label{sec:e2}
+%------------------------------------------------------------------------------
 
-\emph{Objective and synchronization verification.} High coherence $c_4$ on unposed video establishes only that pixels move together, not that their motion equals true camera ego-motion. Experiment~E2 tests our velocity-dominance threshold ($v_{\mathrm{cam}}>v_{\mathrm{tis}}$, Sec.~\ref{sec:method-problem}) and validates 20-Hz \textbf{MAF-Track} trajectory stabilization (Eq.~\eqref{eq:traj-comp}) directly against physical da~Vinci~Xi forward kinematics on StereoMIS (3{,}156 pairs across four temporal spacings $\Delta t\in\{1/20, 1/6, 0.5, 1\}$\,s, 789 20-Hz 1-s chains, and 180 continuous 5-s windows; Sec.~\ref{sec:method-motion}). Before evaluation, offset sweeps ($|\delta|\le 30$) reveal a hardware sensor lag: StereoMIS RGB frames lag robotic kinematics by $\delta=-3$ frames ($\sim$50\,ms) in seven of nine moving sequences ($-5$ and $-1$ frames in two; sequence \texttt{P2\_6} exhibits rank correlation $0.16$ across all offsets and is excluded). Compensating this 3-frame offset drops unaligned normalized camera-flow residuals from 0.31 to 0.22. Across aligned moving pairs ($\ge 10$\,px), RAFT tracks ground-truth camera flow $F_{\mathrm{cam}}$ with median magnitude ratio 1.03--1.04 (Spearman $\rho=0.86$--$0.90$) and non-planar residual 0.17--0.21 of camera motion, placing the practical planar-homography skill ceiling near 0.80, whereas Farneback flow saturates near 20\,px (Fig.~\ref{fig:stereomis}a).
+High spatial coherence $c_4$ in Experiment~E1 proves only that tissue pixels
+move together, not that their shared motion reflects the physical camera. To
+test our velocity-dominance condition $v_{\mathrm{cam}}>v_{\mathrm{tis}}$
+(Eq.~\eqref{eq:vel-dom}) against true 3-D camera ground truth and evaluate how
+effectively \textbf{MAF-Track (Ours)} (Sec.~\ref{sec:method-track},
+Eqs.~\eqref{eq:inv-chain}--\eqref{eq:traj-comp}) stabilizes multi-second camera
+and surgical instrument trajectories, Experiment~E2 benchmarks direct 1-s
+homographies against 20-Hz \textbf{MAF-Track} chaining on StereoMIS da~Vinci~Xi
+robotic kinematics (3{,}156 pairs across $\Delta t\in\{1/20, 1/6, 0.5, 1\}$\,s,
+789 1-s chains, and 180 continuous 5-s windows; Sec.~\ref{sec:datasets}).
+Prior to testing, sweeping integer clock offsets ($|\delta|\le 30$) uncovers a
+systematic hardware lag: StereoMIS RGB frames trail recorded kinematics by
+$\delta=-3$ frames ($\sim$50\,ms) in seven of nine moving sequences ($-5$ and
+$-1$ in two, while sequence \texttt{P2\_6} exhibits rank correlation $0.16$ at
+all lags and is excluded). Correcting this 3-frame lag reduces ($\downarrow$)
+normalized camera-flow residual error from $0.31$ to $0.22$. Across aligned
+moving pairs ($\ge 10$\,px), RAFT matches physical camera flow $F_{\mathrm{cam}}$
+closely (median magnitude ratio 1.03--1.04, Spearman $\rho=0.86$--$0.90$) with
+out-of-plane depth-parallax residual 0.17--0.21 of camera motion, setting the
+physical planar-homography skill ceiling near $0.80$, whereas Farneback
+saturates near 20\,px (Fig.~\ref{fig:stereomis}a).
 
-\emph{Quantitative findings.} Comparing robotic ground truth against estimated warps yields four critical results:
+Evaluating estimated warps against physical robotic poses across Table~\ref{tab:traj}
+and Figs.~\ref{fig:trajectory}--\ref{fig:stereomis} establishes four findings
+that directly confirm our dual-regime design:
 \begin{enumerate}
-  \item \emph{Living organs drift coherently even under a stationary camera.} Whenever robotic kinematics verify near-zero endoscope displacement ($<2$\,px), median visible tissue still moves 0.7, 1.5, 3.5, and 6.3\,px over $1/20$, $1/6$, $0.5$, and $1$\,s (1-s 95\% CI 3.3--11.2\,px, IQR 1.6--19\,px; Fig.~\ref{fig:stereomis}b), while a single planar warp fits $c_4=1.00$, $1.00$, $0.94$, and $0.88$ of interior pixels. Coherent organ drift thus masquerades as global camera motion.
-  \item \emph{Direct 1-s camera fitting fails below 50\,px.} At $1/20$\,s spacing, dense homographies reach skills~\eqref{eq:skill} of 0.60 (CI 0.49--0.67) and 0.69 (CI 0.62--0.76) for 2--10 and 10--30\,px steps, matched by classical sparse RANSAC (0.58 and 0.67) and oracle-stillness RANSAC (0.62 and 0.63; true still share $\alpha_4=1.00$). Across 1-s intervals, however, direct dense warps drop below zero-motion identity on 2--10\,px true camera shifts (skill $-2.0$, CI $-3.5$ to $-0.9$) and offer zero skill at 10--30\,px ($0.00$, CI $-0.38$ to $0.30$), achieving positive skill (0.61 and 0.78) only at 30--80 and $\ge 80$\,px (where direct 1-s sparse RANSAC drops to 0.23 and 0.00 because 67\% and 99\% of pairs fail its correspondence gate). Stratified by observed 1-s RAFT displacement (Fig.~\ref{fig:stereomis}c), direct 1-s warps fail across every band under 50\,px (skill $-0.62$, $-0.42$, $-0.38$, and $-0.02$ over 0--10, 10--20, 20--30, and 30--50\,px, which encompass 75.5\% of CholecT50 pairs; 56.7\% lie below 30\,px) and become useful (0.43 and 0.71) only across the upper 24.6\% of pairs moving $\ge 50$\,px.
-  \item \emph{Chaining 20-Hz homographies (MAF-Track) eliminates track loss, while velocity dominance dictates low-speed limits.} Composing 20-Hz classical sparse LK+RANSAC warps across 1-s windows raises step acceptance from 35.5\% (14.5\% at $\ge 30$\,px; 0.6\% at $>80$\,px) to 99.6\% (99.5\% at $\ge 30$\,px). On fast 1-s excursions ($\ge 30$\,px, $n=276$), MAF-Track lifts fast-camera 1-s skill fifteen-fold from 0.052 [0.034--0.081] to 0.766 [0.704--0.805] (0.629 at 30--80\,px; 0.805 at $>80$\,px; 20-Hz Farneback chaining 0.753 [0.686--0.795]) without GPU optical flow, matching or exceeding direct 1-s RAFT (0.741; over all moving pairs $\ge 2$\,px, $n=543$, chained sparse scores 0.645 vs.\ 0.616 for RAFT and 0.938 for the best single homography fitted to $F_{\mathrm{cam}}$). Yet 20-Hz chaining still fails when the camera moves slowly ($-1.80$ at 2--10\,px; $0.03$ at 10--30\,px). Grouping all 3{,}156 pairs by physical camera speed explains this directly: because organs drift at 6.3--12.9\,px/s, slow endoscope panning (5--30\,px/s) gives negative skill even over single $1/20$-s steps ($-0.51$ dense, $-0.57$ sparse; median camera step 0.88\,px), whereas camera speeds exceeding organ drift (30--80 and 80--250\,px/s) yield positive $1/20$-s skill (0.34--0.39 and 0.68).
-  \item \emph{MAF-Track cuts 5-s continuous camera and instrument trajectory error substantially.} Across all 180 non-overlapping 5-s windows of StereoMIS (Table~\ref{tab:traj}, Fig.~\ref{fig:trajectory}a--c), direct 1-s sparse homographies collapse (50.7\% step pass rate; camera ATE 103.21 vs.\ 104.44\,px uncompensated, skill 0.012; FDE 160.11 vs.\ 163.30\,px, skill 0.020). By contrast, 20-Hz MAF-Track holds 99.7\% step acceptance and cuts 5-s camera ATE to \textbf{41.64\,px} (skill \textbf{0.601}; FDE 66.71\,px, skill 0.592; 20-Hz Farneback 42.25\,px, skill 0.595), rising to skill 0.672 on moving windows ($\ge 30$\,px, $n=82$; 226.07 to 74.07\,px) and 0.686 on fast windows ($\ge 80$\,px, $n=65$; 271.56 to 85.23\,px). Transforming instrument masks back to the tissue reference frame via Eq.~\eqref{eq:traj-comp} cuts 5-s instrument centroid ATE across the 68 tracked-tool windows from 74.50 to \textbf{51.14\,px} (skill \textbf{0.313}; Farneback 50.77\,px, skill 0.318) and distal-tip ATE from 69.55 to \textbf{44.15\,px} (skill \textbf{0.365}), reaching skill 0.385 on moving windows (167.29 to 102.85\,px, $n=30$; sequence \texttt{P2\_1@f6971} in Fig.~\ref{fig:trajectory}a,b cuts camera ATE from 584.2 to 71.6\,px and tool centroid ATE from 388.5 to 90.7\,px). Conversely, direct 1-s warps \emph{worsen} tool trajectories (ATE 95.85\,px, skill $-0.287$; moving $-0.293$), while during near-stationary periods ($<30$\,px) 20-Hz chaining integrates tissue drift (camera ATE 2.67 to 14.51\,px; tool ATE 1.24 to 10.32\,px), confirming the composition drift bound in Section~\ref{sec:method-track}.
+  \item \emph{Coherent organ drift masks stationary and slow cameras.} During
+        intervals where da~Vinci~Xi kinematics confirm the endoscope is
+        physically stationary ($<2$\,px), living abdominal organs still drift
+        by a median of 0.7, 1.5, 3.5, and 6.3\,px over $1/20$, $1/6$, $0.5$,
+        and $1$\,s (1-s 95\% CI 3.3--11.2\,px, IQR 1.6--19\,px;
+        Fig.~\ref{fig:stereomis}b), yet a single global homography fits
+        $c_4=1.00, 1.00, 0.94$, and $0.88$ of interior tissue pixels. Thus,
+        respiratory and manipulative organ drift mimics a rigid camera warp,
+        confirming the consensus-hijacking mechanism derived in
+        Section~\ref{sec:method-problem}.
+  \item \emph{Direct 1-s camera warps fail across the lower 75.5\% of clinical motion ($<50$\,px).}
+        At video rate ($\Delta t=1/20$\,s), single-step homographies achieve
+        positive estimator skill~\eqref{eq:skill} ($\uparrow$) of 0.60 (CI
+        0.49--0.67) and 0.69 (CI 0.62--0.76) on 2--10 and 10--30\,px camera
+        steps (classical sparse RANSAC: 0.58 and 0.67; oracle-stillness RANSAC:
+        0.62 and 0.63). Over 1-s intervals, however, direct dense warps perform
+        \emph{worse} than zero-motion identity on 2--10\,px camera shifts
+        (skill $-2.0$, CI $-3.5$ to $-0.9$), provide zero net skill on
+        10--30\,px shifts ($0.00$, CI $-0.38$ to $0.30$), and turn positive
+        (0.61 and 0.78) only at 30--80 and $\ge 80$\,px, precisely where direct
+        1-s sparse RANSAC collapses to skill 0.23 and 0.00 because 67\% and
+        99\% of pairs fail its correspondence gate. Stratified by observed 1-s
+        RAFT displacement (Fig.~\ref{fig:stereomis}c), direct 1-s warps yield
+        negative skill across every motion band below 50\,px ($-0.62$, $-0.42$,
+        $-0.38$, and $-0.02$ over 0--10, 10--20, 20--30, and 30--50\,px, which
+        account for 75.5\% of all CholecT50 pairs, with 56.7\% below 30\,px)
+        and become beneficial (0.43 and 0.71) only across the fastest 24.6\% of
+        pairs ($\ge 50$\,px).
+  \item \emph{\textbf{MAF-Track (Ours)} increases 1-s fast-camera skill fifteen-fold without deep optical flow.}
+        By chaining 20-Hz classical Shi--Tomasi + LK + gated RANSAC steps,
+        \textbf{MAF-Track (Ours)} increases ($\uparrow$) per-step gate pass
+        rate from 35.5\% (14.5\% at $\ge 30$\,px; 0.6\% at $>80$\,px) to
+        \textbf{99.6\%} (99.5\% at $\ge 30$\,px). On active 1-s camera sweeps
+        ($\ge 30$\,px, $n=276$), \textbf{MAF-Track (Ours)} boosts ($\uparrow$)
+        camera-estimation skill fifteen-fold from $0.052$ [0.034--0.081] (direct
+        1-s sparse) up to \textbf{0.766} [0.704--0.805] ($0.629$ at 30--80\,px;
+        $0.805$ at $>80$\,px; 20-Hz Farneback variant: $0.753$ [0.686--0.795]),
+        surpassing even GPU-heavy direct 1-s RAFT ($0.741$; across all moving
+        pairs $\ge 2$\,px, $n=543$, \textbf{MAF-Track} reaches $0.645$ vs.\
+        $0.616$ for RAFT against the $0.938$ single-homography ceiling). At the
+        same time, when true 1-s camera motion is slow, 20-Hz chaining still
+        scores $-1.80$ (2--10\,px) and $0.03$ (10--30\,px) because organ drift
+        ($6.3$--$12.9$\,px/s) exceeds slow camera speeds (5--30\,px/s gives
+        $1/20$-s skill $-0.51$ dense / $-0.57$ sparse, whereas 30--80 and
+        80--250\,px/s give $+0.34$--$0.39$ and $+0.68$), confirming
+        Eq.~\eqref{eq:vel-dom} exactly.
+  \item \emph{\textbf{MAF-Track (Ours)} reduces 5-s continuous camera ATE by 60.1\% and tool ATE by 31.3--38.5\%.}
+        In Table~\ref{tab:traj} and Fig.~\ref{fig:trajectory}a--c, direct 1-s
+        sparse homographies fail over 5-s StereoMIS windows (50.7\% step pass
+        rate; camera ATE barely changes from $104.44$\,px uncompensated to
+        $103.21$\,px, skill $+0.012$; tool centroid ATE \emph{worsens}
+        ($\uparrow$ error) from $74.50$\,px to $95.85$\,px, skill $-0.287$). By
+        contrast, \textbf{MAF-Track (Ours)} sustains a 99.7\% step acceptance
+        rate and reduces ($\downarrow$) 5-s camera ATE by \textbf{60.1\%} from
+        $104.44$\,px down to \textbf{41.64\,px} (raising skill $\uparrow$ to
+        \textbf{+0.601}; FDE drops $\downarrow$ by 59.2\% from $163.30$ to
+        \textbf{66.71\,px}; moving $\ge 30$\,px camera ATE drops $\downarrow$ by
+        67.2\% from $226.07$ to \textbf{74.07\,px}; fast $\ge 80$\,px drops
+        $\downarrow$ by 68.6\% from $271.56$ to \textbf{85.23\,px}). Projecting
+        surgical instrument masks into stabilized tissue coordinates via
+        Eq.~\eqref{eq:traj-comp}, \textbf{MAF-Track (Ours)} reduces ($\downarrow$)
+        5-s instrument centroid ATE across all 68 tool windows by
+        \textbf{31.3\%} (from $74.50$ down to \textbf{51.14\,px}, skill
+        $+0.313$; 20-Hz Farneback variant: \textbf{50.77\,px}, skill $+0.318$),
+        reduces ($\downarrow$) moving-window centroid ATE by \textbf{38.5\%}
+        (from $167.29$ down to \textbf{102.85\,px}, $n=30$), and reduces
+        ($\downarrow$) distal-tip ATE by \textbf{36.5\%} (from $69.55$ down to
+        \textbf{44.15\,px}; on clinical pan \texttt{P2\_1@f6971} in
+        Fig.~\ref{fig:trajectory}a,b, camera ATE drops from $584.2$ to
+        $71.6$\,px and tool centroid ATE drops from $388.5$ to $90.7$\,px).
+        Only when the camera pauses ($<30$\,px) does chaining accumulate slow
+        organ drift (camera ATE $2.67\to 14.51$\,px; tool ATE
+        $1.24\to 10.32$\,px), matching the linear drift bound derived in
+        Section~\ref{sec:method-track}.
 \end{enumerate}
 
-\emph{Takeaway.} StereoMIS validates the geometric boundary of our dual-regime framework: chaining 20-Hz classical homographies in MAF-Track solves correspondence breakdown completely and cuts continuous 5-s trajectory errors without optical flow whenever camera speed exceeds coherent organ drift ($v_{\mathrm{cam}}>v_{\mathrm{tis}}$), whereas below 50\,px over 1\,s (encompassing 75.5\% of clinical CholecT50 pairs), tissue drift prevents reliable two-frame ego-motion recovery.
+Experiment~E2 thus validates both the video-rate strength of \textbf{MAF-Track
+(Ours)} and our regime separation: 20-Hz classical warp chaining stabilizes
+multi-second camera and surgical tool trajectories effectively whenever camera
+motion dominates tissue drift, whereas 1-fps intervals below 50\,px cannot
+recover physical camera warps reliably. To test whether masking moving tools or
+training a deep stillness network could rescue two-frame camera recovery,
+Experiment~E3 moves to controlled 2.5-D simulation where pixel-level rigidity
+$\alpha$ and tissue jitter are dialed exactly.
 
 \begin{table*}[!t]
 \centering\small
-\caption{Continuous multi-second camera trajectory and MAF-Track ego-compensated surgical instrument trajectory recovery on real robotic video (StereoMIS, 5-s windows) and continuous simulation (SimTraj-Bench, 20-frame sequences). Skill is $1-\mathrm{ATE}/\mathrm{ATE}_0$ (Eq.~\eqref{eq:skill}); higher is better and negative values indicate worse accuracy than uncompensated camera-frame paths.}
+\caption{Continuous multi-second camera and surgical instrument trajectory stabilization comparing uncompensated paths, 1-s direct homographies, and \textbf{MAF-Track (Ours)} on robotic video (StereoMIS, 5-s windows) and continuous simulation (SimTraj-Bench, 20-frame sequences). Arrows denote metric desirability: ATE/FDE ($\downarrow$ lower pixel error is better) and Skill / Step ok ($\uparrow$ higher is better; Eq.~\eqref{eq:skill}).}
 \label{tab:traj}
-\setlength{\tabcolsep}{4.5pt}
+\setlength{\tabcolsep}{4pt}
 \footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llccccc}
 \toprule
-Benchmark & Target \& motion regime & Uncomp.\ ATE (px) & 1-s direct ATE (skill) & MAF-Track 20-Hz sparse (skill) & MAF-Track 20-Hz Farneback (skill) & Step ok \\
+Benchmark & Target \& motion regime & Uncomp.\ ATE (px) $\downarrow$ & 1-s direct ATE $\downarrow$ (Skill $\uparrow$) & \textbf{MAF-Track (Ours)} sparse $\downarrow$ (Skill $\uparrow$) & \textbf{MAF-Track (Ours)} dense $\downarrow$ (Skill $\uparrow$) & Step ok $\uparrow$ \\
 \midrule
 \multirow{7}{*}{StereoMIS (5\,s)}
  & Camera ATE, all windows ($n=180$) & 104.44 & 103.21 (+0.012) & \textbf{41.64 (+0.601)} & 42.25 (+0.595) & 99.7\% \\
@@ -113,18 +272,17 @@ Benchmark & Target \& motion regime & Uncomp.\ ATE (px) & 1-s direct ATE (skill)
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.98\textwidth]{figs/fig_trajectory.pdf}
-\caption{Continuous camera and MAF-Track ego-compensated surgical instrument
-trajectory recovery and motion-pattern recognition. \textbf{(a)}~Representative
-5-s StereoMIS camera trajectory (sequence \texttt{P2\_1}, start frame~6971):
-MAF-Track 20-Hz chaining tracks da~Vinci~Xi kinematics closely (ATE 71.6 vs.\
-584.2\,px identity), whereas direct 1-s fitting stalls. \textbf{(b)}~Corresponding
-ego-compensated instrument centroid path in tissue coordinates (ATE 90.7 vs.\
-388.5\,px uncompensated). \textbf{(c)}~5-s trajectory skill across all, moving,
-and fast StereoMIS windows for camera, tool centroid, and distal tip.
-\textbf{(d)}~SimTraj-Bench 6-class instrument motion-pattern recognition
-accuracy at level $L3$ across three camera policies (average of \emph{follows}
-and \emph{independent} training): MAF-Track stabilization lifts accuracy from
-50.0--54.4\% to 84.4--92.8\%, approaching the 96.1--96.7\% oracle ceiling.}
+\caption{Continuous camera and \textbf{MAF-Track (Ours)} ego-compensated surgical
+instrument trajectory stabilization and action-pattern recognition.
+\textbf{(a)}~5-s StereoMIS camera path (\texttt{P2\_1}, frame~6971):
+\textbf{MAF-Track} 20-Hz chaining reduces ATE from 584.2\,px down to 71.6\,px,
+whereas 1-s direct fitting fails. \textbf{(b)}~Corresponding tissue-frame
+instrument centroid path (ATE reduced from 388.5\,px down to 90.7\,px).
+\textbf{(c)}~5-s trajectory skill ($\uparrow$) across all, moving, and fast
+StereoMIS windows. \textbf{(d)}~SimTraj-Bench 6-class surgical motion
+recognition accuracy ($\uparrow$) at fast level $L3$: \textbf{MAF-Track} raises
+accuracy from 50.0--54.4\% to 84.4--92.8\%, approaching the 96.1--96.7\% oracle
+upper bound.}
 \label{fig:trajectory}
 \end{figure*}
 
@@ -132,59 +290,111 @@ and \emph{independent} training): MAF-Track stabilization lifts accuracy from
 \centering
 \includegraphics[width=0.96\textwidth]{figs/fig_stereomis.pdf}
 \caption{Physical camera-motion validation against da~Vinci~Xi forward
-kinematics on StereoMIS (ten synchronized in-vivo porcine sequences). (a)~1-s
-observed median displacement vs.\ kinematic camera flow: RAFT tracks physical
-motion accurately, whereas Farneback saturates near 20\,px. (b)~Intrinsic
-scene drift during camera-stationary intervals ($<2$\,px) across spacings
-(median, IQR, and median coherent share $c_4$). (c)~1-s camera-estimation skill
-(95\% block-bootstrap CIs) across observed RAFT motion bands for direct 1-s
-fits vs.\ 20-Hz chained classical sparse RANSAC (MAF-Track), annotated with the
-corresponding CholecT50 pair shares (dashed line: best single homography to
-$F_{\mathrm{cam}}$).}
+kinematics on StereoMIS (10 synchronized porcine sequences). (a)~1-s observed
+median displacement vs.\ kinematic camera flow: RAFT tracks true motion
+linearly, whereas Farneback saturates near 20\,px. (b)~Coherent organ drift
+during stationary-camera intervals ($<2$\,px) across four time spacings.
+(c)~1-s camera-estimation skill ($\uparrow$, 95\% block-bootstrap CIs) across
+observed RAFT motion bands for direct 1-s warps vs.\ 20-Hz \textbf{MAF-Track
+(Ours)}, annotated with CholecT50 clinical pair shares.}
 \label{fig:stereomis}
 \end{figure*}
 
-\subsection{Spatial support and quasi-static tissue bounds on identifiability (Experiment~E3)}\label{sec:e3}
+%------------------------------------------------------------------------------
+\subsection{Spatial-support conditioning and quasi-static tissue bounds (Experiment~E3)}\label{sec:e3}
+%------------------------------------------------------------------------------
 
-\emph{Objective and protocol.} Having observed low-speed camera unidentifiability on clinical and robotic video, Experiment~E3 employs Simulator~v3 (Sec.~\ref{sec:sim}) to control the exact rigid still ratio $\alpha$ and smooth tissue jitter amplitude independently across a 3{,}072-pair evaluation grid (exact rigidity, 1-px jitter, and 2-px jitter). This isolates the finite-sample conditioning limit Eq.~\eqref{eq:gm-bound} and compares five estimators under mandatory identity fallback on gate failure: zero-motion identity, blind RANSAC, oracle-stillness RANSAC, predicted-stillness RANSAC, and learned StillNet regression.
+A natural counter-argument to Experiments~E1--E2 is that 1-fps homography
+estimation might recover if foreground instruments and deforming organs were
+masked out prior to RANSAC fitting, or replaced by a deep homography regressor.
+To test our finite-sample Gauss--Markov conditioning bound Eq.~\eqref{eq:gm-bound}
+directly, Experiment~E3 evaluates five estimators (zero-motion Identity, Blind
+RANSAC, Oracle-stillness RANSAC given the exact pixel mask $\Rset$,
+Predicted-stillness RANSAC, and learned StillNet U-Net regression;
+Sec.~\ref{sec:sim}) across Simulator~v3's 3{,}072-pair factorial grid under
+exact background rigidity as well as 1-px and 2-px quasi-static tissue jitter.
 
-\emph{Quantitative findings.} Three core relationships govern estimation accuracy (Table~\ref{tab:ident}, Fig.~\ref{fig:identifiability}):
+Table~\ref{tab:ident} and Fig.~\ref{fig:identifiability} reveal three structural
+limits on two-frame camera estimation:
 \begin{enumerate}
-  \item \emph{Still ratio controls geometric consensus, whereas learned regression is support-invariant.} Under exact rigidity (Fig.~\ref{fig:identifiability}a), blind RANSAC drops from skill 0.76 at $\alpha=1$ (CI 0.67--0.85) to 0.18 at $\alpha=0$ (CI 0.12--0.26) as mean accepted corner error swells from 1.1 to 11.9\,px (gate pass rate falls from 94\% to 66\%). By contrast, StillNet ego-only regression stays stable at 0.45--0.52 across all still ratios (CI half-width 0.04--0.05). The two curves cross right inside CholecT50's empirical $c_4$ range ($\alpha\approx 0.4$, paired difference $-0.01$, CI $-0.08$ to $+0.06$), with learned regression surpassing consensus for $\alpha\le 0.3$ ($+0.11$ at $\alpha=0.3$, $+0.30$ at $\alpha=0$). Calibrating camera step scales to RAFT rather than Farneback lowers overall skill for both consensus (0.47 vs.\ 0.62) and regression (0.49 vs.\ 0.61) while preserving the crossover.
-  \item \emph{Spatial support conditioning limits RANSAC even under an oracle still mask.} Providing the exact still set $\Rset$ marginally trims accepted RANSAC errors (0.9 vs.\ 1.1\,px at $\alpha=1$; 4.5 vs.\ 5.4\,px at $\alpha=0.4$; 5.7 vs.\ 10.2\,px at $\alpha=0.2$), but collapses gate pass rates from 91\% ($\alpha=1$) to 78\%, 56\%, 38\%, 18\%, and 1\% at $\alpha=0.6,0.4,0.3,0.2,0.1$ (failed pairs retain just 0.13 still share vs.\ 0.52 on passing pairs, and central occlusion passes only 23\% at $\alpha=0.4$ vs.\ 57--75\% elsewhere). With mandatory fallback, oracle-stillness RANSAC trails blind RANSAC across clinical still ratios (0.14 vs.\ 0.40 at $\alpha=0.3$; 0.05 vs.\ 0.26 at $\alpha=0.2$); even with fallback to blind RANSAC, knowing $\Rset$ yields zero net gain anywhere ($+0.001$ at $\alpha=1$, $-0.010$ at $0.4$, $-0.017$ at $0.3$). This directly verifies the finite-sample spectral conditioning bound Eq.~\eqref{eq:gm-bound}: four non-collinear points do not suffice once spatial spread $\mathrm{Var}_x(\Rset)$ shrinks under noise.
-  \item \emph{Quasi-static tissue jitter defeats RANSAC and renders $\Rset$ unlearnable from two frames.} Adding 1\,px or 2\,px of smooth tissue motion inside $\Rset$ lowers blind RANSAC skill from 0.47 to 0.41 and 0.31 overall (0.76 to 0.62 and 0.40 at $\alpha=1$, with 9.7-px corner error; Fig.~\ref{fig:identifiability}b,c) and drops oracle-stillness RANSAC to 0.39 and 0.28, whereas StillNet remains intact at 0.487 overall. Furthermore, learned stillness heads achieve 0.96 recall only by predicting an almost uniform all-still mask (at $\alpha=0.3$, IoU 0.259 vs.\ 0.218 trivial), gating RANSAC adds at most $\pm 0.03$, joint stillness supervision gives zero boost (0.479 and 0.486 vs.\ 0.487), and even oracle-warp residual thresholding fails to recover $\Rset$ (at $\alpha=0.3$, IoU 0.236 vs.\ 0.218 trivial). Secondary checks across camera magnitude, deformation type, spatial layout, and $0.5\times$--$2.0\times$ foreground parallax preserve identical rankings (\ref{app:controls}).
+  \item \emph{Shrinking rigid support degrades geometric consensus, crossing learned regression at $\alpha\approx 0.4$.}
+        Under exact rigidity (Fig.~\ref{fig:identifiability}a), Blind RANSAC
+        skill ($\uparrow$) declines steeply by 58 points from $0.76$ at
+        $\alpha=1$ (CI 0.67--0.85) down to $0.18$ at $\alpha=0$ (CI 0.12--0.26)
+        as accepted corner error increases ($\uparrow$) from $1.1$ to $11.9$\,px
+        and gate pass rate drops from 94\% to 66\%. By contrast, StillNet
+        regression learns an average global motion prior that remains nearly
+        constant across $\alpha$ ($0.45$--$0.52$; overall skill $0.487$ vs.\
+        $0.467$ for Blind RANSAC). The two estimators cross at $\alpha\approx 0.4$
+        (right inside CholecT50's empirical $c_4$ IQR of 0.31--0.58), with
+        learned regression outperforming consensus for $\alpha\le 0.3$ ($+0.11$
+        skill at $\alpha=0.3$, $+0.30$ at $\alpha=0$; RAFT-calibrated step
+        amplitudes yield overall skills $0.47$ and $0.49$ vs.\ $0.62$ and $0.61$
+        under smaller Farneback calibration).
+  \item \emph{Even an oracle still mask cannot rescue RANSAC on small or clustered rigid patches.}
+        Supplying the exact ground-truth still set $\Rset$ slightly lowers
+        accepted corner error ($0.9$ vs.\ $1.1$\,px at $\alpha=1$; $4.5$ vs.\
+        $5.4$\,px at $\alpha=0.4$; $5.7$ vs.\ $10.2$\,px at $\alpha=0.2$), yet
+        collapses RANSAC gate acceptance from 91\% ($\alpha=1$) down to 78\%,
+        56\%, 38\%, 18\%, and 1\% at $\alpha=0.6, 0.4, 0.3, 0.2, 0.1$ (central
+        tool occlusion passes only 23\% at $\alpha=0.4$ vs.\ 57--75\% for
+        peripheral layouts). Under mandatory identity fallback, oracle-masked
+        RANSAC scores \emph{lower} than blind RANSAC ($0.14$ vs.\ $0.40$ at
+        $\alpha=0.3$; $0.05$ vs.\ $0.26$ at $\alpha=0.2$), and even falling back
+        to blind RANSAC yields zero gain anywhere ($+0.001$ at $\alpha=1$,
+        $-0.010$ at $\alpha=0.4$, $-0.017$ at $\alpha=0.3$). This directly
+        confirms Eq.~\eqref{eq:gm-bound}: spatially restricted still patches
+        suffer severe Jacobian ill-conditioning $\kappa(J_{\Rset})^2$ regardless
+        of segmentation quality.
+  \item \emph{Subtle 1--2\,px tissue jitter breaks RANSAC consensus and prevents still-set segmentation.}
+        Introducing just 1\,px or 2\,px of smooth quasi-static tissue jitter
+        inside $\Rset$ reduces ($\downarrow$) overall Blind RANSAC skill from
+        $0.47$ to $0.41$ and $0.31$ (at $\alpha=1$, skill drops from $0.76$ down
+        to $0.62$ and $0.40$ with 9.7-px corner error; Fig.~\ref{fig:identifiability}b,c)
+        and drops Oracle-stillness RANSAC to $0.39$ and $0.28$, whereas StillNet
+        stays at $0.487$. Moreover, StillNet's stillness-mask head achieves
+        high recall ($0.96$) only by predicting a near-uniform mask (at
+        $\alpha=0.3$, IoU is $0.259$ vs.\ $0.218$ trivial all-still; joint
+        stillness training gives $0.479$ and $0.486$ vs.\ $0.487$ ego-only, and
+        even thresholding residuals under the oracle warp gives just $0.236$
+        IoU). Additional controls across camera amplitude, deformation mode,
+        spatial layout, and $0.5\times$--$2.0\times$ tool depth parallax confirm
+        the exact same ordering (\ref{app:controls}).
 \end{enumerate}
 
-\emph{Takeaway.} Geometric consensus cannot be rescued over two frames simply by masking moving instruments when rigid support is spatially clustered or softly deforming, and single-pair still segmentation fails to separate stationary from slowly drifting tissue.
+Experiment~E3 proves that two-frame 1-fps camera estimation cannot be fixed by
+foreground tool masking or two-frame stillness segmentation, leaving residual
+warp errors of 10--26\,px across realistic clinical regimes. Experiment~E4 next
+determines how sensitive downstream motion classifiers are to such residual warp
+errors under camera-policy shifts (mechanism M2), and how \textbf{MAF-Track
+(Ours)} overcomes this barrier when 20-frame continuous sequences are available.
 
 \begin{table*}[!t]
 \centering\small
-\caption{Camera ego-motion identifiability on Simulator~v3: estimator skill~\eqref{eq:skill}
-across still ratios $\alpha$ under exact background rigidity and 1-px / 2-px
-quasi-static tissue jitter. ``Oracle still set'' falls back to blind RANSAC on
-gate failure (gate pass rate in parentheses); learned regression reports
-StillNet ego-only seed means.}
+\caption{Two-frame camera ego-motion identifiability on Simulator~v3 across true still ratios $\alpha\in[0,1]$ under exact background rigidity and 1-px / 2-px quasi-static tissue jitter. Values report Estimator Skill ($\uparrow$ higher is better; Eq.~\eqref{eq:skill}). ``Oracle still set'' falls back to blind RANSAC on gate rejection (gate pass rate in parentheses).}
 \label{tab:ident}
 \setlength{\tabcolsep}{5pt}
 \footnotesize
 \begin{tabular}{llcccccc}
 \toprule
-Background regime & Estimator & $\alpha{=}1$ & 0.6 & 0.4 & 0.3 & 0.2 & 0\\
+ & & \multicolumn{6}{c}{Estimator Skill $\uparrow$ across true rigid still ratio $\alpha$}\\
+\cmidrule(lr){3-8}
+Background regime & Two-frame estimator & $\alpha{=}1$ & $0.6$ & $0.4$ & $0.3$ & $0.2$ & $0$\\
 \midrule
 \multirow{3}{*}{Exactly rigid}
  & Blind RANSAC & .76 & .65 & .50 & .40 & .26 & .18\\
- & Oracle still set & .76 (.91) & .63 (.78) & .49 (.56) & .38 (.38) & .25 (.18) & .18 (.00)\\
- & Learned regression & .45 & .52 & .49 & .51 & .48 & .48\\
+ & Oracle still set (RANSAC) & .76 (.91) & .63 (.78) & .49 (.56) & .38 (.38) & .25 (.18) & .18 (.00)\\
+ & Learned regression (StillNet) & .45 & .52 & .49 & .51 & .48 & .48\\
 \midrule
 \multirow{3}{*}{1\,px tissue jitter}
  & Blind RANSAC & .62 & .55 & .43 & .34 & .27 & .18\\
- & Oracle still set & .62 (.89) & .52 (.74) & .38 (.54) & .31 (.36) & .24 (.16) & .18 (.00)\\
- & Learned regression & .45 & .52 & .49 & .51 & .48 & .48\\
+ & Oracle still set (RANSAC) & .62 (.89) & .52 (.74) & .38 (.54) & .31 (.36) & .24 (.16) & .18 (.00)\\
+ & Learned regression (StillNet) & .45 & .52 & .49 & .51 & .48 & .48\\
 \midrule
 \multirow{3}{*}{2\,px tissue jitter}
  & Blind RANSAC & .40 & .37 & .33 & .27 & .27 & .18\\
- & Oracle still set & .39 (.87) & .31 (.69) & .24 (.43) & .22 (.26) & .23 (.11) & .18 (.00)\\
- & Learned regression & .45 & .52 & .49 & .51 & .48 & .48\\
+ & Oracle still set (RANSAC) & .39 (.87) & .31 (.69) & .24 (.43) & .22 (.26) & .23 (.11) & .18 (.00)\\
+ & Learned regression (StillNet) & .45 & .52 & .49 & .51 & .48 & .48\\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -192,48 +402,109 @@ Background regime & Estimator & $\alpha{=}1$ & 0.6 & 0.4 & 0.3 & 0.2 & 0\\
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.96\textwidth]{figs/fig_identifiability.pdf}
-\caption{Estimator skill across still ratio $\alpha$ on Simulator~v3 comparing
-blind RANSAC, oracle-stillness RANSAC (with blind fallback), and learned StillNet
-ego regression under (a)~exact rigidity, (b)~1\,px residual tissue jitter, and
-(c)~2\,px residual tissue jitter. Shaded bands mark the empirical IQR of
-coherent share $c_4$ measured on CholecT50 (Sec.~\ref{sec:e1}).}
+\caption{Two-frame camera estimator skill ($\uparrow$) across still ratio
+$\alpha$ on Simulator~v3 comparing blind RANSAC, oracle-stillness RANSAC (with
+blind fallback), and learned StillNet regression under (a)~exact rigidity,
+(b)~1\,px residual tissue jitter, and (c)~2\,px residual tissue jitter. Shaded
+vertical bands denote the empirical IQR of coherent share $c_4$ on CholecT50
+(Sec.~\ref{sec:e1}).}
 \label{fig:identifiability}
 \end{figure*}
 
-\subsection{Camera-policy shortcuts and 20-frame MAF-Track motion recognition (Experiment~E4)}\label{sec:e4}
+%------------------------------------------------------------------------------
+\subsection{Camera-policy shortcuts and 20-frame MAF-Track action recognition (Experiment~E4)}\label{sec:e4}
+%------------------------------------------------------------------------------
 
-\emph{Objective and protocol.} Experiment~E4 tests two complementary hypotheses: first, whether correlated camera steering creates a spurious shortcut in uncompensated flow classifiers (mechanism M2, Route~R1), and what warp accuracy is required to pay off; second, whether chaining homographies in \textbf{MAF-Track} over continuous 20-frame sequences resolves ego-motion confusion for kinematic surgical action classification on SimTraj-Bench (Sec.~\ref{sec:sim}). Under Axis~A6 of Simulator~v3, identical images are evaluated across \emph{follows}, \emph{independent}, and \emph{anti} camera policies using 16-d pooled tool-region RAFT flow with four compensation levels (raw flow, StillNet regressor subtracted, blind RANSAC subtracted, oracle camera warp subtracted), while SimTraj-Bench measures 20-frame ATE across $L1$--$L3$ and 6-class surgical motion-pattern recognition at fast level $L3$.
+To complete Pillar~I, Experiment~E4 investigates two coupled questions linking
+ego-motion estimation directly to action recognition: first, whether correlated
+camera steering induces brittle motion shortcuts in two-frame flow classifiers
+(mechanism M2 in Sec.~\ref{sec:method-problem}; Route~R1), and how accurate a
+single-step warp must be to remove that shortcut; second, whether chaining
+video-rate homographies via \textbf{MAF-Track (Ours)} across 20-frame sequences
+on SimTraj-Bench accurately recovers 6-class surgical instrument action
+patterns across all camera policies. In Simulator~v3 (Axis~A6), identical scenes
+are rendered under \emph{follows}, \emph{independent}, and \emph{anti} camera
+steering policies and probed with 16-d tool-region RAFT flow across four
+compensation levels (raw uncompensated flow, StillNet warp subtracted, blind
+RANSAC warp subtracted, and exact oracle warp subtracted); on SimTraj-Bench,
+20-frame trajectories across $L1$--$L3$ and 6-class kinematic classifiers at
+fast level $L3$ compare raw camera-frame tool paths against \textbf{MAF-Track
+(Ours)} stabilized paths (Eq.~\eqref{eq:traj-comp}).
 
-\emph{Quantitative findings.} Under the \emph{follows} policy (Table~\ref{tab:policy}, Fig.~\ref{fig:policy}), camera speed mirrors verb activity (\texttt{dissect} 61.8\,px, \texttt{sweep} 53.1\,px vs.\ \texttt{insert} 34.9\,px; reversed under \emph{anti} at 15.3, 21.4, and 36.4\,px). Consequently, a raw-flow probe trained under \emph{follows} reaches 0.263 in-distribution accuracy but collapses to 0.187 under \emph{anti} (chance 0.167), whereas \emph{independent} training gives steady accuracy (0.249, 0.238, 0.253). Oracle warp subtraction erases policy bias completely (0.286, 0.281, 0.282 under \emph{follows}; 0.288, 0.273, 0.294 under \emph{independent}). Crucially, estimated warps recover accuracy strictly monotonically with estimator error (Fig.~\ref{fig:policy}a): under \emph{independent} evaluation (36.1\,px raw error), accuracy moves from 0.249 (raw) to 0.256 (StillNet, 19.5\,px error), 0.286 (RANSAC, 14.8\,px error), and 0.288 (oracle), while across the \emph{follows}$\to$\emph{anti} shift ($+0.095$ oracle gain) RANSAC (10.4\,px) captures 61\% and StillNet (14.4\,px) only 34\% of the benefit.
+On two-frame flow probes (Table~\ref{tab:policy}, Fig.~\ref{fig:policy}),
+coupled camera steering indeed creates a severe shortcut: under \emph{follows},
+camera speed tracks surgical actions (\texttt{dissect} 61.8\,px, \texttt{sweep}
+53.1\,px vs.\ \texttt{insert} 34.9\,px; inverted under \emph{anti} to 15.3,
+21.4, and 36.4\,px). A classifier trained on raw uncompensated flow under
+\emph{follows} scores $0.263$ in-distribution but collapses ($\downarrow$) by
+7.6 points to $0.187$ under \emph{anti} (near 6-class random chance $0.167$),
+whereas \emph{independent} training yields policy-stable accuracy ($0.249$,
+$0.238$, $0.253$) and oracle camera subtraction eliminates policy bias entirely
+($0.286, 0.281, 0.282$ under \emph{follows}; $0.288, 0.273, 0.294$ under
+\emph{independent}). Crucially, downstream gain scales strictly monotonically
+with warp accuracy (Fig.~\ref{fig:policy}a): as residual ego error drops
+($\downarrow$) from $36.1$\,px (raw) to $19.5$\,px (StillNet), $14.8$\,px
+(RANSAC), and $0$\,px (oracle), \emph{independent} accuracy rises ($\uparrow$)
+from $0.249$ to $0.256$, $0.286$, and $0.288$, and under the
+\emph{follows}$\to$\emph{anti} shift StillNet ($25.9$\,px error) recovers only
+34\% of the $+0.095$ oracle gain ($0.219$ vs.\ $0.282$). Partial 1-fps camera
+compensation with $\ge 20$\,px residual error thus leaves most of the downstream
+benefit unrealized.
 
-Extending from two-frame probes to continuous 20-frame paths on SimTraj-Bench (Table~\ref{tab:traj}, Fig.~\ref{fig:trajectory}d) proves the positive side of our dual-regime design. Across speed levels $L1$--$L3$, MAF-Track reduces 20-frame camera error by 88.1--95.2\% and stabilized instrument centroid/tip error by 87.5--96.2\%, outperforming 1-s direct warps cleanly under fast $L3$ bursts (camera ATE 2.71 vs.\ 6.86\,px; tool centroid ATE 1.82 vs.\ 5.51\,px and 47.76\,px raw; distal tip ATE 1.85 vs.\ 47.97\,px raw). For 6-class motion-pattern recognition at $L3$ (chance 16.7\%), raw camera-frame trajectories plateau at 53.3--57.8\% (\emph{follows} training) and 50.0--58.9\% (\emph{independent}). Reconstructing tissue-frame trajectories with MAF-Track (Eq.~\eqref{eq:traj-comp}) boosts accuracy across every policy to 93.3\% (\emph{independent}), 86.7\% (\emph{follows}), and 90.0\% (\emph{anti}) under \emph{follows} training (94.4\%, 83.3\%, and 91.1\% under \emph{independent}; average 85.0--93.9\%, Fig.~\ref{fig:trajectory}d), approaching the 91.1--97.8\% oracle upper bound.
+By contrast, switching to continuous 20-frame video-rate stabilization with
+\textbf{MAF-Track (Ours)} on SimTraj-Bench (Table~\ref{tab:traj} bottom,
+Fig.~\ref{fig:trajectory}d) unlocks decisive kinematic action gains. Across
+motion levels $L1$--$L3$, \textbf{MAF-Track (Ours)} reduces ($\downarrow$)
+20-frame camera ATE by \textbf{88.1--95.2\%} and instrument centroid/tip ATE by
+\textbf{87.5--96.2\%}; at fast level $L3$, \textbf{MAF-Track (Ours)} cuts
+($\downarrow$) camera, centroid, and distal-tip ATE from
+$56.33 / 47.76 / 47.97$\,px (uncompensated) and $6.86 / 5.51$\,px (1-s direct)
+down to \textbf{2.71 / 1.82 / 1.85\,px} (skills $+0.95 / +0.96 / +0.96$). When
+classifying the six surgical instrument action patterns at $L3$, raw
+camera-frame trajectories stall at $53.3$--$57.8\%$ (\emph{follows} training)
+and $50.0$--$58.9\%$ (\emph{independent} training). Applying
+\textbf{MAF-Track (Ours)} increases ($\uparrow$) 6-class recognition accuracy by
+\textbf{+28.9 to +44.4 percentage points}, reaching \textbf{93.3\%}
+(\emph{independent}), \textbf{86.7\%} (\emph{follows}), and \textbf{90.0\%}
+(\emph{anti}) under \emph{follows} training (\textbf{94.4\%}, \textbf{83.3\%},
+and \textbf{91.1\%} under \emph{independent}; policy-averaged $84.4$--$92.8\%$,
+Fig.~\ref{fig:trajectory}d), closely approaching the $91.1$--$97.8\%$ oracle
+ceiling across all steering regimes.
 
-\emph{Takeaway.} Experiments~E1--E4 close the geometric loop on our dual-regime separation: camera ego-motion compensation is decisive for continuous trajectory recovery and kinematic action classification when high-rate frames and camera-dominant speeds hold (as achieved by MAF-Track in E2 and E4), yet direct two-frame warps leave excessive error across clinical 1-fps intervals (E1, E3) and yield minimal gain under partial compensation (E4). This directly motivates investigating how clinical 1-fps semantic recognition fails in E5--E6 and whether alternative fusion mechanisms succeed in E7--E9.
+Together, Pillar~I (Experiments~E1--E4) validates the first half of our
+framework: \textbf{MAF-Track (Ours)} dramatically reduces continuous trajectory
+error and boosts kinematic action recognition at $\ge 20$\,Hz without deep
+optical flow, whereas 1-fps clinical video lacks sufficient two-frame warp
+accuracy across most frame pairs. Pillar~II (Experiments~E5--E7) therefore turns
+directly to 1-fps clinical benchmarks to diagnose how severely endoscopic motion
+degrades semantic instrument and action recognition, and whether any 1-fps
+camera-motion fusion route can outperform appearance alone.
 
 \begin{table*}[!t]
 \centering\small
-\caption{Controlled camera-policy shift on Simulator~v3 (RAFT flow): 6-class
-verb accuracy (mean $\pm$ sd across 3 seeds; chance 0.167) of a linear probe on
-16-d instrument-region flow under four warp-compensation levels (parentheses:
-mean ego error in px).}
+\caption{Controlled camera-policy shift on Simulator~v3 (Route~R1, RAFT flow):
+6-class surgical verb accuracy ($\uparrow$ higher is better; mean $\pm$ sd
+across 3 seeds, chance $=0.167$) of a linear probe on 16-d tool-region flow
+across four warp-compensation levels (parentheses: residual ego error in px,
+$\downarrow$ lower is better).}
 \label{tab:policy}
 \setlength{\tabcolsep}{6pt}
 \footnotesize
 \begin{tabular}{llccc}
 \toprule
-Training policy & Flow compensation (ego error) & Independent test & Follows test & Anti test\\
+Training policy & Flow compensation (ego error $\downarrow$) & Independent acc.\ $\uparrow$ & Follows acc.\ $\uparrow$ & Anti acc.\ $\uparrow$\\
 \midrule
 \multirow{4}{*}{Follows}
  & Raw uncompensated flow & 0.233{\tiny$\pm$.003} & 0.263{\tiny$\pm$.001} & 0.187{\tiny$\pm$.002}\\
- & Learned regressor warp (25.9\,px) & 0.251{\tiny$\pm$.003} & 0.267{\tiny$\pm$.001} & 0.219{\tiny$\pm$.001}\\
+ & Learned StillNet warp (25.9\,px) & 0.251{\tiny$\pm$.003} & 0.267{\tiny$\pm$.001} & 0.219{\tiny$\pm$.001}\\
  & Blind RANSAC warp (20.8\,px) & 0.277{\tiny$\pm$.001} & 0.267{\tiny$\pm$.002} & 0.245{\tiny$\pm$.001}\\
- & Oracle true warp (0\,px) & 0.286{\tiny$\pm$.002} & 0.281{\tiny$\pm$.003} & 0.282{\tiny$\pm$.004}\\
+ & Oracle true camera warp (0\,px) & \textbf{0.286}{\tiny$\pm$.002} & \textbf{0.281}{\tiny$\pm$.003} & \textbf{0.282}{\tiny$\pm$.004}\\
 \midrule
 \multirow{4}{*}{Independent}
  & Raw uncompensated flow & 0.249{\tiny$\pm$.001} & 0.238{\tiny$\pm$.001} & 0.253{\tiny$\pm$.001}\\
- & Learned regressor warp (19.5\,px) & 0.256{\tiny$\pm$.003} & 0.253{\tiny$\pm$.002} & 0.267{\tiny$\pm$.002}\\
+ & Learned StillNet warp (19.5\,px) & 0.256{\tiny$\pm$.003} & 0.253{\tiny$\pm$.002} & 0.267{\tiny$\pm$.002}\\
  & Blind RANSAC warp (14.8\,px) & 0.286{\tiny$\pm$.004} & 0.253{\tiny$\pm$.001} & 0.261{\tiny$\pm$.003}\\
- & Oracle true warp (0\,px) & 0.288{\tiny$\pm$.001} & 0.273{\tiny$\pm$.004} & 0.294{\tiny$\pm$.004}\\
+ & Oracle true camera warp (0\,px) & \textbf{0.288}{\tiny$\pm$.001} & \textbf{0.273}{\tiny$\pm$.004} & \textbf{0.294}{\tiny$\pm$.004}\\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -241,10 +512,11 @@ Training policy & Flow compensation (ego error) & Independent test & Follows tes
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.90\textwidth]{figs/fig_policy.pdf}
-\caption{Camera-motion shortcut and compensation dose--response on Simulator~v3.
-(a)~Verb accuracy vs.\ compensating warp ego error (px) for classifiers trained
-under the \emph{independent} policy across the three test policies. (b)~Policy
-transfer for raw vs.\ oracle-compensated flow under \emph{follows} (solid) and
-\emph{independent} (dashed) training relative to chance (dotted).}
+\caption{Camera-steering shortcut (M2) and warp-accuracy dose--response on
+Simulator~v3. (a)~6-class verb accuracy ($\uparrow$) vs.\ residual compensating
+warp error (px, $\downarrow$) for classifiers trained under the
+\emph{independent} policy. (b)~Policy transfer under \emph{follows} (solid) and
+\emph{independent} (dashed) training for raw vs.\ oracle-compensated flow
+relative to random chance (dotted).}
 \label{fig:policy}
 \end{figure*}

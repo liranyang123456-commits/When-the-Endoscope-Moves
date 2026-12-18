@@ -1,51 +1,174 @@
 %==============================================================================
-% Experiments E5 and E6: Real-video motion degradation and motion-blur audit
+% Pillar II -- Experiments E5 and E6: Clinical degradation & blur causality
 %==============================================================================
 
-\subsection{Instrument and action recognition degradation under camera ego-motion (Experiment~E5)}\label{sec:e5}
+\subsection{Surgical instrument and action degradation when the endoscope moves (Experiment~E5)}\label{sec:e5}
 
-\emph{Objective and confound-controlled protocol.} Having delimited where physical camera recovery works in E1--E4, Experiment~E5 directly addresses the central question of this work: how severely does endoscopic camera ego-motion degrade clinical surgical instrument and action recognition on CholecT50? Every usable test frame across the official 5-fold benchmark is stratified into quintiles of 1-s RAFT median pixel displacement ending on that frame (boundaries 12.3, 20.4, 32.5, and 58.3\,px; quintile medians 8.5, 16.1, 25.7, 42.4, and 89.5\,px). Evaluating all 15 official ResNet-50 models (5 folds $\times$ 3 seeds; 293{,}307 frame predictions, later extended to ConvNeXt-T and Swin-T in Sec.~\ref{sec:e8-backbone}), we report pooled AP, per-fold quintile video-wise AP, and prevalence-invariant ROC-AUC alongside frozen CLIP linear probes~\cite{radford2021}. To verify that degradation stems genuinely from ego-motion rather than surgical workflow correlation, we impose four strict confound controls: (i)~within-video Q5-vs-Q1 permutation tests across all 50 videos; (ii)~stratification inside intra-aperture sharpness tertiles (Laplacian variance at $448^2$, cuts 6{,}372 and 11{,}185); (iii)~exclusion of $\pm 1$-s transition frames around tool entry or exit; and (iv)~2-D stratification crossing global-warp corner displacement $d_{\mathrm{disp}}$ with warp-removed residual median flow.
+Standard surgical benchmarks report a single aggregate AP across entire videos,
+concealing how models behave during rapid camera movement. Directly addressing
+the title of this paper, Experiment~E5 quantifies how severely endoscopic
+ego-motion degrades single-frame surgical instrument and action verb recognition
+on CholecT50, and tests whether the drop reflects genuine visual failure rather
+than workflow correlation. Every usable test frame across the official 5-fold
+cross-validation split is partitioned into quintiles Q1--Q5 of the 1-s RAFT
+median pixel displacement ending on that frame (boundaries 12.3, 20.4, 32.5, and
+58.3\,px; quintile medians 8.5, 16.1, 25.7, 42.4, and 89.5\,px). Evaluating all
+15 official ResNet-50 models (5 folds $\times$ 3 seeds; 293{,}307 test-frame
+predictions, generalized to ConvNeXt-T and Swin-T in Sec.~\ref{sec:e8-backbone})
+alongside model-independent frozen CLIP linear probes~\cite{radford2021}, we
+apply four strict confound controls: (i)~within-video Q5-vs-Q1 sign-flip
+permutation tests across all 50 surgeries; (ii)~stratification inside three
+intra-aperture Laplacian sharpness tertiles ($448^2$, cuts 6{,}372 and 11{,}185);
+(iii)~deletion of all $\pm 1$-s transition frames surrounding tool entries or
+exits; and (iv)~2-D stratification crossing global homography corner shift
+$d_{\mathrm{disp}}$ against warp-subtracted residual flow.
 
-\emph{Quantitative findings.} As shown in Fig.~\ref{fig:motioninst}a--b, single-frame recognition accuracy drops steeply from calm (Q1) to fast (Q5) endoscope movement. Across Q1$\to$Q5, ResNet-50 pooled instrument AP falls by 10.0 percentage points from 0.893 to 0.793 (per-fold quintile video-wise AP falls from 91.1\% to 80.7\%), and prevalence-invariant instrument ROC-AUC falls monotonically across every quintile (0.972, 0.968, 0.965, 0.956, 0.939; net $-0.033$). Because assistants steer the scope between tool insertions (Sec.~\ref{sec:e1}), at least one tool appears in 81.5\% of Q5 frames vs.\ 91.6--95.9\% in Q1--Q4 (Fig.~\ref{fig:motioninst}c); however, restricting pooled AP to tool-present frames alone still suffers an 8.3-point drop (0.900 to 0.818).
+As demonstrated in Fig.~\ref{fig:motioninst}a--b, single-frame recognition
+accuracy drops ($\downarrow$) sharply and monotonically from calm dissection
+(Q1) to rapid camera panning (Q5). From Q1 to Q5, ResNet-50 pooled instrument AP
+falls ($\downarrow$) by \textbf{10.0 percentage points} from $0.893$ down to
+$0.793$ (per-fold quintile video-wise AP drops by 10.4 points from $91.1\%$ to
+$80.7\%$), while prevalence-invariant instrument ROC-AUC declines monotonically
+across all five quintiles ($0.972, 0.968, 0.965, 0.956, 0.939$; net $-0.033$).
+Although active camera repositioning between operative steps lowers tool
+prevalence slightly in Q5 (at least one instrument present in 81.5\% of Q5
+frames vs.\ 91.6--95.9\% in Q1--Q4; Fig.~\ref{fig:motioninst}c), evaluating
+pooled AP strictly on tool-present frames still reveals an 8.3-point drop
+($0.900$ down to $0.818$).
 
-All four confound controls establish an intrinsic visual failure mode inside surgeries:
+All four confound controls confirm that camera movement directly induces visual
+recognition errors inside individual surgeries:
 \begin{enumerate}
-  \item \emph{Within-surgery consistency.} Inside individual test videos, Q5 instrument ROC-AUC falls below Q1 in 47 of 50 surgeries (mean within-video difference $-0.030$, sign-flip permutation $p=5\times 10^{-5}$).
-  \item \emph{Controlled image sharpness.} Even though Q5 frames exhibit slightly lower median Laplacian variance than Q1 (7{,}288 vs.\ 8{,}932), instrument ROC-AUC falls across motion quintiles within \emph{every} sharpness tertile: 0.977 to 0.953 in the sharpest third, 0.972 to 0.943 in the middle third, and 0.958 to 0.916 in the blurriest third (Fig.~\ref{fig:motioninst}c).
-  \item \emph{Away from tool transitions.} Deleting all $\pm 1$-s label-boundary frames (23.0\% of Q5 vs.\ 5.7\% of Q1) still leaves a drop from 0.974 to 0.950 across stationary intervals, persisting in 43 of 50 videos (mean $-0.017$, $p=5\times 10^{-5}$).
-  \item \emph{Global camera shift vs.\ local tool articulation.} Decomposing flow into global-warp displacement $d_{\mathrm{disp}}$ and warp-removed residual motion (Spearman $\rho=0.55$ between them; $\rho=0.90$ between $d_{\mathrm{disp}}$ and raw flow) shows ROC-AUC dropping from 0.964--0.974 to 0.943--0.949 across $d_{\mathrm{disp}}$ tertiles ($<$21.0, 21.0--47.1, $>$47.1\,px) inside every residual-flow band, whereas varying residual flow ($<$3.5, 3.5--9.3, $>$9.3\,px) shifts ROC-AUC by at most 0.010 (top $d_{\mathrm{disp}}$ quintile worse in 48 of 50 videos, $p=5\times 10^{-5}$). From E2, 1-s shifts above 47\,px reflect unambiguous endoscope movement.
+  \item \emph{Within-surgery universality.} Q5 instrument ROC-AUC drops below Q1
+        inside \textbf{47 of 50} individual cholecystectomy videos (mean
+        within-video loss $-0.030$, permutation $p=5\times 10^{-5}$), ruling out
+        between-patient difficulty differences.
+  \item \emph{Persistence inside sharp frames.} Although Q5 frames have
+        moderately lower median Laplacian sharpness than Q1 (7{,}288 vs.\
+        8{,}932), instrument ROC-AUC drops ($\downarrow$) from Q1 to Q5 inside
+        \emph{every} sharpness tertile: $0.977\to 0.953$ in the sharpest third,
+        $0.972\to 0.943$ in the middle third, and $0.958\to 0.916$ in the
+        blurriest third (Fig.~\ref{fig:motioninst}c).
+  \item \emph{Persistence outside tool transitions.} Excluding all $\pm 1$-s
+        transition boundaries (23.0\% of Q5 frames vs.\ 5.7\% of Q1) still
+        leaves a significant Q1$\to$Q5 ROC-AUC drop from $0.974$ to $0.950$,
+        holding in 43 of 50 surgeries (mean $-0.017$, $p=5\times 10^{-5}$).
+  \item \emph{Global camera shift rather than local tool motion drives the loss.}
+        Crossing global camera-warp corner shift $d_{\mathrm{disp}}$ against
+        warp-removed residual flow (Spearman $\rho=0.55$ between them;
+        $\rho=0.90$ between $d_{\mathrm{disp}}$ and raw flow) reveals that
+        ROC-AUC drops from $0.964$--$0.974$ down to $0.943$--$0.949$ as
+        $d_{\mathrm{disp}}$ rises ($<$21.0, 21.0--47.1, $>$47.1\,px) within
+        every residual-flow band, whereas increasing local residual flow
+        ($<$3.5, 3.5--9.3, $>$9.3\,px) alters ROC-AUC by $\le 0.010$ (highest
+        $d_{\mathrm{disp}}$ quintile worse in 48 of 50 surgeries,
+        $p=5\times 10^{-5}$). By Experiment~E2, 1-s global shifts above 47\,px
+        correspond unambiguously to physical endoscope motion.
 \end{enumerate}
 
-Surgical action verb recognition degrades in lockstep: per-fold macro verb AP drops 7.2 points on ResNet-50 from Q1 to Q5 (59.0\% to 51.8\%; Fig.~\ref{fig:action}b), and verb ROC-AUC declines from 0.904 (Q3) to 0.882 (Q5) (worse in 35 of 50 videos, mean $-0.022$, $p=6.5\times 10^{-4}$). By instrument category (Fig.~\ref{fig:motioninst}a, \ref{app:per-inst}), narrow-shaft instruments suffer the most severe high-motion failures (\texttt{scissors} ROC-AUC $0.962\to 0.907$ and pooled AP $0.757\to 0.553$; \texttt{bipolar} $0.980\to 0.937$ and $0.913\to 0.757$; \texttt{grasper} $0.945\to 0.907$), whereas the wide high-contrast \texttt{hook} is least affected ($0.982\to 0.975$ ROC-AUC, $0.980\to 0.947$ AP). Frozen CLIP probes confirm the same vulnerability (instrument AP $0.448\to 0.363$ Q1$\to$Q5; Table~\ref{tab:probes}), whereas stratifying predictions by saturated Farneback flow masks the severity (Sec.~\ref{sec:pitfalls}).
-
-\emph{Takeaway.} Camera ego-motion induces a systematic, architecture-independent recognition drop across both instruments and surgical verbs inside individual clinical videos, concentrated on narrow tool shafts, motivating E6 to determine whether optical smear or 3-D geometric framing changes drive the failure.
+Fine-grained surgical action recognition suffers the exact same degradation:
+per-fold 10-class macro verb AP falls ($\downarrow$) by \textbf{7.2 points} on
+ResNet-50 from Q1 to Q5 ($59.0\%$ down to $51.8\%$; Fig.~\ref{fig:action}b), and
+verb ROC-AUC drops from $0.904$ (Q3) to $0.882$ (Q5) across 35 of 50 videos
+(mean $-0.022$, $p=6.5\times 10^{-4}$). Breakdown by tool anatomy
+(Fig.~\ref{fig:motioninst}a, Table~\ref{tab:per-inst}) exposes the geometric
+cause: slender-shaft instruments positioned near the aperture border suffer
+massive Q1$\to$Q5 AP drops (\texttt{scissors} $0.757\to 0.553$, $-20.4$ points,
+ROC-AUC $0.962\to 0.907$; \texttt{bipolar} $0.913\to 0.757$, $-15.6$ points,
+ROC-AUC $0.980\to 0.937$; \texttt{clipper} $0.936\to 0.805$), whereas the broad,
+centrally held \texttt{hook} declines by only 3.3 AP points ($0.980\to 0.947$,
+ROC-AUC $0.982\to 0.975$). Frozen CLIP embeddings exhibit an 8.5-point Q1$\to$Q5
+instrument AP drop ($0.448\to 0.363$; Table~\ref{tab:probes}), confirming that
+the failure is intrinsic to the visual input. Notably, previewing
+Fig.~\ref{fig:motioninst}b already shows how \textbf{MAF-Online (Ours)} and
+\textbf{MAF-Offline (Ours)} will lift Q5 instrument AP by $+9.2$ to $+10.7$
+points in Pillar~III; before doing so, Experiment~E6 tests causally whether
+optical exposure blur or 3-D geometric framing drives this 10-point single-frame
+drop.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.98\textwidth]{figs/fig_motion_instrument.pdf}
-\caption{Surgical instrument recognition under camera ego-motion on CholecT50 (official 5-fold protocol; test frames stratified into quintiles of 1-s RAFT median pixel displacement). \textbf{(a)}~Per-instrument pooled AP across all six CholecT50 tools comparing calm (Q1) vs.\ fast motion (Q5) and causal EMA recovery, highlighting steep losses on slender shafts (\texttt{scissors}, \texttt{bipolar}, \texttt{clipper}). \textbf{(b)}~Cross-architecture per-fold instrument AP across Q1--Q5 for single-frame ResNet-50, Swin-T, and ConvNeXt-T vs.\ \textbf{MAF-Online} (3-BB EMA) and \textbf{MAF-Offline} (3-BB bi-EMA) ($+10.7$~AP in Q5). \textbf{(c)}~Sharpness-tertile confound control showing monotonic single-frame ROC-AUC decline inside every sharpness band, annotated with within-video consistency across all three architectures and active-instrument prevalence.}
+\caption{Surgical instrument recognition degradation under camera ego-motion and
+\textbf{MAF (Ours)} recovery on CholecT50 (official 5-fold CV across 1-s RAFT
+displacement quintiles Q1--Q5). \textbf{(a)}~Per-instrument pooled AP ($\uparrow$)
+across all six tools in calm (Q1) vs.\ fast motion (Q5) and causal EMA recovery,
+showing severe Q5 drops on slender shafts (\texttt{scissors}, \texttt{bipolar},
+\texttt{clipper}). \textbf{(b)}~Per-fold instrument AP ($\uparrow$) across
+Q1--Q5 comparing single-frame ResNet-50, Swin-T, and ConvNeXt-T baselines
+against \textbf{MAF-Online (Ours)} and \textbf{MAF-Offline (Ours)} ($+10.7$~AP
+gain in Q5). \textbf{(c)}~Sharpness-tertile confound control confirming
+monotonic single-frame ROC-AUC ($\uparrow$) loss inside every sharpness band.}
 \label{fig:motioninst}
 \end{figure*}
 
-\subsection{Isolation of optical exposure blur via dose--response and blur-hardened retraining (Experiment~E6)}\label{sec:e6}
+%------------------------------------------------------------------------------
+\subsection{Causal isolation of optical exposure blur vs.\ 3-D view corruption (Experiment~E6)}\label{sec:e6}
+%------------------------------------------------------------------------------
 
-\emph{Objective and causal design.} Visual losses during rapid camera pans are frequently attributed to exposure motion blur. To quantify how much of the 10.0-point Q5 instrument AP drop arises from optical smear versus 3-D viewpoint shift and aperture boundary cropping (mechanism M1), Experiment~E6 conducts two causal tests on the official 5-fold ResNet-50 recognizer (seed~0): (1)~a synthetic linear motion-blur dose--response curve ($L\in\{3,6,12,24\}$\,px at $448^2$, applied both uniformly and in 3--10 frame repositioning bursts covering 25.2\% of frames) coupled with empirical sharpness mixture fitting on real Q5 vs.\ Q1 frames; and (2)~a full 5-fold blur-hardening retraining intervention injecting 2--16\,px linear motion blur on 30\% of training images.
+When video recognition degrades during fast camera motion, image-restoration
+studies commonly blame optical exposure blur and prescribe deblurring or blur
+data augmentation. To quantify causally what fraction of the 10.0-point Q5
+instrument AP loss found in Experiment~E5 comes from exposure smear versus 3-D
+perspective change and circular aperture truncation (mechanism M1 in
+Sec.~\ref{sec:method-problem}), Experiment~E6 executes two paired interventions
+on the official 5-fold ResNet-50 recognizer (seed~0): (1)~measuring a synthetic
+linear motion-blur dose--response curve ($L\in\{3,6,12,24\}$\,px at $448^2$,
+injected both uniformly across videos and in realistic 3--10 frame bursts
+covering 25.2\% of frames) paired with intra-aperture Laplacian sharpness
+matching between 1{,}000 real Q1 and 1{,}000 real Q5 frames (20 per surgery);
+and (2)~retraining ResNet-50 across all 5 folds with 2--16\,px linear motion
+blur augmentation applied to 30\% of training frames.
 
-\emph{Quantitative findings.} Uniform synthetic blur (Fig.~\ref{fig:simblur}a) can depress single-frame instrument AP steeply, from 89.2\% to 87.1\%, 83.3\%, 75.3\%, and 59.1\% at $L=3,6,12,24$\,px, and 25.2\% burst blur lowers corrupted-frame pooled AP from 86.9\% to 73.3\% (12\,px) and 57.0\% (24\,px) (Fig.~\ref{fig:simblur}b). Constant causal score EMA ($S_1$) restores burst-frame AP to 85.6\% and 79.5\% without any motion signal; because synthetic blur bursts are decoupled from real instrument transitions, supplying an oracle blur mask to discount corrupted frames changes burst AP by $-0.1$ points at 12\,px and $+1.2$ points at 24\,px, proving empirically that quality-discounted filtering succeeds only when corruption is statistically independent of state flips (Eqs.~\eqref{eq:optgain}--\eqref{eq:excess-mse}).
+Synthetic blur injection confirms that severe optical smear \emph{would} hurt
+recognition if present (Fig.~\ref{fig:simblur}a,b): uniform blur of length
+$L=3,6,12,24$\,px lowers ($\downarrow$) video-wise instrument AP from $89.2\%$
+down to $87.1\%, 83.3\%, 75.3\%$, and $59.1\%$, while 25.2\% burst blur lowers
+corrupted-frame pooled AP from $86.9\%$ down to $73.3\%$ (12\,px) and $57.0\%$
+(24\,px). Notably, constant causal EMA ($S_1$, Eq.~\eqref{eq:ema}) recovers
+burst-corrupted AP up to $85.6\%$ (+12.3 points) and $79.5\%$ (+22.5 points)
+without any motion sensor; because these synthetic blur bursts are generated
+\emph{independently} of surgical tool transitions ($\delta^2$ uncoupled from
+corruption), granting an oracle blur detector to down-weight blurred frames
+shifts AP by only $-0.1$ points at 12\,px and $+1.2$ points at 24\,px, providing
+a clean positive control for our hazard law Eqs.~\eqref{eq:optgain}--\eqref{eq:excess-mse}.
 
-Crucially, real clinical Q5 frames contain minimal optical smear. Across 1{,}000 Q1 and 1{,}000 Q5 frames (20 of each per surgery), Q5 frames preserve a median 89.8\% of Q1 intra-aperture Laplacian sharpness, whereas a 1-px synthetic kernel alone drops sharpness to 67\% (yielding a median Q5 blur equivalent of just 0.27\,px). Empirical mixture decomposition places $\sim$80\% of Q5 frames at zero blur and most remainder near 2--4\,px. Integrating this sharpness budget over the dose--response curve (verified linearly additive by the burst checks: whole-video drops 3.66 and 7.48 points vs.\ 3.49 and 7.59 predicted) accounts for only 0.7 instrument AP points in Q5 (95\% video-bootstrap CI 0.5--1.1; upper/lower bounds 0.66--1.11 vs.\ 0.2 across Q1 split halves), just 7\% of the 10.0-point total loss. Blur-hardened retraining confirms this verdict causally: blur-augmented models become strongly blur-invariant (raising uniform-blur AP to 88.5, 87.8, 86.1, and 79.8\% across $L=3$--$24$\,px, winning 5/5 folds everywhere, and reaching 85.4\% vs.\ 73.3\% on 12-px bursts), yet on unmodified clinical CholecT50 test videos overall instrument AP stagnates (89.09\% vs.\ 89.18\%, 3/5 folds, $p=0.82$), Q5 video-wise AP stays unchanged (83.1\% vs.\ 83.9\%), and within-video Q5$<$Q1 loss persists in 46 of 50 surgeries (mean $-0.028$ vs.\ $-0.029$, $p=5\times 10^{-5}$).
+On real clinical laparoscopy, however, modern high-shutter-speed endoscopic LED
+illumination freezes exposure smear almost completely. Real Q5 frames retain a
+median $89.8\%$ of Q1 intra-aperture sharpness, whereas even a minimal 1-px
+blur kernel drops sharpness to $67\%$ (implying a median Q5 blur equivalent of
+just $0.27$\,px, with $\sim$80\% of Q5 frames exhibiting zero blur and the tail
+lying near 2--4\,px). Integrating this empirical sharpness distribution against
+the dose--response curve (verified linearly additive on burst mixtures: observed
+whole-video drops $3.66$ and $7.48$ points vs.\ $3.49$ and $7.59$ predicted)
+accounts for only \textbf{0.7 instrument AP points} in Q5 (95\% video-bootstrap
+CI 0.5--1.1; bounds 0.66--1.11 vs.\ 0.2 noise across Q1 halves), or \textbf{just
+7\%} of the 10.0-point clinical Q5 drop. Our 5-fold blur-hardened retraining
+intervention proves this verdict causally: blur-augmented models gain strong
+invariance to synthetic blur (lifting uniform-blur AP up to $88.5, 87.8, 86.1$,
+and $79.8\%$ across $L=3$--$24$\,px in 5/5 folds, and lifting 12-px burst AP
+from $73.3\%$ to $85.4\%$), yet on real unmodified CholecT50 test videos overall
+instrument AP does not improve ($89.09\%$ vs.\ $89.18\%$ baseline, 3/5 folds,
+$p=0.82$), Q5 video-wise AP remains flat ($83.1\%$ vs.\ $83.9\%$), and
+within-video Q5$<$Q1 degradation persists in 46 of 50 surgeries (mean $-0.028$
+vs.\ $-0.029$, $p=5\times 10^{-5}$).
 
-\emph{Takeaway.} Modern endoscopic electronics freeze exposure motion smear almost completely; rapid endoscope movement degrades recognition via 3-D perspective shifts, cluttered background sweep, and partial shaft truncation near the circular rim, explaining why naive image enhancement or blur augmentation fails and why E7 must examine structural motion fusion next.
+Experiment~E6 closes out optical blur as an explanation: 93\% of the high-motion
+recognition drop stems from 3-D geometric viewpoint changes, background clutter
+sweeps, and partial shaft cropping at the circular endoscopic rim (M1). This
+raises the final diagnostic question of Pillar~II (Experiment~E7): can
+explicitly feeding 1-fps optical flow, warp-compensated motion descriptors,
+FiLM motion gates, or ego-motion pretraining/augmentation into deep recognizers
+overcome this geometric degradation?
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.90\textwidth]{figs/fig_sim_blur.pdf}
-\caption{Synthetic motion-blur dose--response and temporal recovery on CholecT50
-(ResNet-50, official 5-fold split, seed~0). (a)~Video-wise instrument AP (\%)
-under uniform linear motion blur of kernel length $L$\,px (shaded band: range
-across folds). (b)~Burst corruption (25.2\% of frames blurred in 3--10 frame
-runs): pooled instrument AP on corrupted frames for single-frame predictions,
-constant causal EMA, and oracle blur-discounted EMA relative to unblurred
-baselines.}
+\caption{Causal isolation of optical exposure blur on CholecT50 (ResNet-50,
+official 5-fold split, seed~0). (a)~Video-wise instrument AP (\%, $\uparrow$)
+under uniform synthetic linear motion blur of kernel length $L$\,px (shaded
+band: fold range). (b)~Burst blur corruption (25.2\% of frames in 3--10 frame
+runs): pooled instrument AP ($\uparrow$) on corrupted frames comparing
+single-frame predictions, constant causal EMA, and oracle blur-discounted EMA.}
 \label{fig:simblur}
 \end{figure*}

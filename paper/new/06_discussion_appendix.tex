@@ -105,14 +105,14 @@ Table~\ref{tab:per-inst} details pooled single-frame ($S_0$) and causal-EMA ($S_
 
 \begin{table*}[!p]
 \centering\small
-\caption{Per-instrument pooled AP and ROC-AUC in the lowest (Q1) and highest (Q5) RAFT motion quintiles on CholecT50 across three visual backbone families: ResNet-50 (15 runs), ConvNeXt-T (5 folds), and Swin-T (5 folds), comparing single-frame ($S_0$) and constant causal EMA ($S_1$).}
+\caption{Per-instrument pooled AP ($\uparrow$) and ROC-AUC ($\uparrow$) in the lowest (Q1) and highest (Q5) RAFT motion quintiles on CholecT50 across three visual backbone families: ResNet-50 (15 runs), ConvNeXt-T (5 folds), and Swin-T (5 folds), comparing single-frame ($S_0$) and constant causal EMA ($S_1$).}
 \label{tab:per-inst}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccccccccc}
 \toprule
- & \multicolumn{4}{c}{ResNet-50 (15 runs)} & \multicolumn{4}{c}{ConvNeXt-T (5 folds)} & \multicolumn{4}{c}{Swin-T (5 folds)}\\
+ & \multicolumn{4}{c}{ResNet-50 (15 runs) $\uparrow$} & \multicolumn{4}{c}{ConvNeXt-T (5 folds) $\uparrow$} & \multicolumn{4}{c}{Swin-T (5 folds) $\uparrow$}\\
 \cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
 Instrument (Q1$\to$Q5 prev.) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$)\\
 \midrule
@@ -143,7 +143,7 @@ Tables~\ref{tab:probes} and~\ref{tab:pretext} and Fig.~\ref{fig:robustness} docu
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lccc}
 \toprule
-Feature representation & Instr.\ AP & Verb AP & Triplet AP\\
+Feature representation & Instr.\ AP $\uparrow$ & Verb AP $\uparrow$ & Triplet AP $\uparrow$\\
 \midrule
 CLIP frame embedding (2{,}112-d) & 0.4140 & 0.2748 & 0.0571\\
 Pooled RAFT flow, $6\times 6$ grid descriptor (84-d) & 0.2654 & 0.1689 & 0.0272\\
@@ -173,7 +173,7 @@ CLIP $+$ pooled flow descriptor (16-d) & 0.4178 & 0.2775 & 0.0576\\
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lcc}
 \toprule
-Pretraining configuration & Steps & Val.\ err.\ / id.\\
+Pretraining configuration & Steps & Val.\ err.\ / id.\ $\downarrow$\\
 \midrule
 Learning rate $3\times 10^{-5}$ & 4{,}000 & 0.30\\
 Learning rate $10^{-4}$ & 4{,}000 & 0.20\\
