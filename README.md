@@ -2,6 +2,8 @@
 
 Official codebase, calibrated 2.5-D surgical motion simulator (`Simulator v3` & `SimTraj-Bench`), statistical audit pipeline, and reproducible JSON result summaries for our manuscript prepared for *Information Fusion* (Elsevier).
 
+Authors: **Ranyang Li\*** (Corresponding author, `lry@haut.edu.cn`), Nan Wei, Zhipeng Lin, Xiaodong Guo, Wufeng Liu, and Chao Fan
+
 Repository: https://github.com/liranyang123456-commits/When-the-Endoscope-Moves
 
 ## Overview

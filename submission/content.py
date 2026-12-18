@@ -4,7 +4,8 @@ TITLE_MAIN = "When the Endoscope Moves"
 TITLE_SUB = "Motion-Aware Fusion for Surgical Instrument and Action Recognition"
 FULL_TITLE = f"{TITLE_MAIN}: {TITLE_SUB}"
 
-AUTHORS = "Ranyang Li, Nan Wei, Zhipeng Lin, Xiaodong Guo, Wufeng Liu, and Chao Fan"
+AUTHORS = "Ranyang Li*, Nan Wei, Zhipeng Lin, Xiaodong Guo, Wufeng Liu, and Chao Fan"
+CORR_LINE = "*Corresponding author: Ranyang Li (lry@haut.edu.cn)"
 AFFIL = (
     "Henan University of Technology  |  Henan Provincial People's Hospital  |  "
     "State Key Laboratory of VR Technology and Systems, Beihang University"

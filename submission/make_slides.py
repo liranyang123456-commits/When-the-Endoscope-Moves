@@ -19,7 +19,7 @@ from clip_utils import (
     ACC, ACC_SOFT, BG_SOFT, BLUE, BORDER, CH, CLIPS_DIR, CW, INK, MUTED,
     RED, WHITE, draw_text_fit, get_font,
 )
-from content import AFFIL, AUTHORS, GITHUB, SLIDES, T45, T45_HDR, T50, T50_HDR
+from content import AFFIL, AUTHORS, CORR_LINE, GITHUB, SLIDES, T45, T45_HDR, T50, T50_HDR
 
 ROOT = HERE.parent
 FIGSRC = ROOT / "paper" / "figs"
@@ -82,8 +82,9 @@ def render_slide_frame(
         d.text((W // 2, 233), s["title"], font=get_font(74, True), fill=INK, anchor="mm")
         draw_text_fit(d, (W // 2, 420), s["sub"], W - 360, 40, True, BLUE, "mm")
         d.line([360, 494, W - 360, 494], fill=BORDER, width=2)
-        draw_text_fit(d, (W // 2, 565), AUTHORS, W - 360, 30, True, INK, "mm")
-        draw_text_fit(d, (W // 2, 628), AFFIL, W - 360, 22, False, MUTED, "mm")
+        draw_text_fit(d, (W // 2, 545), AUTHORS, W - 360, 30, True, INK, "mm")
+        draw_text_fit(d, (W // 2, 594), CORR_LINE, W - 360, 22, True, BLUE, "mm")
+        draw_text_fit(d, (W // 2, 642), AFFIL, W - 360, 21, False, MUTED, "mm")
         d.rounded_rectangle([560, 695, W - 560, 758], radius=10, fill=ACC_SOFT, outline=BORDER, width=2)
         d.text((W // 2, 726), "Submitted to Information Fusion (Elsevier)", font=get_font(24, True), fill=INK, anchor="mm")
         draw_text_fit(d, (W // 2, 816), f"Open-Source Code & Benchmarks: {GITHUB}", W - 360, 20, False, MUTED, "mm")
@@ -249,8 +250,9 @@ def build_pptx():
             _add_rect(sl, 140, 140, W - 280, 186, ACC, BORDER)
             _add_tb(sl, 160, 185, W - 320, 100, s["title"], 38, True, INK, True)
             _add_tb(sl, 160, 375, W - 320, 80, s["sub"], 21, True, BLUE, True)
-            _add_tb(sl, 160, 520, W - 320, 55, AUTHORS, 15, True, INK, True)
-            _add_tb(sl, 160, 585, W - 320, 55, AFFIL, 11.5, False, MUTED, True)
+            _add_tb(sl, 160, 502, W - 320, 48, AUTHORS, 15, True, INK, True)
+            _add_tb(sl, 160, 554, W - 320, 40, CORR_LINE, 12, True, BLUE, True)
+            _add_tb(sl, 160, 602, W - 320, 52, AFFIL, 11, False, MUTED, True)
             _add_rect(sl, 560, 685, W - 1120, 64, ACC_SOFT, BORDER)
             _add_tb(sl, 560, 698, W - 1120, 44, "Submitted to Information Fusion (Elsevier)", 13.5, True, INK, True)
             _add_tb(sl, 160, 790, W - 320, 44, f"Open-Source Code & Benchmarks: {GITHUB}", 11, False, MUTED, True)
