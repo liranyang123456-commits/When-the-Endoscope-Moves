@@ -29,6 +29,7 @@ MAIN_FIGS = [
     "fig_qualitative.pdf",
     "fig_sota_gap.pdf",
     "fig_trajectory.pdf",
+    "fig_action_gallery.pdf",
 ]
 
 # Main-manuscript LaTeX source (self-contained once figures are co-located).
