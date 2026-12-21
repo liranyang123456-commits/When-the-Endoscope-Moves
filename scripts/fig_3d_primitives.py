@@ -17,23 +17,23 @@ import matplotlib.patheffects as pe
 # Unified single-light-color Elsevier / Information Fusion academic palette
 # All containers, banners, and 3D cuboids stay light; all text uses one consistent soft charcoal.
 PAL = {
-    "stage_bg": "#F5F8FC",      # Ultra-light airy ice-blue container tint
-    "stage_bd": "#B6CBE0",      # Soft steel-blue container border
+    "stage_bg": "#FAFAF8",      # Ultra-light airy ice-blue container tint
+    "stage_bd": "#C9CDD2",      # Soft steel-blue container border
     "card_bg": "#FFFFFF",       # Crisp white inner module cards
-    "card_bd": "#CFDDE9",       # Subtle light-blue inner card border
-    "header_bg": "#DCEAF7",     # Soft light-blue main stage banner (NO dark heavy bar)
-    "header_bd": "#9BB8D4",     # Clean border for main stage banner
-    "sub_pill": "#EDF4FB",      # Lighter ice-blue tint for sub-headers & highlights
-    "sub_pill_bd": "#C4D7E8",   # Subtle border for sub-header pills
-    "header": "#263547",        # Single consistent charcoal-slate text color (titles)
-    "accent": "#4A749C",        # Soft steel-blue for arrows & plot accents ONLY
-    "cub_1": "#EDF4FB",         # 3D cuboid light face 1
-    "cub_2": "#DCEAF7",         # 3D cuboid light face 2
-    "cub_3": "#C7DDF2",         # 3D cuboid light face 3
-    "cub_head": "#E8EFF6",      # 3D cuboid neutral light-slate for linear heads
-    "cub_edge": "#5D7D9C",      # Soft vector outline for 3D cuboids
-    "ink": "#263547",           # Same unified charcoal-slate for all body text
-    "slate": "#4A5B6C",         # Slightly softer charcoal for secondary captions
+    "card_bd": "#DADDE1",       # Subtle light-blue inner card border
+    "header_bg": "#E9EDF0",     # Soft light-blue main stage banner (NO dark heavy bar)
+    "header_bd": "#AEB6BF",     # Clean border for main stage banner
+    "sub_pill": "#F3F4F5",      # Lighter ice-blue tint for sub-headers & highlights
+    "sub_pill_bd": "#D3D7DC",   # Subtle border for sub-header pills
+    "header": "#1F2A36",        # Single consistent charcoal-slate text color (titles)
+    "accent": "#3F6E7A",        # Soft steel-blue for arrows & plot accents ONLY
+    "cub_1": "#E4ECEE",         # 3D cuboid light face 1
+    "cub_2": "#CFDDE1",         # 3D cuboid light face 2
+    "cub_3": "#B9CCD3",         # 3D cuboid light face 3
+    "cub_head": "#E6E3DC",      # 3D cuboid neutral light-slate for linear heads
+    "cub_edge": "#33414F",      # Soft vector outline for 3D cuboids
+    "ink": "#1F2A36",           # Same unified charcoal-slate for all body text
+    "slate": "#56606B",         # Slightly softer charcoal for secondary captions
 }
 
 
@@ -234,12 +234,12 @@ def ortho_bus_split(ax, x0, y0, x1, y_targets, mid_frac: float = 0.50,
 
 
 def draw_cuboid(ax, x, y, w, h, dx=0.008, dy=0.012, fc=PAL["cub_2"],
-                ec=PAL["cub_edge"], lw=0.72, grid=0, stripe=False, label: str = "",
+                ec=PAL["cub_edge"], lw=0.55, grid=0, stripe=False, label: str = "",
                 label_fs: float = 4.8, zorder=5):
     """Draw a classic CVPR / PlotNeuralNet 3D oblique cuboid tensor block."""
     c_front = mcolors.to_rgb(fc)
-    c_top = _tint(fc, 0.28)
-    c_side = _tint(fc, -0.16)
+    c_top = _tint(fc, 0.45)
+    c_side = _tint(fc, -0.22)
 
     front = Polygon([(x, y), (x + w, y), (x + w, y + h), (x, y + h)],
                     closed=True, facecolor=c_front, edgecolor=ec, lw=lw, joinstyle="round", zorder=zorder)
@@ -250,6 +250,15 @@ def draw_cuboid(ax, x, y, w, h, dx=0.008, dy=0.012, fc=PAL["cub_2"],
     ax.add_patch(top)
     ax.add_patch(side)
     ax.add_patch(front)
+    # Subtle top-lit vertical gradient on the front face (no glow), clipped to the face.
+    grad = np.linspace(0.0, 1.0, 64)[:, None]
+    c_hi, c_lo = np.array(_tint(fc, 0.30)), np.array(_tint(fc, -0.06))
+    img = (c_lo[None, None, :] * (1 - grad[..., None]) + c_hi[None, None, :] * grad[..., None])
+    im = ax.imshow(img, extent=(x, x + w, y, y + h), origin="lower", aspect="auto",
+                   interpolation="bicubic", zorder=zorder + 0.05)
+    im.set_clip_path(front)
+    ax.add_patch(Polygon([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], closed=True,
+                         fill=False, edgecolor=ec, lw=lw, joinstyle="round", zorder=zorder + 0.1))
 
     if grid > 1:
         for k in range(1, grid):

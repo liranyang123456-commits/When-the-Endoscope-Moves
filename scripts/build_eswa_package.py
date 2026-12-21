@@ -676,6 +676,7 @@ def write_submission_guide_cn(fig_map: list[tuple[str, str]], abstract_words: in
 | **Declaration of Interest Statement**（必填） | 优先使用系统在线 Declarations Tool 生成；备用 `05_Declaration_of_Interests.docx` | 无利益冲突声明 |
 | **CRediT Author Statement**（鼓励） | `06_CRediT_and_Statements.docx` | 已与 Title Page 一致 |
 | **Supplementary Material（可选）** | `08_Code_and_Results_Anonymized.zip` | 已剔除所有含作者/单位/基金号的文件，可安全在双盲阶段上传 |
+| **Supplementary Video（可选）** | `09_Supplementary_Video_anonymized.mp4`（由 `python submission/make_supp_video_blind.py` 生成，约 6 分钟，1080p H.264，无声） | 匿名版：无作者/单位/邮箱/URL；正文 Section 1 末尾已引用 Video S1 |
 | **系统表单字段（Title/Abstract/Keywords）** | `07_Title_Abstract_Keywords.txt` | 纯文本直接复制粘贴 |
 
 > **重要提醒（双盲合规）**：
@@ -838,6 +839,9 @@ def build_package() -> None:
     shutil.copy2(ms_src, ref_dir / "Manuscript_Identified_Reference.pdf")
 
     # 10. Chinese Submission Guide
+    vid = ROOT / "submission" / "build" / "09_Supplementary_Video_anonymized.mp4"
+    if vid.exists():
+        shutil.copy2(vid, OUTDIR / vid.name)
     write_submission_guide_cn(fig_map, len(abstract.split()))
 
     print(f"Successfully built ESWA double-blind submission package at: {OUTDIR}")
