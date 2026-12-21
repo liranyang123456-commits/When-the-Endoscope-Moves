@@ -15,7 +15,7 @@ median pixel displacement ending on that frame (boundaries 12.3, 20.4, 32.5, and
 58.3\,px; quintile medians 8.5, 16.1, 25.7, 42.4, and 89.5\,px). Evaluating all
 15 official ResNet-50 models (5 folds $\times$ 3 seeds; 293{,}307 test-frame
 predictions, generalized to ConvNeXt-T and Swin-T in Sec.~\ref{sec:e8-backbone})
-alongside model-independent frozen CLIP linear probes~\cite{radford2021}, we
+alongside model-independent frozen CLIP linear probes~\citep{radford2021}, we
 apply four strict confound controls: (i)~within-video Q5-vs-Q1 sign-flip
 permutation tests across all 50 surgeries; (ii)~stratification inside three
 intra-aperture Laplacian sharpness tertiles ($448^2$, cuts 6{,}372 and 11{,}185);
@@ -153,10 +153,11 @@ $p=0.82$), Q5 video-wise AP remains flat ($83.1\%$ vs.\ $83.9\%$), and
 within-video Q5$<$Q1 degradation persists in 46 of 50 surgeries (mean $-0.028$
 vs.\ $-0.029$, $p=5\times 10^{-5}$).
 
-Experiment~E6 closes out optical blur as an explanation: 93\% of the high-motion
-recognition drop stems from 3-D geometric viewpoint changes, background clutter
-sweeps, and partial shaft cropping at the circular endoscopic rim (M1). This
-raises the final diagnostic question of Pillar~II (Experiment~E7): can
+Experiment~E6 closes out optical blur as an explanation, establishing the first
+half of Contribution~\textbf{C3}: 93\% of the high-motion recognition drop
+stems from 3-D geometric viewpoint changes, background clutter sweeps, and
+partial shaft cropping at the circular endoscopic rim (M1). This raises the
+final diagnostic question of Contribution~\textbf{C3} (Experiment~E7): can
 explicitly feeding 1-fps optical flow, warp-compensated motion descriptors,
 FiLM motion gates, or ego-motion pretraining/augmentation into deep recognizers
 overcome this geometric degradation?

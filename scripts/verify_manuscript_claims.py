@@ -30,18 +30,18 @@ def main() -> int:
 
     # 1. Citations & bibliography symmetry
     bkeys = set(re.findall(r"@\w+\{([^,]+),", BIB))
-    ckeys = set(k.strip() for m in re.findall(r"\\cite\{([^}]+)\}", TEX) for k in m.split(","))
+    ckeys = set(k.strip() for m in re.findall(r"\\cite[pt]?\{([^}]+)\}", TEX) for k in m.split(","))
     all_ok &= check("No missing BibTeX keys", len(ckeys - bkeys) == 0, f"missing={sorted(ckeys - bkeys)}")
     all_ok &= check("No uncited BibTeX entries", len(bkeys - ckeys) == 0, f"uncited={sorted(bkeys - ckeys)}")
-    all_ok &= check("Includes >=5 Information Fusion citations",
-                    sum(1 for k in bkeys if "inffus" in k or "stsanet" in k) >= 5,
+    all_ok &= check("All 57 verified BibTeX references retained",
+                    len(bkeys) >= 57,
                     f"total_bib={len(bkeys)}")
 
     # 2. Abstract, Highlights, AI-trace & prose hygiene
     abs_m = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", TEX, re.S)
     abs_txt = abs_m.group(1) if abs_m else ""
     all_ok &= check("Abstract contains zero LaTeX math ($)", abs_txt.count("$") == 0, f"count={abs_txt.count('$')}")
-    all_ok &= check("Abstract word count <= 300", len(abs_txt.split()) <= 300, f"words={len(abs_txt.split())}")
+    all_ok &= check("Abstract word count <= 250 (ESWA limit)", len(abs_txt.split()) <= 250, f"words={len(abs_txt.split())}")
 
     hl_path = ROOT / "paper/highlights.txt"
     if hl_path.exists():
@@ -54,8 +54,16 @@ def main() -> int:
                     3 <= len(hl_items) <= 5 and all(n <= 85 for n in hl_lens),
                     f"n={len(hl_items)}, lens={hl_lens}")
 
-    all_ok &= check("Information Fusion 5p twocolumn template",
-                    "\\documentclass[5p,times,twocolumn]{elsarticle}" in TEX)
+    all_ok &= check("Elsevier elsarticle 5p twocolumn authoryear template",
+                    "\\documentclass[5p,times,twocolumn,authoryear]{elsarticle}" in TEX)
+    all_ok &= check("Target journal set to Expert Systems with Applications",
+                    "\\journal{Expert Systems with Applications}" in TEX)
+    all_ok &= check("Author-year bibliography style (elsarticle-harv)",
+                    "\\bibliographystyle{elsarticle-harv}" in TEX)
+    all_ok &= check("ESWA Generative AI declaration present",
+                    "Declaration of generative AI and AI-assisted technologies in the manuscript preparation process" in TEX)
+    all_ok &= check("No vertical rules in tabular specs",
+                    len(re.findall(r"\\begin\{tabular\}\{[^}]*\|[^}]*\}", TEX)) == 0)
     all_ok &= check("No redundant Appendix~\\ref{app:...} double prefix",
                     len(re.findall(r"Appendix~\\ref\{app:", TEX)) == 0)
     tex_norm = re.sub(r"\s+", " ", TEX)
@@ -188,7 +196,7 @@ def main() -> int:
     # 4. Rendered PDF layout & float-placement check (if pymupdf installed)
     try:
         import pymupdf
-        pdf_candidates = [ROOT / "paper/main_InformationFusion.pdf", ROOT / "paper/main.pdf"]
+        pdf_candidates = [ROOT / "paper/main_ESWA.pdf", ROOT / "paper/main.pdf"]
         pdf_path = next((p for p in pdf_candidates if p.exists()), None)
         if pdf_path is not None:
             doc = pymupdf.open(str(pdf_path))
@@ -197,7 +205,7 @@ def main() -> int:
             ref_page = next((i for i, t in enumerate(pages, 1) if re.search(r"^References$", t, re.M)), len(pages))
             fig_pages = {m.group(1): i for i, t in enumerate(pages, 1)
                          for m in re.finditer(r"^Figure\s+((?:[A-Z]\.)?\d+):", t, re.M)}
-            all_ok &= check(f"PDF ({pdf_path.name}) <= 38 pages", len(doc) <= 38, f"pages={len(doc)}")
+            all_ok &= check(f"PDF ({pdf_path.name}) <= 40 pages", len(doc) <= 40, f"pages={len(doc)}")
             all_ok &= check("PDF zero 'Appendix Appendix' double prefix", "Appendix Appendix" not in full_pdf)
             all_ok &= check("PDF zero unresolved '??' references", "??" not in full_pdf)
             all_ok &= check("PDF all 16 figures placed before References",

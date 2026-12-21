@@ -17,10 +17,10 @@ aperture $\Om$; Sec.~\ref{sec:datasets}). Unlike prior studies that evaluate
 only pairs passing sparse RANSAC inlier thresholds, zero pairs are discarded so
 rapid camera sweeps and non-rigid organ deformations are never hidden by
 selection bias. Three internal measurement controls accompany the census: a
-static-frame sensor noise test ($\sigma=2$ grey levels), a projective
+static-frame sensor noise test ($\sigma=2$ gray levels), a projective
 degrees-of-freedom sweep comparing 4-DOF similarity, 6-DOF affine, and 8-DOF
 homography consensus across 2{,}000 pairs, and a dense-flow saturation check
-against classical Farneback flow~\cite{farneback2003}.
+against classical Farneback flow~\citep{farneback2003}.
 
 As summarized in Table~\ref{tab:real} and illustrated in Fig.~\ref{fig:real},
 clinical laparoscopy at 1\,fps operates in a continuous, high-displacement
@@ -61,9 +61,10 @@ and classical Farneback flow saturates near 20\,px at $320\times 240$ working
 resolution, under-reporting median CholecT50 motion by more than half (11\,px
 vs.\ 25.7\,px).
 
-These results directly answer our first question and echo the warning in our
-Abstract: at 1\,fps, strictly static background support vanishes and over 60\%
-of clinical frame pairs fail classical correspondence gates. Because unposed
+These results directly deliver the unfiltered clinical baseline of
+Contribution~\textbf{C2} and confirm the premise of Contribution~\textbf{C1}: at
+1\,fps, strictly static background support vanishes and over 60\% of clinical
+frame pairs fail classical correspondence gates. Because unposed
 video cannot tell whether the 38.1\% coherent pairs reflect true camera movement
 or coherent whole-organ drift, Experiment~E2 turns next to physical robotic
 kinematics on StereoMIS to test the velocity-dominance threshold
@@ -106,7 +107,7 @@ Measured clinical motion statistic & Value\\
 \quad Median corner displacement on accepted pairs & 25.6\,px\\
 \midrule
 \multicolumn{2}{l}{\emph{Internal measurement controls}}\\
-\quad Static-frame flow noise floor ($\sigma{=}2$ grey levels) & 0.028\,px\\
+\quad Static-frame flow noise floor ($\sigma{=}2$ gray levels) & 0.028\,px\\
 \quad $c_4$ by DOF: similarity (4) / affine (6) / homography (8) & 0.36 / 0.42 / 0.44\\
 \bottomrule
 \end{tabular}}
@@ -232,11 +233,12 @@ that directly confirm our dual-regime design:
         Section~\ref{sec:method-track}.
 \end{enumerate}
 
-Experiment~E2 thus validates both the video-rate strength of \textbf{MAF-Track
-(Ours)} and our regime separation: 20-Hz classical warp chaining stabilizes
-multi-second camera and surgical tool trajectories effectively whenever camera
-motion dominates tissue drift, whereas 1-fps intervals below 50\,px cannot
-recover physical camera warps reliably. To test whether masking moving tools or
+Experiment~E2 thus validates both the video-rate trajectory innovation of
+\textbf{MAF-Track (Ours)} (Contribution~\textbf{C2}) and our velocity-dominance
+regime boundary Eq.~\eqref{eq:vel-dom} (Contribution~\textbf{C1}): 20-Hz
+classical warp chaining stabilizes multi-second camera and surgical tool
+trajectories effectively whenever camera motion dominates tissue drift, whereas
+1-fps intervals below 50\,px cannot recover physical camera warps reliably. To test whether masking moving tools or
 training a deep stillness network could rescue two-frame camera recovery,
 Experiment~E3 moves to controlled 2.5-D simulation where pixel-level rigidity
 $\alpha$ and tissue jitter are dialed exactly.
@@ -471,14 +473,15 @@ and \textbf{91.1\%} under \emph{independent}; policy-averaged $84.4$--$92.8\%$,
 Fig.~\ref{fig:trajectory}d), closely approaching the $91.1$--$97.8\%$ oracle
 ceiling across all steering regimes.
 
-Together, Pillar~I (Experiments~E1--E4) validates the first half of our
-framework: \textbf{MAF-Track (Ours)} dramatically reduces continuous trajectory
-error and boosts kinematic action recognition at $\ge 20$\,Hz without deep
-optical flow, whereas 1-fps clinical video lacks sufficient two-frame warp
-accuracy across most frame pairs. Pillar~II (Experiments~E5--E7) therefore turns
-directly to 1-fps clinical benchmarks to diagnose how severely endoscopic motion
-degrades semantic instrument and action recognition, and whether any 1-fps
-camera-motion fusion route can outperform appearance alone.
+Together, Pillar~I (Experiments~E1--E4) validates Contributions~\textbf{C1} and
+\textbf{C2}: \textbf{MAF-Track (Ours)} dramatically reduces continuous
+trajectory error and boosts kinematic action recognition at $\ge 20$\,Hz without
+deep optical flow, whereas 1-fps clinical video lacks sufficient two-frame warp
+accuracy across most frame pairs. Pillar~II (Experiments~E5--E7) next delivers
+Contribution~\textbf{C3} on 1-fps clinical benchmarks by diagnosing how severely
+endoscopic motion degrades semantic instrument and action recognition and
+testing whether any 1-fps camera-motion fusion route can outperform appearance
+alone.
 
 \begin{table*}[!t]
 \centering\small

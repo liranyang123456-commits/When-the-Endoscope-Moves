@@ -1,6 +1,6 @@
 # When the Endoscope Moves: Motion-Aware Fusion for Surgical Instrument and Action Recognition
 
-Official codebase, calibrated 2.5-D surgical motion simulator (`Simulator v3` & `SimTraj-Bench`), statistical audit pipeline, and reproducible JSON result summaries for our manuscript prepared for *Information Fusion* (Elsevier).
+Official codebase, calibrated 2.5-D surgical motion simulator (`Simulator v3` & `SimTraj-Bench`), statistical audit pipeline, and reproducible JSON result summaries for our manuscript prepared for *Expert Systems with Applications* (Elsevier).
 
 Authors: **Ranyang Li\*** (Corresponding author, `lry@haut.edu.cn`), Nan Wei, Zhipeng Lin, Xiaodong Guo, Wufeng Liu, and Chao Fan
 

@@ -47,18 +47,7 @@ sampling rate:
         ConvNeXt-T + Swin-T).
 \end{enumerate}
 
-The following five subsections present the complete mathematical formulation
-and implementation of MAF: Section~\ref{sec:method-problem} derives the 3-D
-$\mathrm{SE}(3)$ projective flow decomposition and the spatial-support and
-velocity-dominance conditions that necessitate regime separation;
-Section~\ref{sec:method-track} details the MAF-Track chaining algorithm and its
-trajectory error bounds; Section~\ref{sec:method-rec} formulates multi-family
-backbone encoding and cross-architecture score-space variance reduction;
-Section~\ref{sec:method-filter} derives the corruption--transition hazard
-trade-off governing MAF-Online and MAF-Offline temporal filtering; and
-Section~\ref{sec:method-hcal} details hierarchical component-to-triplet
-calibration. All primary mathematical symbols are defined upon first appearance
-and summarized in Table~\ref{tab:notation}.
+The following five subsections formalize our theoretical and architectural contributions: Section~\ref{sec:method-problem} establishes the 3-D $\mathrm{SE}(3)$ projective flow decomposition, spatial-support conditioning, and velocity-dominance laws motivating regime separation (Contribution~\textbf{C1}); Section~\ref{sec:method-track} details the GPU-free video-rate \textbf{MAF-Track} chaining stabilizer and its multi-step Lipschitz error bounds (\textbf{C1, C2}); Section~\ref{sec:method-rec} formulates multi-family backbone encoding and the cross-architecture error-decorrelation theorem (\textbf{C1, C4}); Section~\ref{sec:method-filter} derives the corruption--transition hazard trade-off and zero-phase variance bound governing \textbf{MAF-Online} and \textbf{MAF-Offline} (\textbf{C1, C4}); and Section~\ref{sec:method-hcal} details hierarchical component-to-triplet calibration (\textbf{C4}). All primary mathematical symbols are defined upon first appearance and summarized in Table~\ref{tab:notation}.
 
 \begin{figure*}[!t]
 \centering
@@ -74,7 +63,7 @@ and summarized in Table~\ref{tab:notation}.
 \setlength{\tabcolsep}{4.5pt}
 \footnotesize
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{ll|ll}
+\begin{tabular}{ll@{\hspace{1.2em}}ll}
 \toprule
 Symbol & Mathematical meaning & Symbol & Mathematical meaning\\
 \midrule
@@ -101,18 +90,19 @@ $v_{\mathrm{cam}}, v_{\mathrm{tis}}, f_s$ & Camera-induced image speed, coherent
 %------------------------------------------------------------------------------
 
 To isolate surgical instrument motion from camera movement, existing geometric
-decoupling methods~\cite{wang2013idt,huber2023,bian2023,surgtap2026} fit a
+decoupling methods~\citep{wang2013idt,huber2023,bian2023,surgtap2026} fit a
 single global 2-D homography $\hat{H}$ to apparent pixel displacements between
 consecutive frames $I_{t-1}$ and $I_t$ and subtract its induced warp prior to
 tracking or action classification. This standard paradigm implicitly assumes
 that background anatomy behaves as a single rigid plane occupying a well-spread
 majority of the view. In clinical laparoscopy, however, curved cavity geometry
 introduces 3-D translational parallax, foreground tools occlude the scene, and
-respiration or surgical traction shifts entire organ surfaces coherently. To
-determine mathematically when geometric warp subtraction is physically valid and
-when an alternative fusion paradigm is required, we derive the exact 3-D
-projective flow decomposition and two-frame identifiability bounds inside the
-eroded circular endoscopic aperture $\Om\subset\mathbb{R}^2$.
+respiration or surgical traction shifts entire organ surfaces coherently. As the
+first pillar of Contribution~\textbf{C1}, we determine mathematically when
+geometric warp subtraction is physically valid and when a score-space fusion
+paradigm is required by deriving the exact 3-D projective flow decomposition
+and two-frame identifiability bounds inside the eroded circular endoscopic
+aperture $\Om\subset\mathbb{R}^2$.
 
 Let $K=\bigl[\begin{smallmatrix}A & \mathbf{c}\\ \mathbf{0}^\top & 1\end{smallmatrix}\bigr]\in\mathbb{R}^{3\times 3}$
 denote the calibrated endoscopic intrinsic matrix, where
@@ -275,9 +265,9 @@ Conversely, running dense deep optical-flow networks at full video frame rate
 imposes heavy GPU latency.
 
 To achieve real-time, GPU-free camera and instrument trajectory stabilization
-whenever raw video streams are available at sampling rate $f_s\ge 20$\,Hz (step
-interval $\Delta t = 1/f_s \le 50$\,ms), we design \textbf{MAF-Track}
-(Fig.~\ref{fig:architecture}b1). Shortening $\Delta t$ reduces per-step
+(Contribution~\textbf{C2}) whenever raw video streams are available at sampling
+rate $f_s\ge 20$\,Hz (step interval $\Delta t = 1/f_s \le 50$\,ms), we design
+\textbf{MAF-Track} (Fig.~\ref{fig:architecture}b1). Shortening $\Delta t$ reduces per-step
 displacement to $v_{\mathrm{cam}}/f_s \ll r_{\max}$, keeping sparse feature
 tracks dense and well-conditioned across rapid scope sweeps. MAF-Track executes
 four sequential operations at each video step $j\in\{1,\dots,N_s\}$ over a
@@ -290,9 +280,9 @@ tracking window of $N_s$ steps:
         inliers during RANSAC fitting.
   \item \emph{High-rate sparse tracking and quality-gated RANSAC.} Within $\Om$
         on frame $j-1$, Shi--Tomasi corner features are detected and tracked to
-        frame $j$ via pyramidal Lucas--Kanade optical flow~\cite{lucas1981}. An
+        frame $j$ via pyramidal Lucas--Kanade optical flow~\citep{lucas1981}. An
         8-DOF planar homography $\hat{H}_j\in\mathbb{R}^{3\times 3}$ is fitted
-        across the tracked pairs using RANSAC~\cite{fischler1981} with a
+        across the tracked pairs using RANSAC~\citep{fischler1981} with a
         3-px reprojection threshold. To prevent poorly conditioned warps
         (Eq.~\eqref{eq:gm-bound}) from corrupting the chain during severe smoke
         or close-up occlusion, each step passes a strict geometric gate
@@ -370,18 +360,19 @@ context when tools are cropped near the aperture rim, whereas pure windowed
 self-attention can misclassify fine metallic shaft textures under oblique
 perspective foreshortening.
 
-To build a flow-free recognizer whose errors decorrelate under camera movement,
-Stages~1 and~2 of \textbf{MAF} (Fig.~\ref{fig:architecture}a) combine
-complementary visual inductive biases in calibrated prediction space:
+To build a flow-free recognizer whose errors decorrelate under camera movement
+(Contributions~\textbf{C1} and~\textbf{C4}), Stages~1 and~2 of \textbf{MAF}
+(Fig.~\ref{fig:architecture}a) combine complementary visual inductive biases in
+calibrated prediction space:
 
 \emph{Stage~1: Multi-family parallel multi-task encoding.} Each input RGB frame
 $I_t$ (resized to $448\times 448$) is processed independently by $M$ distinct
 visual backbone encoders without computing optical flow:
-(1)~\textbf{ResNet-50}~\cite{he2016}, representing translation-equivariant
+(1)~\textbf{ResNet-50}~\citep{he2016}, representing translation-equivariant
 local residual CNNs ($2048$-d pooled embedding);
-(2)~\textbf{ConvNeXt-T}~\cite{liu2022convnext}, representing modern $7\times 7$
+(2)~\textbf{ConvNeXt-T}~\citep{liu2022convnext}, representing modern $7\times 7$
 depthwise separable large-kernel ConvNets ($768$-d embedding); and
-(3)~\textbf{Swin-T}~\cite{liu2021swin}, representing hierarchical
+(3)~\textbf{Swin-T}~\citep{liu2021swin}, representing hierarchical
 shifted-window Vision Transformers ($768$-d embedding). Full \textbf{MAF}
 integrates all three architectural families, whereas \textbf{MAF-Lite} retains
 only the higher-capacity pair (\textbf{ConvNeXt-T + Swin-T}, $M=2$) to maximize
@@ -390,7 +381,7 @@ backbone $k\in\{1,\dots,M\}$, four parallel linear classification heads map the
 frame embedding to raw logits
 $\ell_t^{(k,\tau)}\in\mathbb{R}^{C_\tau}$ and element-wise logistic sigmoid
 probabilities $p_t^{(k,\tau)}=\sigma_{\mathrm{sig}}\bigl(\ell_t^{(k,\tau)}\bigr)\in(0,1)^{C_\tau}$,
-where $\sigma_{\mathrm{sig}}(z)=(1+e^{-z})^{-1}$, across all four semantic
+where $\sigma_{\mathrm{sig}}(z)=(1+\exp(-z))^{-1}$, across all four semantic
 levels $\tau\in\{I, V, T, \mathrm{IVT}\}$ ($C_I=6$ instruments, $C_V=10$ action
 verbs, $C_T=15$ anatomical targets, and $C_{\mathrm{IVT}}=100$ composite action
 triplets). Each backbone is trained end-to-end by minimizing the summed
@@ -466,7 +457,7 @@ sequence heads over backbone features, which in multi-fold surgical benchmarks
 suffer severe training-set memorization because single-frame backbones achieve
 near-perfect accuracy on training videos and starve temporal heads of realistic
 error transitions; or (ii)~applying quality-discounted exponential smoothing
-($S_2$)~\cite{bai2025inffus,zhang2026inffus} that attenuates the update gain
+($S_2$)~\citep{bai2025inffus,zhang2026inffus} that attenuates the update gain
 $a_t\in(0,1]$ as inter-frame motion $m_t=\mathrm{median}_{x\in\Om}\|F(x)\|_2$
 grows relative to scale parameter $m_0>0$:
 \begin{equation}\label{eq:mema}
@@ -483,7 +474,8 @@ observations without altering the rate at which ground-truth surgical labels
 change.
 
 To determine analytically how causal smoothing gain $a_t$ should respond to
-endoscope motion in Stage~3 of \textbf{MAF}, we model the fused score stream
+endoscope motion in Stage~3 of \textbf{MAF} (Contributions~\textbf{C1}
+and~\textbf{C4}), we model the fused score stream
 under a first-order Markov state-space innovation decomposition. Write
 $p_t^{(\mathbf{w})}=y_t+\eta_t$ with conditional observation MSE
 $\sigma^2(m)=\E[\eta_t^2\mid m_t{=}m]$, prior tracking MSE
@@ -538,7 +530,7 @@ available).
 
 For offline whole-video surgical analysis where full sequences are accessible
 (matching the causal regime of offline sequence and diffusion
-models~\cite{difftriplet2024,moeco2026}), \textbf{MAF-Offline} eliminates the
+models~\citep{difftriplet2024,moeco2026}), \textbf{MAF-Offline} eliminates the
 $(1-a)/a$-frame causal phase delay of~\eqref{eq:ema} via symmetric zero-phase
 bidirectional filtering (\texttt{bi-EMA}):
 \begin{equation}\label{eq:biema}
@@ -587,8 +579,8 @@ sweeps: a noisy frame may depress a rare triplet score even when the
 corresponding instrument, action verb, and anatomical target heads remain highly
 confident.
 
-Stage~4 of \textbf{MAF} resolves this compositional mismatch through leak-free
-hierarchical calibration (\texttt{hCal}). Each composite triplet index
+Stage~4 of \textbf{MAF} (Contribution~\textbf{C4}) resolves this compositional
+mismatch through leak-free hierarchical calibration (\texttt{hCal}). Each composite triplet index
 $j\in\{1,\dots,100\}$ maps deterministically to its constituent instrument
 $i(j)\in\{1,\dots,6\}$, verb $v(j)\in\{1,\dots,10\}$, and anatomical target
 $r(j)\in\{1,\dots,15\}$. Let $q_{t,i(j)}^{I}$, $q_{t,v(j)}^{V}$,

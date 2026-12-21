@@ -1,4 +1,4 @@
-# Paper Workspace — *Information Fusion* (Elsevier)
+# Paper Workspace — *Expert Systems with Applications* (Elsevier)
 
 - `main.tex` — full manuscript assembled from modular sources in `paper/new/` (`00_front.tex`, `03_method.tex`, `04_setup.tex`, `05a_results.tex`, `05b_recognition.tex`, `05c_fusion_audit.tex`, `06_discussion_appendix.tex`).
 - `refs.bib` — verified BibTeX bibliography.

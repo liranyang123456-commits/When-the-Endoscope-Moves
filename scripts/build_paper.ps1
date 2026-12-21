@@ -6,5 +6,5 @@ $env:PATH="C:\CTEX\MiKTeX\miktex\bin\x64;$env:PATH"
 pdflatex -interaction=nonstopmode main *>$null; bibtex main *>$null; pdflatex -interaction=nonstopmode main *>$null; pdflatex -interaction=nonstopmode main *>$null
 pdflatex -interaction=nonstopmode main 2>$null | Select-String 'Output written'
 Select-String main.log -Pattern 'undefined|Float too large|Label\(s\) may have changed' | select -First 5
-Copy-Item main.pdf main_InformationFusion.pdf -Force
+Copy-Item main.pdf main_ESWA.pdf -Force
 python -I ..\scripts\verify_manuscript_claims.py

@@ -4,7 +4,7 @@
 
 \subsection{Design principles for surgical motion-aware fusion}
 
-Synthesizing our geometric analysis (Section~\ref{sec:method}) with clinical, robotic, and simulated findings (Section~\ref{sec:experiments}) yields three core principles for multimodal and temporal information fusion in minimally invasive video:
+Synthesizing our geometric and hazard theory (Contribution~\textbf{C1}, Section~\ref{sec:method}) with clinical, robotic, and simulated findings (Contributions~\textbf{C2--C4}, Section~\ref{sec:experiments}) yields three actionable design principles for intelligent surgical video systems operating under active camera motion:
 
 \emph{1.\ Align fusion strictly with the physical identifiability regime.} Image- or feature-space camera cancellation assumes that estimated warps reflect physical scope movement rather than tissue motion. Our spatial-support and consensus analysis (Sec.~\ref{sec:method-problem}, Eq.~\eqref{eq:gm-bound}), validated across CholecT50, StereoMIS, and Simulator~v3, exposes two distinct 1-fps failure mechanisms: feature-correspondence breakdown on fast repositioning sweeps, and coherent organ drift ($6.3$--$12.9$\,px/s) masking slow or moderate camera motion. Video-rate ($\ge 20$\,Hz) homography chaining via \textbf{MAF-Track} eliminates track loss on active excursions ($\ge 30$\,px/s, raising 1-s skill from $0.052$ to $0.766$ and cutting 5-s StereoMIS camera ATE by $60.1\%$ and tool ATE by $31.3$--$38.5\%$ without deep optical flow), yet cannot bypass low-speed organ drift. Camera-warp subtraction should therefore never be fitted directly over 1-fps pairs; when raw video-rate streams exist, warps should be integrated at $\ge 20$\,Hz and applied selectively above the velocity-dominance threshold.
 
@@ -35,13 +35,13 @@ Reproducible evaluation of camera decoupling and temporal fusion in laparoscopy 
 
 \emph{Video-rate stabilization vs.\ 1-fps semantic recognition.} Together, StereoMIS (E2) and SimTraj-Bench (E4) reconcile competing claims regarding camera motion compensation in surgical vision. Explicit geometric stabilization via \textbf{MAF-Track} is highly impactful for continuous multi-second kinematic trajectories and dynamic motion classification (cutting 5-s StereoMIS camera ATE by 60.1\% and tool ATE by 31.3--38.5\%, and raising 6-class simulated action accuracy from 50--59\% to 83--94\%) provided raw video runs at $\ge 20$\,Hz and camera speed dominates tissue drift. Conversely, on current 1-fps semantic benchmarks, 1-s geometric warps fail below 50\,px and add zero recognition value over MAF's heterogeneous score-space fusion. Determining whether high-rate 25-fps chained warps also enrich clinical fine-grained verbs awaits raw video-rate cholecystectomy corpora with frame-accurate triplet labels.
 
-\emph{Geometric realism and multi-center generalization.} Simulator~v3 employs layered deforming surfaces and variable tool parallax ($0.5\times$--$2.0\times$) under planar camera warps rather than finite-element soft-body organ meshes. Meanwhile, because CholecT45 subsets CholecT50 from a single center with consistent scope dynamics ($\mathrm{ICC}=0.04$), our empirical claims are cross-validated across three independent domains: clinical 1-fps surgery, live porcine robotic kinematics (StereoMIS), and policy-controlled 2.5-D simulation (SimTraj-Bench). Extending motion-quintile and hazard-trade-off evaluations to multi-center raw video cohorts~\cite{multibypass140} remains an important next step.
+\emph{Geometric realism and multi-center generalization.} Simulator~v3 employs layered deforming surfaces and variable tool parallax ($0.5\times$--$2.0\times$) under planar camera warps rather than finite-element soft-body organ meshes. Meanwhile, because CholecT45 subsets CholecT50 from a single center with consistent scope dynamics ($\mathrm{ICC}=0.04$), our empirical claims are cross-validated across three independent domains: clinical 1-fps surgery, live porcine robotic kinematics (StereoMIS), and policy-controlled 2.5-D simulation (SimTraj-Bench). Extending motion-quintile and hazard-trade-off evaluations to multi-center raw video cohorts~\citep{multibypass140} remains an important next step.
 
 %==============================================================================
 \section{Conclusion}\label{sec:conclusion}
 %==============================================================================
 
-Endoscopic camera ego-motion causes consistent, architecture-wide recognition failures across laparoscopic video benchmarks: from calm (Q1) to fast (Q5) motion on the official 5-fold CholecT50 split, single-frame recognition drops by 8.5--10.0 instrument AP points and 6.5--7.2 verb AP points across CNN, ConvNeXt, and Vision Transformer encoders alike, persisting inside individual surgeries, within sharpest-frame bands, and outside label boundaries, with exposure blur explaining just 7\% of the drop. By deriving the projective depth-parallax and finite-sample spatial-support limits together with the coherent-drift velocity threshold and chaining error bounds (Secs.~\ref{sec:method-problem}--\ref{sec:method-track}, Eqs.~\eqref{eq:se3-proj}--\eqref{eq:traj-comp}), we show why surgical motion handling divides cleanly into two regimes. At video rate ($\ge 20$\,Hz), \textbf{MAF-Track} eliminates feature track loss via chained classical homographies, elevating fast-camera 1-s skill from 0.052 to 0.766, cutting 5-s StereoMIS camera ATE by 60.1\% (104.44 to 41.64\,px, skill 0.601) and instrument centroid/tip ATE by 31.3--38.5\% (51.14\,px centroid, skill 0.313; 44.15\,px tip), and boosting 6-class simulated instrument motion recognition from 50--59\% to 83.3--94.4\% (86.7\% under \emph{follows}). At the clinical 1-fps recognition rate, all six controlled camera-motion fusion routes yield null or negative transfer against matched baselines, and quality-discounted temporal filtering backfires because instrument transition hazard surges $5.32\times$ during scope repositioning (Eqs.~\eqref{eq:optgain}--\eqref{eq:excess-mse}). Replacing fragile 1-s warps with leak-free cross-family score fusion and hazard-aware filtering in \textbf{MAF} (Eqs.~\eqref{eq:ens-var} and~\eqref{eq:biema-var}) outperforms equal-budget homogeneous ensembles across 5/5 folds ($p=0.0083$ online), reduces Q5 verb calibration error six-fold (ECE $0.0051$), and achieves state-of-the-art accuracy at 33.3--45.0\,FPS on A100: \textbf{MAF-Online} delivers $95.4\%$ instrument and $71.3\%$ verb AP strictly causally; primary \textbf{MAF-Offline MS} sets new highs of $96.05\%$ instrument, $72.12\%$ verb, and $53.78\%$ logit-space target AP ($39.86\%$ triplet AP) on CholecT50 and $96.59\%$ instrument, $73.28$--$73.30\%$ verb, $53.61\%$ target, and $41.03\%$ triplet AP on CholecT45; and compact \textbf{MAF-Lite} further reaches $40.38\%$ triplet AP on CholecT50 and $49.06\%$ $\mathrm{AP}_{IT}$ / $41.73\%$ triplet AP on CholecT45.
+Endoscopic camera ego-motion causes consistent, architecture-wide recognition failures across laparoscopic video benchmarks: from calm (Q1) to fast (Q5) motion on the official 5-fold CholecT50 split, single-frame recognition drops by 8.5--10.0 instrument AP points and 6.5--7.2 verb AP points across CNN, ConvNeXt, and Vision Transformer encoders alike, persisting inside individual surgeries, within sharpest-frame bands, and outside label boundaries, with exposure blur explaining just 7\% of the drop (\textbf{C3}). By deriving the projective depth-parallax and finite-sample spatial-support limits together with the coherent-drift velocity threshold and chaining error bounds (\textbf{C1}; Secs.~\ref{sec:method-problem}--\ref{sec:method-track}, Eqs.~\eqref{eq:se3-proj}--\eqref{eq:traj-comp}), we show why surgical motion handling divides cleanly into two operational regimes. At video rate ($\ge 20$\,Hz), \textbf{MAF-Track} (\textbf{C2}) eliminates feature track loss via chained classical homographies, elevating fast-camera 1-s skill from 0.052 to 0.766, cutting 5-s StereoMIS camera ATE by 60.1\% (104.44 to 41.64\,px, skill 0.601) and instrument centroid/tip ATE by 31.3--38.5\% (51.14\,px centroid, skill 0.313; 44.15\,px tip), and boosting 6-class simulated instrument motion recognition from 50--59\% to 83.3--94.4\% (86.7\% under \emph{follows}). At the clinical 1-fps recognition rate, all six controlled camera-motion fusion routes yield null or negative transfer against matched baselines (\textbf{C3}), and quality-discounted temporal filtering backfires because instrument transition hazard surges $5.32\times$ during scope repositioning (\textbf{C1}; Eqs.~\eqref{eq:optgain}--\eqref{eq:excess-mse}). Replacing fragile 1-s warps with leak-free cross-family score fusion and hazard-aware filtering in \textbf{MAF} (\textbf{C4}; Eqs.~\eqref{eq:ens-var} and~\eqref{eq:biema-var}) outperforms equal-budget homogeneous ensembles across 5/5 folds ($p=0.0083$ online), reduces Q5 verb calibration error six-fold (ECE $0.0051$), and achieves state-of-the-art accuracy at 33.3--45.0\,FPS on A100: \textbf{MAF-Online} delivers $95.4\%$ instrument and $71.3\%$ verb AP strictly causally; primary \textbf{MAF-Offline MS} sets new highs of $96.05\%$ instrument, $72.12\%$ verb, and $53.78\%$ logit-space target AP ($39.86\%$ triplet AP) on CholecT50 and $96.59\%$ instrument, $73.28$--$73.30\%$ verb, $53.61\%$ target, and $41.03\%$ triplet AP on CholecT45; and compact \textbf{MAF-Lite} further reaches $40.38\%$ triplet AP on CholecT50 and $49.06\%$ $\mathrm{AP}_{IT}$ / $41.73\%$ triplet AP on CholecT45.
 
 \section*{CRediT authorship contribution statement}
 \textbf{Ranyang Li:} Conceptualization, Methodology, Software, Formal analysis,
@@ -67,9 +67,16 @@ The calibrated surgical motion simulator, measurement and MAF/MAF-Track scripts,
 statistical audit pipelines, and JSON result summaries reproducing every table
 and figure in this manuscript are publicly available at
 \url{https://github.com/liranyang123456-commits/When-the-Endoscope-Moves}.
-CholecT50~\cite{rendezvous2022,cholectriplet2021} and
-StereoMIS~\cite{hayoz2023stereomis} are publicly available from their
+CholecT50~\citep{rendezvous2022,cholectriplet2021} and
+StereoMIS~\citep{hayoz2023stereomis} are publicly available from their
 respective authors under CC~BY-NC-SA~4.0.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work the authors used generative AI tools for
+language polishing, grammar checking, and assistance with experimental
+scripting and verification workflows. After using these tools, the authors
+reviewed and edited the content as needed and take full responsibility for the
+content of the published article.
 
 \section*{Acknowledgments}
 This work was supported in part by the National Natural Science Foundation of
@@ -79,11 +86,19 @@ State Key Laboratory of Virtual Reality Technology and Systems under Grant
 of Technology under Grants \mbox{2022BS076} and \mbox{2022BS075}; in part by
 the Cultivation Project of the Tuoxin Team at Henan University of Technology
 under Grant \mbox{2024TXTD18}; and in part by the Young Backbone Cultivation
-Program of Henan University of Technology.
+Program of Henan University of Technology. The funding sponsors had no role in
+study design, data collection, analysis, interpretation, manuscript writing, or
+the decision to submit the article for publication.
 
 %==============================================================================
 \FloatBarrier
 \appendix
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+\counterwithin{equation}{section}
+\renewcommand{\thetable}{\Alph{section}.\arabic{table}}
+\renewcommand{\thefigure}{\Alph{section}.\arabic{figure}}
+\renewcommand{\theequation}{\Alph{section}.\arabic{equation}}
 \section{Simulator secondary controls and checkpoint-selection sensitivity}\label{app:controls}
 %==============================================================================
 
@@ -195,7 +210,7 @@ Learning rate $10^{-4}$ & 8{,}000 & 0.15\\
 To test whether the 127-frame causal TCN trails one-parameter causal EMA due to in-fold backbone memorization (Sec.~\ref{sec:pitfalls}, item~11), we trained the identical TCN architecture on 131-dimensional out-of-fold (OOF) single-frame logits across the five official folds. Because OOF generators on training videos overlap outer test videos unless nested $5\times 4$ cross-validation is executed, this diagnostic run provides an empirical upper bound under nested leakage analysis. Trained on OOF logits alone, the TCN achieves $90.31\pm 2.18\%$ video-wise instrument AP, remaining below both the feature-level TCN ($91.8\%$) and constant causal EMA ($92.9\%$). With low-dimensional logit inputs, appending raw 16-d pooled RAFT flow lifts instrument AP by $+0.86$ points (to $91.17\%$, 4/5 folds, $p=0.04$; $+0.31$ over within-video shuffle, 36/50 videos, $p=0.001$), whereas subtracting the fitted camera warp \emph{erases} 0.41 points of that gain (to $90.76\%$, 1/5 folds; 17/50 videos, $p=0.003$). Raw flow magnitude thus acts merely as an absence-of-instrument prior during rapid camera repositioning (Fig.~\ref{fig:motioninst}c), which camera-warp subtraction removes, and every learned TCN variant remains at least 1.7~AP below parameter-free causal score filtering.
 
 \clearpage
-\bibliographystyle{elsarticle-num}
+\bibliographystyle{elsarticle-harv}
 \bibliography{refs}
 
 \end{document}

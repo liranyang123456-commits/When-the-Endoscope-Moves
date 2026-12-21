@@ -33,7 +33,7 @@ and within-video temporally shuffled baselines:
         ResNet-50 features fused with 16-d pooled RAFT flow (raw, warp-removed,
         or gated to $\ge 50$\,px where E2 verified positive warp skill), 84-d
         $6\times 6$ spatial flow grids, 8-d homography vectors, 19-d pair
-        statistics, or FiLM feature modulation~\cite{perez2018film}, compared
+        statistics, or FiLM feature modulation~\citep{perez2018film}, compared
         against appearance-only and temporally shuffled controls
         (Table~\ref{tab:temporal}, plus frozen CLIP probes in
         Table~\ref{tab:probes}).
@@ -132,12 +132,14 @@ consistent negative verdict across all six 1-fps motion routes:
 \end{enumerate}
 
 Not a single route among R1--R6 satisfies our statistical acceptance criteria
-(Sec.~\ref{sec:metrics}). Pillar~II (Experiments~E5--E7) thus establishes a
-decisive conclusion that directly motivates Pillar~III: 1-fps camera movement
-causes an 8.5--10.0-point visual accuracy loss driven by 3-D framing rather than
-blur, and explicit 1-fps camera-warp compensation cannot fix it. Pillar~III
-(Experiments~E8--E9) now demonstrates how our hazard-aware score-space fusion
-framework (\textbf{MAF} and \textbf{MAF-Lite (Ours)}) resolves this failure.
+(Sec.~\ref{sec:metrics}). Pillar~II (Experiments~E5--E7) thus completes
+Contribution~\textbf{C3} with a decisive diagnostic verdict that directly
+motivates Contribution~\textbf{C4}: 1-fps camera movement causes an
+8.5--10.0-point visual accuracy loss driven by 3-D framing rather than blur,
+and explicit 1-fps camera-warp compensation cannot fix it. Pillar~III
+(Experiments~E8--E9) now validates our hazard law (\textbf{C1}) and real-time
+heterogeneous score-space fusion framework (\textbf{MAF} and \textbf{MAF-Lite
+(Ours)}, \textbf{C4}).
 
 \begin{table*}[!t]
 \centering\small
@@ -178,7 +180,7 @@ Eq.~\eqref{eq:ema}) outperforms learned 127-frame TCNs, a critical information
 fusion question arises: when the endoscope moves rapidly in Q5, why not use
 observed motion $m_t$ to down-weight corrupted high-motion frames via
 quality-discounted EMA ($S_2$, Eq.~\eqref{eq:mema}), as commonly recommended in
-multimodal fusion under degraded data~\cite{bai2025inffus,zhang2026inffus}?
+multimodal fusion under degraded data~\citep{bai2025inffus,zhang2026inffus}?
 Experiment~E8 tests our closed-form hazard--noise optimality law
 (Section~\ref{sec:method-filter}, Eqs.~\eqref{eq:hazard-mse}--\eqref{eq:excess-mse})
 directly across all 25 official backbone runs on CholecT50 (15 ResNet-50, 5
@@ -258,11 +260,12 @@ Fig.~\ref{fig:sota}c), and even degrading stationary Q5 frames ($88.2\%\to 79.0\
 $91.9\%\to 84.1\%$, $90.9\%\to 82.2\%$) by locking in stale pre-burst states.
 
 Experiment~E8 directly confirms our theoretical hazard law in
-Section~\ref{sec:method-filter} and validates the causal design of
-\textbf{MAF-Online (Ours)}: high-motion laparoscopic frames carry maximum state
-innovation and must never be discounted. Experiment~E9 now combines this
-hazard-aware temporal filtering with cross-family architectural diversity and
-hierarchical calibration to evaluate all proposed \textbf{MAF} and
+Section~\ref{sec:method-filter} (Contribution~\textbf{C1}) and validates the
+causal design of \textbf{MAF-Online (Ours)} (Contribution~\textbf{C4}):
+high-motion laparoscopic frames carry maximum state innovation and must never
+be discounted. Experiment~E9 now combines this hazard-aware temporal filtering
+with cross-family architectural diversity and hierarchical calibration to
+validate Contribution~\textbf{C4} across all proposed \textbf{MAF} and
 \textbf{MAF-Lite (Ours)} variants against neural sequence decoders and
 2022--2026 published state of the art.
 
@@ -619,12 +622,14 @@ strictly matched cross-validation splits and temporal causality modes:
         Swin-Base MoeCo-B ($41.7\%$) using only Tiny backbones at 45.0\,FPS.
 \end{itemize}
 
-Across all nine experiments, the title, abstract, theory, and empirical evidence
-converge cleanly: when the endoscope moves, video-rate \textbf{MAF-Track (Ours)}
-stabilizes continuous camera and instrument trajectories whenever camera velocity
-dominates organ drift, while 1-fps \textbf{MAF} and \textbf{MAF-Lite (Ours)}
-repair severe 3-D view-corruption losses and high-hazard transition drops to
-deliver real-time state-of-the-art surgical instrument and action recognition.
+Across all nine experiments, the title, abstract, theoretical laws (\textbf{C1}),
+and empirical evidence converge around one coherent thesis: when the endoscope
+moves, video-rate \textbf{MAF-Track (Ours)} (\textbf{C2}) stabilizes continuous
+camera and instrument trajectories whenever camera velocity dominates organ
+drift; at 1\,fps, 3-D viewpoint shifts rather than blur drive degradation and
+1-s warp fusion fails (\textbf{C3}); and flow-free heterogeneous \textbf{MAF}
+and \textbf{MAF-Lite (Ours)} (\textbf{C4}) repair high-motion errors and
+high-hazard transitions to set new real-time surgical recognition benchmarks.
 
 \begin{table*}[!t]
 \centering\small
@@ -638,19 +643,19 @@ deliver real-time state-of-the-art surgical instrument and action recognition.
 Method & Backbone & Split & Mode & $\mathrm{AP}_I \uparrow$ & $\mathrm{AP}_V \uparrow$ & $\mathrm{AP}_T \uparrow$ & $\mathrm{AP}_{IV} \uparrow$ & $\mathrm{AP}_{IT} \uparrow$ & $\mathrm{AP}_{IVT} \uparrow$ & Q5 $I \uparrow$\\
 \midrule
 \multicolumn{11}{l}{\emph{Published methods on the official CholecT50 5-fold cross-validation split (video-wise AP, \%)}}\\
-Tripnet~\cite{cholectriplet2021,nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 89.1{\tiny$\pm$1.7} & 58.8{\tiny$\pm$3.1} & 38.4{\tiny$\pm$1.3} & 32.7{\tiny$\pm$2.4} & 29.0{\tiny$\pm$0.8} & 25.3{\tiny$\pm$2.4} & --\\
-Attention Tripnet~\cite{nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 88.7{\tiny$\pm$1.3} & 61.1{\tiny$\pm$2.0} & 40.7{\tiny$\pm$3.2} & 33.1{\tiny$\pm$2.7} & 30.3{\tiny$\pm$1.6} & 27.2{\tiny$\pm$2.9} & --\\
-Rendezvous (RDV)~\cite{rendezvous2022,nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 89.4{\tiny$\pm$2.0} & 60.4{\tiny$\pm$2.8} & 40.3{\tiny$\pm$2.2} & 34.5{\tiny$\pm$2.8} & 31.8{\tiny$\pm$1.0} & 29.4{\tiny$\pm$2.5} & --\\
-DiffTriplet (RDV)~\cite{difftriplet2024} & ResNet-18 & 5-fold CV & Online causal & 92.6{\tiny$\pm$1.7} & 66.2{\tiny$\pm$2.1} & 45.0{\tiny$\pm$2.1} & 42.5{\tiny$\pm$4.3} & 42.4{\tiny$\pm$1.3} & 35.1{\tiny$\pm$2.7} & --\\
-DiffTriplet (RDV)~\cite{difftriplet2024} & ResNet-18 & 5-fold CV & Offline (diff.) & 94.0{\tiny$\pm$1.1} & 68.2{\tiny$\pm$2.2} & 46.3{\tiny$\pm$3.0} & 44.9{\tiny$\pm$4.8} & 44.7{\tiny$\pm$2.1} & 37.2{\tiny$\pm$3.7} & --\\
-DiffTriplet (SDSwin)~\cite{difftriplet2024} & SDSwin (ViT) & 5-fold CV & Offline (diff.) & 95.3{\tiny$\pm$1.4} & 70.9{\tiny$\pm$0.8} & 53.1{\tiny$\pm$2.6} & 46.4{\tiny$\pm$4.1} & \textbf{48.2}{\tiny$\pm$1.8} & 40.3{\tiny$\pm$2.5} & --\\
-Triplet Correlations~\cite{zou2025correlations} & Swin+Graph & 5-fold CV & Offline (seq.) & -- & -- & -- & -- & -- & \textbf{42.5} & --\\
+Tripnet~\citep{cholectriplet2021,nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 89.1{\tiny$\pm$1.7} & 58.8{\tiny$\pm$3.1} & 38.4{\tiny$\pm$1.3} & 32.7{\tiny$\pm$2.4} & 29.0{\tiny$\pm$0.8} & 25.3{\tiny$\pm$2.4} & --\\
+Attention Tripnet~\citep{nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 88.7{\tiny$\pm$1.3} & 61.1{\tiny$\pm$2.0} & 40.7{\tiny$\pm$3.2} & 33.1{\tiny$\pm$2.7} & 30.3{\tiny$\pm$1.6} & 27.2{\tiny$\pm$2.9} & --\\
+Rendezvous (RDV)~\citep{rendezvous2022,nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 89.4{\tiny$\pm$2.0} & 60.4{\tiny$\pm$2.8} & 40.3{\tiny$\pm$2.2} & 34.5{\tiny$\pm$2.8} & 31.8{\tiny$\pm$1.0} & 29.4{\tiny$\pm$2.5} & --\\
+DiffTriplet (RDV)~\citep{difftriplet2024} & ResNet-18 & 5-fold CV & Online causal & 92.6{\tiny$\pm$1.7} & 66.2{\tiny$\pm$2.1} & 45.0{\tiny$\pm$2.1} & 42.5{\tiny$\pm$4.3} & 42.4{\tiny$\pm$1.3} & 35.1{\tiny$\pm$2.7} & --\\
+DiffTriplet (RDV)~\citep{difftriplet2024} & ResNet-18 & 5-fold CV & Offline (diff.) & 94.0{\tiny$\pm$1.1} & 68.2{\tiny$\pm$2.2} & 46.3{\tiny$\pm$3.0} & 44.9{\tiny$\pm$4.8} & 44.7{\tiny$\pm$2.1} & 37.2{\tiny$\pm$3.7} & --\\
+DiffTriplet (SDSwin)~\citep{difftriplet2024} & SDSwin (ViT) & 5-fold CV & Offline (diff.) & 95.3{\tiny$\pm$1.4} & 70.9{\tiny$\pm$0.8} & 53.1{\tiny$\pm$2.6} & 46.4{\tiny$\pm$4.1} & \textbf{48.2}{\tiny$\pm$1.8} & 40.3{\tiny$\pm$2.5} & --\\
+Triplet Correlations~\citep{zou2025correlations} & Swin+Graph & 5-fold CV & Offline (seq.) & -- & -- & -- & -- & -- & \textbf{42.5} & --\\
 \midrule
 \multicolumn{11}{l}{\emph{Published methods on non-comparable single hold-out splits of CholecT50 (segregated for protocol fairness)}}\\
-Forest GCN~\cite{xi2022forestgcn} & R18+GCN & RDV split & Offline & 93.1 & 60.1 & 40.2 & 36.2 & 37.5 & 36.7 & --\\
-Chain-of-Look~\cite{xi2023chainoflook} & ViT+Prompt & RDV split & Offline & 94.1 & 62.5 & 41.9 & 41.7 & 39.5 & 38.2 & --\\
-MoeCo-T / MoeCo-B~\cite{moeco2026} & Swin-T / B & RDV split & Offline (MoE) & 93.7 / 95.1 & 66.2 / 69.5 & 50.4 / 49.7 & 44.1 / 48.7 & 44.1 / 46.2 & 39.5 / 40.5 & --\\
-MT4MTL-KD~\cite{mt4mtlkd2024} & Multi-teacher & Challenge & Online/seq. & 86.8 & 57.5 & 46.3 & -- & -- & 37.2 & --\\
+Forest GCN~\citep{xi2022forestgcn} & R18+GCN & RDV split & Offline & 93.1 & 60.1 & 40.2 & 36.2 & 37.5 & 36.7 & --\\
+Chain-of-Look~\citep{xi2023chainoflook} & ViT+Prompt & RDV split & Offline & 94.1 & 62.5 & 41.9 & 41.7 & 39.5 & 38.2 & --\\
+MoeCo-T / MoeCo-B~\citep{moeco2026} & Swin-T / B & RDV split & Offline (MoE) & 93.7 / 95.1 & 66.2 / 69.5 & 50.4 / 49.7 & 44.1 / 48.7 & 44.1 / 46.2 & 39.5 / 40.5 & --\\
+MT4MTL-KD~\citep{mt4mtlkd2024} & Multi-teacher & Challenge & Online/seq. & 86.8 & 57.5 & 46.3 & -- & -- & 37.2 & --\\
 \midrule
 \multicolumn{11}{l}{\emph{Single-backbone baselines \& strict online causal \textbf{MAF (Ours)} streaming on official CholecT50 5-fold CV (zero future frames)}}\\
 ResNet-50 (1-f baseline, 15 runs) & ResNet-50 & 5-fold CV & Online (1-f) & 89.0{\tiny$\pm$1.9} & 61.1{\tiny$\pm$1.4} & 41.0{\tiny$\pm$2.3} & 34.7{\tiny$\pm$3.1} & 32.5{\tiny$\pm$1.0} & 25.3{\tiny$\pm$1.9} & 80.7\\
@@ -685,17 +690,17 @@ ConvNeXt-T $+$ bi-EMA (1-BB baseline) & ConvNeXt-T & 5-fold CV & Offline & 95.4{
 Method & Backbone & Split & Mode & $\mathrm{AP}_I \uparrow$ & $\mathrm{AP}_V \uparrow$ & $\mathrm{AP}_T \uparrow$ & $\mathrm{AP}_{IV} \uparrow$ & $\mathrm{AP}_{IT} \uparrow$ & $\mathrm{AP}_{IVT} \uparrow$\\
 \midrule
 \multicolumn{10}{l}{\emph{Published methods on the official CholecT45 5-fold cross-validation split (2022--2026)}}\\
-Tripnet~\cite{cholectriplet2021,nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 89.9{\tiny$\pm$1.0} & 59.9{\tiny$\pm$0.9} & 37.4{\tiny$\pm$1.5} & 31.8{\tiny$\pm$4.1} & 27.1{\tiny$\pm$2.8} & 24.4{\tiny$\pm$4.7}\\
-Rendezvous (RDV)~\cite{rendezvous2022,nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 89.3{\tiny$\pm$2.1} & 62.0{\tiny$\pm$1.3} & 40.0{\tiny$\pm$1.4} & 34.0{\tiny$\pm$3.3} & 30.8{\tiny$\pm$2.1} & 29.4{\tiny$\pm$2.8}\\
-RiT~\cite{rit2023} & ResNet-18+Temp & 5-fold CV & Online (temp.) & 88.6{\tiny$\pm$2.6} & 64.0{\tiny$\pm$2.5} & 43.4{\tiny$\pm$1.4} & 38.3{\tiny$\pm$3.5} & 36.9{\tiny$\pm$1.0} & 29.7{\tiny$\pm$2.6}\\
-TDN (TripDis)~\cite{tdn2023} & ResNet-18+Dis & 5-fold CV & Online & 91.2{\tiny$\pm$1.9} & 65.3{\tiny$\pm$2.8} & 43.7{\tiny$\pm$1.6} & -- & -- & 33.8{\tiny$\pm$2.5}\\
-SelfD~\cite{selfd2023} & Swin-T/S/B Ens & 5-fold CV & Offline (Ens.) & -- & -- & -- & -- & -- & 38.5\\
-MT4MTL-KD~\cite{mt4mtlkd2024} & Multi-teacher & 5-fold CV & Offline (KD) & 93.9{\tiny$\pm$2.0} & \textbf{73.8}{\tiny$\pm$3.0} & 52.1{\tiny$\pm$3.7} & 46.5{\tiny$\pm$2.7} & 46.2{\tiny$\pm$2.2} & 38.9{\tiny$\pm$1.6}\\
-TERL-T / TERL-B~\cite{terl2024} & Swin-T / B & 5-fold CV & Offline & 93.1 / 93.5 & 71.1 / 72.8 & 48.9 / 51.3 & 44.9 / 47.0 & 41.9 / 45.7 & 35.7 / 38.9\\
-CurConMix-T / CurConMix-B~\cite{curconmix2025} & Swin-T / B & 5-fold CV & Offline & 90.4 / 90.9 & 67.8 / 68.3 & 48.3 / 49.8 & 43.3 / 45.2 & 43.3 / 45.1 & 37.7 / 39.1\\
-DiffTriplet (SDSwin)~\cite{difftriplet2024} & SDSwin (ViT) & 5-fold CV & Offline (diff.) & 95.1{\tiny$\pm$1.6} & 71.1{\tiny$\pm$1.3} & 51.7{\tiny$\pm$3.3} & 46.2{\tiny$\pm$3.9} & 47.4{\tiny$\pm$2.4} & 40.2{\tiny$\pm$1.9}\\
-MoeCo-T~\cite{moeco2026} & Swin-T & 5-fold CV & Offline (MoE) & 93.8{\tiny$\pm$2.1} & 72.1{\tiny$\pm$1.8} & 51.1{\tiny$\pm$5.1} & 47.5{\tiny$\pm$5.3} & 46.6{\tiny$\pm$2.2} & 40.5{\tiny$\pm$3.5}\\
-MoeCo-B / MoeCo-Ens~\cite{moeco2026} & Swin-B / T+B & 5-fold CV & Offline (MoE) & 94.5 / 94.7 & 72.9 / 72.5 & 51.5 / 52.3 & \textbf{48.4} / 47.8 & 46.6 / 47.7 & 41.7 / \textbf{42.6}\\
+Tripnet~\citep{cholectriplet2021,nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 89.9{\tiny$\pm$1.0} & 59.9{\tiny$\pm$0.9} & 37.4{\tiny$\pm$1.5} & 31.8{\tiny$\pm$4.1} & 27.1{\tiny$\pm$2.8} & 24.4{\tiny$\pm$4.7}\\
+Rendezvous (RDV)~\citep{rendezvous2022,nwoye2022splits} & ResNet-18 & 5-fold CV & Online (1-f) & 89.3{\tiny$\pm$2.1} & 62.0{\tiny$\pm$1.3} & 40.0{\tiny$\pm$1.4} & 34.0{\tiny$\pm$3.3} & 30.8{\tiny$\pm$2.1} & 29.4{\tiny$\pm$2.8}\\
+RiT~\citep{rit2023} & ResNet-18+Temp & 5-fold CV & Online (temp.) & 88.6{\tiny$\pm$2.6} & 64.0{\tiny$\pm$2.5} & 43.4{\tiny$\pm$1.4} & 38.3{\tiny$\pm$3.5} & 36.9{\tiny$\pm$1.0} & 29.7{\tiny$\pm$2.6}\\
+TDN (TripDis)~\citep{tdn2023} & ResNet-18+Dis & 5-fold CV & Online & 91.2{\tiny$\pm$1.9} & 65.3{\tiny$\pm$2.8} & 43.7{\tiny$\pm$1.6} & -- & -- & 33.8{\tiny$\pm$2.5}\\
+SelfD~\citep{selfd2023} & Swin-T/S/B Ens & 5-fold CV & Offline (Ens.) & -- & -- & -- & -- & -- & 38.5\\
+MT4MTL-KD~\citep{mt4mtlkd2024} & Multi-teacher & 5-fold CV & Offline (KD) & 93.9{\tiny$\pm$2.0} & \textbf{73.8}{\tiny$\pm$3.0} & 52.1{\tiny$\pm$3.7} & 46.5{\tiny$\pm$2.7} & 46.2{\tiny$\pm$2.2} & 38.9{\tiny$\pm$1.6}\\
+TERL-T / TERL-B~\citep{terl2024} & Swin-T / B & 5-fold CV & Offline & 93.1 / 93.5 & 71.1 / 72.8 & 48.9 / 51.3 & 44.9 / 47.0 & 41.9 / 45.7 & 35.7 / 38.9\\
+CurConMix-T / CurConMix-B~\citep{curconmix2025} & Swin-T / B & 5-fold CV & Offline & 90.4 / 90.9 & 67.8 / 68.3 & 48.3 / 49.8 & 43.3 / 45.2 & 43.3 / 45.1 & 37.7 / 39.1\\
+DiffTriplet (SDSwin)~\citep{difftriplet2024} & SDSwin (ViT) & 5-fold CV & Offline (diff.) & 95.1{\tiny$\pm$1.6} & 71.1{\tiny$\pm$1.3} & 51.7{\tiny$\pm$3.3} & 46.2{\tiny$\pm$3.9} & 47.4{\tiny$\pm$2.4} & 40.2{\tiny$\pm$1.9}\\
+MoeCo-T~\citep{moeco2026} & Swin-T & 5-fold CV & Offline (MoE) & 93.8{\tiny$\pm$2.1} & 72.1{\tiny$\pm$1.8} & 51.1{\tiny$\pm$5.1} & 47.5{\tiny$\pm$5.3} & 46.6{\tiny$\pm$2.2} & 40.5{\tiny$\pm$3.5}\\
+MoeCo-B / MoeCo-Ens~\citep{moeco2026} & Swin-B / T+B & 5-fold CV & Offline (MoE) & 94.5 / 94.7 & 72.9 / 72.5 & 51.5 / 52.3 & \textbf{48.4} / 47.8 & 46.6 / 47.7 & 41.7 / \textbf{42.6}\\
 \midrule
 \multicolumn{10}{l}{\emph{Proposed Motion-Aware Fusion methods (\textbf{Ours}) on the official CholecT45 5-fold split}}\\
 \textbf{MAF-Online (Ours, primary)} & R50+CNX+Swin & 5-fold CV & Online causal & 95.8{\tiny$\pm$1.2} & 71.8{\tiny$\pm$1.5} & 51.9{\tiny$\pm$4.6} & 46.4{\tiny$\pm$4.6} & 46.8{\tiny$\pm$3.3} & 39.4{\tiny$\pm$3.1}\\
@@ -716,13 +721,13 @@ MoeCo-B / MoeCo-Ens~\cite{moeco2026} & Swin-B / T+B & 5-fold CV & Offline (MoE) 
 \setlength{\tabcolsep}{3.8pt}
 \footnotesize
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccc|llccccc}
+\begin{tabular}{llccccc@{\hspace{1.2em}}llccccc}
 \toprule
-\multicolumn{7}{c|}{\textbf{(A) Equal-budget ($M=3$), subset \& operator ablations ($\uparrow$)}} & \multicolumn{7}{c}{\textbf{(B) Temporal filter families ($\uparrow$) \& Q5 calibration ($\downarrow$)}}\\
+\multicolumn{7}{c}{\textbf{(A) Equal-budget ($M=3$), subset \& operator ablations ($\uparrow$)}} & \multicolumn{7}{c}{\textbf{(B) Temporal filter families ($\uparrow$) \& Q5 calibration ($\downarrow$)}}\\
 \cmidrule(lr){1-7}\cmidrule(lr){8-14}
 Configuration & Spec & $\mathrm{AP}_I \uparrow$ & $\mathrm{AP}_V \uparrow$ & $\mathrm{AP}_T \uparrow$ & $\mathrm{AP}_{IVT} \uparrow$ & Q5 $I \uparrow$ & Filter / Model & Mode & $\mathrm{AP}_I \uparrow$ & $\mathrm{AP}_V \uparrow$ & Q5 All $\uparrow$ & Q5 Trans $\uparrow$ & Q5 Stat $\uparrow$\\
 \midrule
-\multicolumn{7}{l|}{\emph{Backbone subsets (all with offline bi-EMA $+$ hCal)}} & \multicolumn{7}{l}{\emph{Temporal filter families on identical 3-BB fused scores}}\\
+\multicolumn{7}{l}{\emph{Backbone subsets (all with offline bi-EMA $+$ hCal)}} & \multicolumn{7}{l}{\emph{Temporal filter families on identical 3-BB fused scores}}\\
 ResNet-50 (1 seed) & $M{=}1$ & 93.89 & 66.60 & 45.68 & 34.87 & 88.11 & Single-frame fused & 1-f & 93.34 & 68.45 & 86.97 & 84.22 & 87.63\\
 3$\times$ResNet-50 (Homog.) & $M{=}3$ & 94.62 & 68.00 & 47.96 & 34.71 & 90.21 & Motion-disc.\ $S_2^-$ ($m_0{=}30$) & Online & 91.80 & 68.10 & 78.17 & 54.84 & 83.28\\
 ConvNeXt-T (1 seed) & $M{=}1$ & 95.42 & 71.24 & 51.79 & 38.36 & 91.30 & Causal Median & Online & 92.73 & 68.62 & 85.22 & 59.33 & 90.57\\
@@ -733,7 +738,7 @@ R50 $+$ Swin-T & $M{=}2$ & 95.40 & 71.09 & 49.57 & 39.98 & 90.75 & \textbf{Hazar
 \textbf{MAF (Ours, Het.\ R+C+S)} & $M{=}3$ & 95.92 & \textbf{72.05} & 52.09 & 38.96 & \textbf{91.47} & Offline Gaussian & Offline & 95.78 & 71.98 & 91.25 & 81.74 & 93.05\\
 \textbf{MAF-Offline (Ours, Full)} & $M{=}5$ & \textbf{95.93} & 71.87 & \textbf{52.99} & 39.61 & 91.45 & \textbf{Offline bi-EMA (Ours)} & Offline & \textbf{96.10} & \textbf{71.98} & \textbf{91.91} & \textbf{84.03} & \textbf{93.39}\\
 \cmidrule(lr){1-7}\cmidrule(lr){8-14}
-\multicolumn{7}{l|}{\emph{Cross-backbone fusion operators on \textbf{MAF-Offline (Ours)}}} & \multicolumn{7}{l}{\emph{High-motion Q5 ($>58.3$\,px/s) calibration reliability ($\downarrow$)}}\\
+\multicolumn{7}{l}{\emph{Cross-backbone fusion operators on \textbf{MAF-Offline (Ours)}}} & \multicolumn{7}{l}{\emph{High-motion Q5 ($>58.3$\,px/s) calibration reliability ($\downarrow$)}}\\
 Uniform probability & 0-param & \textbf{96.02} & \textbf{72.45} & 52.84 & 39.37 & -- & Recognizer & Mode & $I$ Brier $\downarrow$ & $I$ ECE $\downarrow$ & $V$ Brier $\downarrow$ & $V$ ECE $\downarrow$ & All $I$ Br.\ $\downarrow$\\
 Geometric logit pool & 0-param & 95.92 & 71.63 & 53.29 & \textbf{40.26} & -- & ResNet-50 (1-f) & 1-f & 0.0389 & 0.0207 & 0.0508 & 0.0298 & 0.0314\\
 Temp.-calibrated prob. & Val $T$ & 95.97 & 72.07 & \textbf{53.70} & 39.05 & -- & ConvNeXt-T (1-f) & 1-f & 0.0334 & 0.0175 & 0.0466 & 0.0277 & 0.0256\\
