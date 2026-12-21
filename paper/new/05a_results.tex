@@ -31,7 +31,7 @@ corresponding to 5.4\% of 480-px frame height); 61.0\% of pairs (CI
 56.9--61.2\%) exceed 20\,px, 25\% exceed 49.3\,px, and 10\% exceed 89.5\,px
 (99th percentile 231\,px). Notably, apparent displacement more than doubles
 when no surgical instrument is visible in the field (median 50.2\,px across the
-11\% tool-absent pairs vs.\ 24.6\,px when at least one tool is present),
+8.3\% tool-absent pairs vs.\ 24.6\,px when at least one tool is present),
 confirming clinically that camera assistants actively pan and reframe the
 endoscope during instrument withdrawals and insertions. Across all 50 surgeries,
 per-video median motion lies within a narrow 22.7--28.1\,px interquartile range
@@ -131,7 +131,7 @@ of pairs).}
 \subsection{Velocity dominance and 20-Hz MAF-Track trajectory stabilization on StereoMIS (Experiment~E2)}\label{sec:e2}
 %------------------------------------------------------------------------------
 
-High spatial coherence $c_4$ in Experiment~E1 proves only that tissue pixels
+High spatial coherence $c_4$ in Experiment~E1 shows only that tissue pixels
 move together, not that their shared motion reflects the physical camera. To
 test our velocity-dominance condition $v_{\mathrm{cam}}>v_{\mathrm{tis}}$
 (Eq.~\eqref{eq:vel-dom}) against true 3-D camera ground truth and evaluate how
@@ -183,7 +183,7 @@ that directly confirm our dual-regime design:
         negative skill across every motion band below 50\,px ($-0.62$, $-0.42$,
         $-0.38$, and $-0.02$ over 0--10, 10--20, 20--30, and 30--50\,px, which
         account for 75.5\% of all CholecT50 pairs, with 56.7\% below 30\,px)
-        and become beneficial (0.43 and 0.71) only across the fastest 24.6\% of
+        and become beneficial (0.43 and 0.71) only across the fastest 24.5\% of
         pairs ($\ge 50$\,px).
   \item \emph{\textbf{MAF-Track (Ours)} increases 1-s fast-camera skill fifteen-fold without deep optical flow.}
         By chaining 20-Hz classical Shi--Tomasi + LK + gated RANSAC steps,
@@ -283,7 +283,7 @@ instrument centroid path (ATE reduced from 388.5\,px down to 90.7\,px).
 \textbf{(c)}~5-s trajectory skill ($\uparrow$) across all, moving, and fast
 StereoMIS windows. \textbf{(d)}~SimTraj-Bench 6-class surgical motion
 recognition accuracy ($\uparrow$) at fast level $L3$: \textbf{MAF-Track} raises
-accuracy from 50.0--54.4\% to 84.4--92.8\%, approaching the 96.1--96.7\% oracle
+accuracy from 51.7--58.3\% to 85.0--93.9\%, approaching the 91.1--97.8\% oracle
 upper bound.}
 \label{fig:trajectory}
 \end{figure*}
@@ -364,7 +364,7 @@ limits on two-frame camera estimation:
         the exact same ordering (\ref{app:controls}).
 \end{enumerate}
 
-Experiment~E3 proves that two-frame 1-fps camera estimation cannot be fixed by
+Experiment~E3 shows that two-frame 1-fps camera estimation cannot be fixed by
 foreground tool masking or two-frame stillness segmentation, leaving residual
 warp errors of 10--26\,px across realistic clinical regimes. Experiment~E4 next
 determines how sensitive downstream motion classifiers are to such residual warp
@@ -466,10 +466,10 @@ classifying the six surgical instrument action patterns at $L3$, raw
 camera-frame trajectories stall at $53.3$--$57.8\%$ (\emph{follows} training)
 and $50.0$--$58.9\%$ (\emph{independent} training). Applying
 \textbf{MAF-Track (Ours)} increases ($\uparrow$) 6-class recognition accuracy by
-\textbf{+28.9 to +44.4 percentage points}, reaching \textbf{93.3\%}
+\textbf{+24.4 to +43.3 percentage points}, reaching \textbf{93.3\%}
 (\emph{independent}), \textbf{86.7\%} (\emph{follows}), and \textbf{90.0\%}
 (\emph{anti}) under \emph{follows} training (\textbf{94.4\%}, \textbf{83.3\%},
-and \textbf{91.1\%} under \emph{independent}; policy-averaged $84.4$--$92.8\%$,
+and \textbf{91.1\%} under \emph{independent}; policy-averaged $85.0$--$93.9\%$,
 Fig.~\ref{fig:trajectory}d), closely approaching the $91.1$--$97.8\%$ oracle
 ceiling across all steering regimes.
 

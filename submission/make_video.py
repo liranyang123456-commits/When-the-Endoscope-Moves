@@ -133,7 +133,8 @@ def main():
     if rc != 0:
         raise RuntimeError(f"Video encode failed with code {rc}")
 
-    out_mp4 = HERE / "video.mp4"
+    import os
+    out_mp4 = Path(os.environ["VIDEO_OUT"]) if os.environ.get("VIDEO_OUT") else HERE / "video.mp4"
     subprocess.run(
         [
             FF, "-y", "-loglevel", "error",

@@ -121,8 +121,8 @@ def build():
         ("ResNet-50 (1-f)",       np.array(iq["r50_single"]) * 100,           "--^", "#DC2626", 1.6),
         ("Swin-T (1-f)",          np.array(iq["swin_single"]) * 100,          "--s", "#2563EB", 1.6),
         ("ConvNeXt-T (1-f)",      np.array(iq["convnext_single"]) * 100,      "--o", "#D97706", 1.6),
-        ("MAF-Online (3-BB EMA)",   np.array(iq["fused3_online_ema"]) * 100,    "-D",  "#0D9488", 2.1),
-        ("MAF-Offline (3-BB bi-EMA)", np.array(iq["fused3_offline_bi_ema"]) * 100,"-o",  "#1D3E63", 2.2),
+        ("MAF-Full Online (M5)",   np.array(iq["fused3_online_ema"]) * 100,    "-D",  "#0D9488", 2.1),
+        ("MAF-Full Offline (M5)",  np.array(iq["fused3_offline_bi_ema"]) * 100,"-o",  "#1D3E63", 2.2),
     ]
     for lbl, vals, fmt, col, lw in curves:
         ax.plot(x5, vals, fmt, color=col, lw=lw, ms=4.5, mec="white", mew=0.6, label=lbl, zorder=4)
@@ -134,7 +134,7 @@ def build():
     ax.set_ylim(78.5, 98.2)
     ax.set_ylabel("Per-Fold Instrument AP (%)", fontsize=8.2)
     ax.set_xlabel("RAFT 1-s Camera Motion Quintile (px at 480-px height)", fontsize=7.8)
-    ax.set_title("(b) Cross-Architecture Degradation & 3-Backbone Recovery", fontsize=8.7, fontweight="bold", pad=5)
+    ax.set_title("(b) Cross-Architecture Degradation & MAF-Full (M5) Recovery", fontsize=8.7, fontweight="bold", pad=5)
     ax.legend(loc="lower left", ncol=2, fontsize=6.6, frameon=True, facecolor="white", edgecolor="#CBD5E1")
 
     # =========================================================================

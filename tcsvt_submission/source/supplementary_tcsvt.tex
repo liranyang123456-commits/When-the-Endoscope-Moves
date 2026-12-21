@@ -1,0 +1,596 @@
+% -----------------------------------------------------------------------------
+% Supplementary Material
+% When the Endoscope Moves: Dual-Regime Motion-Aware Fusion for Surgical
+% Instrument and Action Recognition
+% Target journal: IEEE Transactions on Circuits and Systems for Video Technology
+% Build: pdflatex supplementary_tcsvt && bibtex supplementary_tcsvt
+%        && pdflatex supplementary_tcsvt && pdflatex supplementary_tcsvt
+% -----------------------------------------------------------------------------
+\documentclass[journal]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage{stfloats}
+\usepackage{xurl}
+\usepackage{cite}
+\usepackage[expansion=false]{microtype}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\graphicspath{{figs/}{../figs/}}
+
+% ---- Supplementary "S" numbering for sections, tables and figures ----------
+% Figure numbers follow the order the figure environments appear in this source
+% file; the order below is aligned one-to-one with the figure cross-references
+% in the main paper (Fig. S1 .. Fig. S11).
+\renewcommand{\thesection}{S-\Roman{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\setcounter{section}{0}
+\setcounter{table}{0}
+\setcounter{figure}{0}
+
+\newcommand{\Rset}{\mathcal{R}}
+\newcommand{\Om}{\Omega}
+
+\begin{document}
+
+\title{Supplementary Material: When the Endoscope Moves: Dual-Regime Motion-Aware Fusion for Surgical Instrument and Action Recognition}
+
+\author{Ranyang~Li,~Nan~Wei,~Zhipeng~Lin,~Xiaodong~Guo,~Wufeng~Liu,~and~Chao~Fan}
+
+\markboth{IEEE Transactions on Circuits and Systems for Video Technology (Supplementary Material)}%
+{Li \MakeLowercase{\textit{et al.}}: When the Endoscope Moves (Supplementary Material)}
+
+\maketitle
+
+\begin{abstract}
+This supplement provides implementation and dataset details, the out-of-fold
+(OOF) upper-bound analysis, an itemized list of the eleven methodological
+safeguards that keep the diagnostic audits leak-free, and the complete numerical
+tables and figures referenced from the main paper. All table, figure, and
+section numbers carry an ``S'' prefix; cross-references to the main paper retain
+their original (non-prefixed) numbers. A narrated demonstration is provided as
+Supplementary Video~S1.
+\end{abstract}
+
+% =============================================================================
+\section{Implementation and Dataset Details}\label{sec:impl}
+% =============================================================================
+Table~\ref{tab:notation} collects the main symbols used throughout the MAF
+formulation. All CholecT50/CholecT45 experiments follow the official 5-fold
+video-wise cross-validation (CV) protocol with video-wise average precision
+(AP). Frame backbones (ResNet-50, ConvNeXt-T, Swin-T) are evaluated at $448^2$
+resolution; latency is measured in \texttt{bf16}, batch~1, on one NVIDIA
+A100-40GB GPU (Table~\ref{tab:neural_eff}). Simulator~v3 (SimTraj) L3 clips
+(Fig.~\ref{fig:simshow}) provide controlled camera-policy shifts
+(independent / follows / anti) used for the Route~R1 flow-probe study
+(Table~\ref{tab:policy}, Fig.~\ref{fig:policy}). StereoMIS porcine robotic
+sequences (CC~BY-NC-SA~4.0) supply the real camera/tool trajectory evaluation
+(Fig.~\ref{fig:traj}). Motion quintiles Q1--Q5 are defined by per-frame median
+RAFT flow magnitude, with Q5 corresponding to $>58.3$\,px/s.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_simulator_showcase.pdf}
+\caption{Representative SimTraj (Simulator~v3) L3 clips, eroded apertures, and
+tool/organ masks used for the controlled camera-policy studies.}
+\label{fig:simshow}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_real_motion.pdf}
+\caption{Real endoscopic camera-motion statistics motivating the dual-regime
+sampling principle.}
+\label{fig:realmotion}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_trajectory.pdf}
+\caption{Real StereoMIS camera and tool trajectory reconstruction under
+MAF-Track vs.\ baselines (5-s windows).}
+\label{fig:traj}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_identifiability.pdf}
+\caption{Identifiability of the plane-induced homography on the stabilized still
+set $\Rset\cap L$, illustrating the Gauss--Markov spatial-support bound.}
+\label{fig:ident}
+\end{figure}
+
+\begin{table*}[!t]
+\centering\small
+\caption{Main symbols used in the MAF formulation.}
+\label{tab:notation}
+\setlength{\tabcolsep}{4.5pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll@{\hspace{1.2em}}ll}
+\toprule
+Symbol & Meaning & Symbol & Meaning\\
+\midrule
+$\Om\subset\mathbb{R}^2$, $R_{\Om}$ & Eroded endoscope aperture; radius bound of $\Om$ and stabilized domain & $y_t\in\{0,1\}$, $T$ & Ground-truth class label at frame $t$; frames per video\\
+$I_t, x, \tilde{x}$ & Frame $t$, pixel $(x_1,x_2)^\top$, homogeneous $(x_1,x_2,1)^\top$ & $M$, $\mathbf{w}\in\Delta^{M-1}$ & Number of fused backbones; simplex fusion weights\\
+$\pi(\mathbf{z})$ & Projection $(z_1/z_3, z_2/z_3)^\top$, $z_3>0$ & $p_t^{(k)}, \ell_t^{(k)}, p_t^{(\mathbf{w})}$ & Backbone-$k$ probability, logit; fused probability\\
+$K, A, \mathbf{c}, f_{\max}$ & Intrinsics, $\mathrm{diag}(f_x,f_y)$, principal point, $\max(f_x,f_y)$ & $\eta_t^{(k)}, \Sigma(m), \rho_{kl}(m)$ & Backbone residual, residual second-moment matrix, correlation\\
+$(R,\mathbf{b})\in\mathrm{SE}(3)$ & Camera rotation and translation $\mathbf{b}=(b_1,b_2,b_3)^\top$ & $\sigma_k^2(m), \bar\sigma^2(m), \sigma^2_{\mathbf{w}}(m)$ & Backbone MSE, common MSE (symmetric case), fused MSE\\
+$Z, Z', Z_{\mathrm{pl}}$ & Depth at $t-1$, depth at $t$, reference-plane depth & $m_t, m_0$ & Median flow magnitude; discounting scale (baselines only)\\
+$\mathbf{n}, d_0, \Delta\rho(x)$ & Plane normal, plane distance (frame $t-1$), inverse-depth relief & $q_t, a, a_t$ & Filtered score; constant and time-varying EMA gain\\
+$H\in\mathcal{H}, \mathbf{h}\in\mathbb{R}^8$ & Plane-induced homography (up to scale), parameters with $H_{33}=1$ & $e_t, V_{t-1}(m)$ & Fused observation residual; prior filtered MSE\\
+$F, F_{\mathrm{cam}}$ & Observed optical flow; camera-induced flow & $\delta^2(m), a_t^*(m)$ & Transition hazard $\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$; optimal gain\\
+$W_H, S_{\mathrm{par}}$ & Homography warp $\pi(H\tilde{x})-x$; depth parallax & $\Delta a$, $m_{\mathrm{hi}}$ & Hazard-boost increment and motion threshold of $S_2^+$\\
+$S, \varepsilon, \sigma_\varepsilon^2$ & Non-planar scene flow, flow noise, per-axis noise variance & $q_t^{\mathrm{fwd}}, q_t^{\mathrm{bwd}}, q_t^{\mathrm{bi}}, h_s^{\mathrm{bi}}$ & Forward, backward, bidirectional EMA; bi-EMA impulse response\\
+$\Rset, \alpha, L, n_{\Rset}$ & Still set, still ratio $|\Rset|/|\Om|$, sample lattice, $|\Rset\cap L|$ & $q_t^{\mathrm{ms}}, a_{\mathrm{slow}}, a_{\mathrm{fast}}, \beta_{\mathrm{ms}}$ & Multi-scale bi-EMA score, gains, blend weight\\
+$J_{\Rset}, \lambda_{\min}, \lambda_{\max}, \kappa$ & Warp Jacobian on $\Rset\cap L$, eigenvalues of $J_{\Rset}^\top J_{\Rset}$, condition no. & $\mathcal{F}_a$ & Stage-3 temporal filter applied with gain(s) $a$\\
+$N(H), \epsilon_{\mathrm{in}}, \mathcal{M}_{\mathrm{tis}}, H_{\mathcal{M}}$ & Inlier count, inlier threshold, drifting tissue, drift homography & $\tilde\ell_{t,j}$ & Stage-3-filtered fused triplet logit\\
+$\mathrm{err}(\hat H)$ & Mean endpoint error of $W_{\hat H}$ against $W_H$ on $\Om\cap L$ & $S_{t,j}^{\mathrm{cons}}, S_{t,j}^{\mathrm{hcal}}, S_{t,j}^{\mathrm{RTAD}}, S_{t,j}^{\mathrm{blend}}$ & Factorized, calibrated, RTAD, and blended triplet scores\\
+$v_{\mathrm{cam}}, v_{\mathrm{tis}}, f_s, r_{\max}$ & Camera image speed, tissue drift speed, sampling rate, search radius & $\gamma, \lambda, g_0$ & Baseline exponent; prob./logit blend; direct-evidence exponent\\
+$\hat{H}_s, \hat{H}_{t\leftarrow 0}, \hat{H}_{0\leftarrow t}$ & Step-$s$ estimate, chained forward warp, inverse warp & $(\omega_I,\omega_V,\omega_T), \mu_j$ & Component exponents; unseen-class attenuation\\
+$\epsilon_s, \sigma_{\mathrm{step}}, \underline{\lambda}_0$ & Step residual, its RMS size, lower bound on third coordinate & $\beta_{\mathrm{rtad}}$ & RTAD blend weight\\
+$u_t^{\mathrm{cam}}, u_t^{\mathrm{tis}}, \hat{u}_t^{\mathrm{tis}}$ & Camera-frame, reference-plane tissue-frame, stabilized tool point & $(i,v), (i,r)$ & Instrument--verb and instrument--target pair indices\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+Table~\ref{tab:policy} (steering axis A6 of the simulator, Fig.~\ref{fig:policy})
+reports the controlled camera-policy shift experiment on Simulator~v3.
+
+\begin{table}[!t]
+\centering\small
+\caption{Controlled camera-policy shift (steering axis A6) on Simulator~v3
+(Route~R1, RAFT flow): 6-class surgical verb accuracy ($\uparrow$ higher is
+better; mean $\pm$ sd across 3 seeds, chance $=0.167$) of a linear probe on 16-d
+tool-region flow across four warp-compensation levels (parentheses: residual ego
+error in px, $\downarrow$ lower is better).}
+\label{tab:policy}
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+Training policy & Flow compensation (ego error $\downarrow$) & Indep.\ acc.\ $\uparrow$ & Follows acc.\ $\uparrow$ & Anti acc.\ $\uparrow$\\
+\midrule
+\multirow{4}{*}{Follows}
+ & Raw uncompensated flow & 0.233{\tiny$\pm$.003} & 0.263{\tiny$\pm$.001} & 0.187{\tiny$\pm$.002}\\
+ & Learned StillNet warp (25.9\,px) & 0.251{\tiny$\pm$.003} & 0.267{\tiny$\pm$.001} & 0.219{\tiny$\pm$.001}\\
+ & Blind RANSAC warp (20.8\,px) & 0.277{\tiny$\pm$.001} & 0.267{\tiny$\pm$.002} & 0.245{\tiny$\pm$.001}\\
+ & Oracle true camera warp (0\,px) & \textbf{0.286}{\tiny$\pm$.002} & \textbf{0.281}{\tiny$\pm$.003} & \textbf{0.282}{\tiny$\pm$.004}\\
+\midrule
+\multirow{4}{*}{Independent}
+ & Raw uncompensated flow & 0.249{\tiny$\pm$.001} & 0.238{\tiny$\pm$.001} & 0.253{\tiny$\pm$.001}\\
+ & Learned StillNet warp (19.5\,px) & 0.256{\tiny$\pm$.003} & 0.253{\tiny$\pm$.002} & 0.267{\tiny$\pm$.002}\\
+ & Blind RANSAC warp (14.8\,px) & 0.286{\tiny$\pm$.004} & 0.253{\tiny$\pm$.001} & 0.261{\tiny$\pm$.003}\\
+ & Oracle true camera warp (0\,px) & \textbf{0.288}{\tiny$\pm$.001} & \textbf{0.273}{\tiny$\pm$.004} & \textbf{0.294}{\tiny$\pm$.004}\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% =============================================================================
+\section{Out-of-Fold Upper-Bound Analysis}\label{sec:oof}
+% =============================================================================
+The controlled 1-fps fusion audit (Tables~\ref{tab:temporal}--\ref{tab:pretext},
+Fig.~\ref{fig:audit}) is summarized here; the steering-axis A6 study is shown in
+Fig.~\ref{fig:policy}. To test whether the 127-frame causal TCN trails
+one-parameter causal EMA due to in-fold backbone memorization (safeguard~11 in
+Sec.~\ref{sec:pitfalls}), we trained the identical TCN architecture on
+131-dimensional out-of-fold (OOF) single-frame logits across the five official
+folds. Because OOF generators on training videos overlap outer test videos
+unless nested $5\times 4$ cross-validation is executed, this diagnostic run
+provides an empirical upper bound under nested leakage analysis.
+
+Trained on OOF logits alone, the TCN achieves $90.31\pm 2.18\%$ video-wise
+instrument AP, remaining below both the feature-level TCN ($91.8\%$) and
+constant causal EMA ($92.9\%$). With low-dimensional logit inputs, appending raw
+16-d pooled RAFT flow lifts instrument AP by $+0.86$ points (to $91.17\%$, 4/5
+folds, $p=0.04$; $+0.31$ over within-video shuffle, 36/50 videos, $p=0.001$),
+whereas subtracting the fitted camera warp \emph{erases} 0.41 points of that
+gain (to $90.76\%$, 1/5 folds; 17/50 videos, $p=0.003$). Raw flow magnitude thus
+acts merely as an absence-of-instrument prior during rapid camera repositioning
+(Fig.~\ref{fig:motioninst}(c)), which camera-warp subtraction removes, and every
+OOF-logit TCN variant remains at least 1.7~AP below parameter-free causal score
+filtering. Per-instrument behavior, including the hardest \texttt{scissors}
+class, is detailed in Table~\ref{tab:per-inst}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_action_recognition.pdf}
+\caption{Fusion-audit visualization (Tables~\ref{tab:temporal}--\ref{tab:probes}):
+per-verb AP in calm (Q1) vs.\ fast motion (Q5), macro verb/triplet AP across
+RAFT quintiles, and cross-architecture residual-error decorrelation.}
+\label{fig:audit}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_policy.pdf}
+\caption{Steering-axis A6 camera-policy visualization on Simulator~v3,
+complementing Table~\ref{tab:policy}.}
+\label{fig:policy}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_sim_blur.pdf}
+\caption{Exposure-blur analysis on CholecT50 inside the eroded aperture (24~px),
+showing that 3-D viewpoint shift rather than motion blur (only 7\% of loss)
+drives recognition degradation.}
+\label{fig:blur}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_motion_instrument.pdf}
+\caption{Motion--instrument coupling and temporal filtering state.
+(a)--(b)~instrument prevalence and AP across motion quintiles;
+(c)~EMA/bi-EMA filtering states, where raw flow magnitude acts as an
+absence-of-instrument prior under stale states during rapid camera
+repositioning.}
+\label{fig:motioninst}
+\end{figure}
+
+% =============================================================================
+\section{Eleven Methodological Safeguards}\label{sec:pitfalls}
+% =============================================================================
+The diagnostic audits (Tables~\ref{tab:temporal}--\ref{tab:pretext}) rely on the
+following eleven safeguards to prevent optimistic bias and ensure every negative
+verdict is credible:
+\begin{enumerate}
+  \item \textbf{Aperture masking.} All pretext and recognition pairs are
+        processed inside a 24-px eroded fixed endoscope aperture, blocking the
+        trivial $0.28$ rim-reading shortcut (Table~\ref{tab:pretext}).
+  \item \textbf{Unfiltered RANSAC metrics.} Blind RANSAC warp errors are
+        reported without discarding failed fits, so ego-error figures
+        (Table~\ref{tab:policy}) are not survivorship-biased.
+  \item \textbf{Interior displacement.} Test-time 2-D stress shifts are applied
+        inside the eroded aperture (0--16\,px at 240-px height; 0--32\,px at
+        480-px scale) to isolate planar translation from rim cropping
+        (stress-test rows, Table~\ref{tab:audit}).
+  \item \textbf{Calibrated step distributions.} Synthetic camera-warp steps
+        match the calibrated RMS step size $\sigma_{\mathrm{step}}$ of real
+        sequences rather than arbitrary magnitudes.
+  \item \textbf{Verified pretext tasks.} Pretext learnability is verified
+        (validation corner error $0.35$, $0.24$, $0.17$ of identity) before any
+        downstream claim, confirming the encoder actually learned ego-motion
+        (Table~\ref{tab:pretext}).
+  \item \textbf{Leak-free validation tuning.} All EMA gains, simplex weights,
+        and hierarchical-calibration parameters are tuned on inner validation
+        folds only, never on the outer test fold
+        (Tables~\ref{tab:neural_eff},~\ref{tab:ablation_fusion}).
+  \item \textbf{Zero-motion baselines.} Every motion route is compared against a
+        matched zero-motion / appearance-only control and a temporally shuffled
+        control (Table~\ref{tab:temporal}).
+  \item \textbf{Official video-wise AP.} Scoring uses the official CholecT50/T45
+        5-fold video-wise AP protocol, avoiding frame-wise leakage across
+        train/test videos.
+  \item \textbf{Avoiding Farneback saturation.} Dense flow uses RAFT rather than
+        Farneback, which saturates under large endoscopic displacements and
+        would distort motion-quintile assignment.
+  \item \textbf{Kinematic clock alignment.} StereoMIS kinematic and video clocks
+        are explicitly aligned before trajectory-error evaluation
+        (Fig.~\ref{fig:traj}).
+  \item \textbf{Avoiding overfitted in-fold sequence heads.} Learned temporal
+        heads are additionally evaluated on OOF logits (Sec.~\ref{sec:oof}) to
+        confirm they do not benefit from memorized in-fold training trajectories
+        ($0.965$--$0.999$ training AP vs.\ $0.80$--$0.89$ validation AP).
+\end{enumerate}
+
+% =============================================================================
+% Fusion-audit tables S3--S6
+% =============================================================================
+\begin{table*}[!t]
+\centering\small
+\caption{Controlled audit of 1-fps appearance-plus-motion fusion inside a
+127-frame causal dilated TCN on CholecT50 (Route~R4; official 5-fold CV,
+video-wise AP in \%, $\uparrow$ higher is better; mean across 5 folds $\times$ 3
+seeds on frozen ResNet-50 seed-0 features). $\Delta$ columns report paired
+instrument AP changes (folds won/5, exact paired $t$-test $p$), with verb AP
+changes in brackets.}
+\label{tab:temporal}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcclll}
+\toprule
+Temporal model / fused 1-fps stream & Instr.\ AP (\%) $\uparrow$ & Verb AP (\%) $\uparrow$ & Matched control & $\Delta$ vs.\ control $\uparrow$ & $\Delta$ vs.\ shuffled $\uparrow$\\
+\midrule
+Single-frame ResNet-50 baseline (seed 0) & 89.2 & 61.5 & \multicolumn{1}{c}{--} & \multicolumn{1}{c}{--} & \multicolumn{1}{c}{--} \\
+Parameter-free constant causal score EMA ($S_1$) & \textbf{92.9} & \textbf{65.2} & \multicolumn{1}{c}{--} & \multicolumn{1}{c}{--} & \multicolumn{1}{c}{--} \\
+\midrule
+Causal TCN, appearance features only (control) & 91.8 & 64.3 & \multicolumn{1}{c}{--} & \multicolumn{1}{c}{--} & \multicolumn{1}{c}{--} \\
+\quad $+$ raw pooled RAFT flow (16-d) & 91.9 & 64.0 & appearance & $+0.05$ (3/5, .61) [$-0.29$] & $-0.07$ (2/5, .51) [$-0.27$] \\
+\quad $+$ pooled flow, 1-s camera warp subtracted & 91.9 & 64.0 & raw flow & $+0.01$ (3/5, .86) [$-0.01$] & $+0.01$ (3/5, .82) [$+0.08$] \\
+\quad $+$ spatial $6\times 6$ grid flow (84-d) & 91.8 & 64.2 & appearance & $-0.01$ (2/5, .89) [$-0.05$] & \multicolumn{1}{c}{--} \\
+\quad $+$ grid flow, 1-s camera warp subtracted & 91.8 & 64.5 & raw grid & $-0.03$ (3/5, .62) [$+0.33$] & $+0.00$ (2/5, .96) [$+0.26$] \\
+\quad $+$ pooled flow, warp subtracted only $\ge$50\,px & 91.9 & 64.1 & raw flow & $-0.00$ (2/5, .98) [$+0.09$] & \multicolumn{1}{c}{--} \\
+\quad $+$ 8-DOF homography parameters (8-d) & 91.8 & 64.4 & \multicolumn{1}{c}{--} & \multicolumn{1}{c}{--} & $-0.04$ (2/5, .66) [$+0.35$] \\
+\quad $+$ pair motion summary statistics (19-d) & 91.9 & 64.5 & appearance & $+0.07$ (3/5, .51) [$+0.20$] & $+0.16$ (5/5, .07) [$+0.07$] \\
+\quad $+$ FiLM feature gate from motion statistics & 91.7 & 64.7 & appearance & $-0.10$ (0/5, .02) [$+0.40$] & $-0.00$ (1/5, .88) [$+0.36$] \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[!t]
+\centering\small
+\caption{End-to-end audit of camera-motion pretraining and warp-augmentation
+routes (Routes~R3, R5, R6) on CholecT50 (5 video folds, pooled test-fold global
+AP, $\uparrow$ higher is better). $\Delta$Instr.\ reports paired
+route-minus-control change, 95\% CI half-width, paired $t$-test $p$, and folds
+won. Parentheses in R5 indicate validation pretext error ratio ($\downarrow$).
+The bottom block reports the interior 2-D planar-shift test-time stress test.}
+\label{tab:audit}
+\setlength{\tabcolsep}{5pt}
+\footnotesize
+\begin{tabular}{llcccc}
+\toprule
+Route & End-to-end experimental condition & Instr.\ AP $\uparrow$ & Verb AP $\uparrow$ & Triplet AP $\uparrow$ & $\Delta$Instr.\ [95\% CI] $\uparrow$, $p$, folds\\
+\midrule
+\multicolumn{6}{l}{\emph{ResNet-18 6-channel pair recognizer (3 seeds per fold)}}\\
+Control & Direct ImageNet initialization (baseline) & \textbf{0.807}{\tiny$\pm$.031} & \textbf{0.513}{\tiny$\pm$.031} & \textbf{0.145}{\tiny$\pm$.016} & \multicolumn{1}{c}{--}\\
+R5 & Fixed-aperture ego pretraining (err.\ 0.35) & 0.805 & 0.504 & 0.143 & $-0.003$ [$\pm.011$], .52, 2/5\\
+R5$'$ & Fixed-aperture ego pretraining (err.\ 0.24) & 0.796 & 0.493 & 0.144 & $-0.011$ [$\pm.032$], .39, 2/5\\
+R5$''$ & Stronger ego pretraining (err.\ 0.17) & 0.690 & 0.435 & 0.124 & $-0.118$ [$\pm.025$], ${<}.001$, 0/5\\
+R6 & Synthetic camera-motion augmentation & 0.779 & 0.493 & 0.137 & $-0.028$ [$\pm.024$], .029, 0/5\\
+\midrule
+\multicolumn{6}{l}{\emph{StillNet U-Net architecture recognizer (1 seed per fold)}}\\
+Control & Random initialization (baseline) & \textbf{0.565} & \textbf{0.354} & 0.078 & \multicolumn{1}{c}{--}\\
+R3 & Simulator ego-decoupling initialization & 0.559 & 0.348 & \textbf{0.080} & $-0.005$ [$\pm.011$], .25, 1/5\\
+\midrule
+\multicolumn{6}{l}{\emph{Test-time stress test under injected 2-D planar camera shift, 0\,px $\to$ 16\,px (fixed eroded aperture)}}\\
+Control & Unaugmented ResNet-18 pair & \multicolumn{4}{r}{0.721 $\to$ 0.713 ($\Delta = -0.009$)}\\
+R6 & Camera-motion-augmented ResNet-18 pair & \multicolumn{4}{r}{0.728 $\to$ 0.724 ($\Delta = -0.004$)}\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[!t]
+\centering\small
+\caption{Linear probes on frozen visual and motion representations across 5
+video folds of CholecT50 (macro AP, fold mean; between-fold sd 0.002--0.020).
+Decoupling routes R4 and R2 are compared directly against matched controls.}
+\label{tab:probes}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccc}
+\toprule
+Feature representation & Instr.\ AP $\uparrow$ & Verb AP $\uparrow$ & Triplet AP $\uparrow$\\
+\midrule
+CLIP frame embedding (2{,}112-d)~\cite{radford2021} & 0.4140 & 0.2748 & 0.0571\\
+Pooled RAFT flow, $6\times 6$ grid descriptor (84-d) & 0.2654 & 0.1689 & 0.0272\\
+CLIP $+$ grid flow descriptor (84-d) & 0.4191 & 0.2765 & 0.0577\\
+CLIP $+$ pooled flow descriptor (16-d) & 0.4178 & 0.2775 & 0.0576\\
+\midrule
+\multicolumn{4}{l}{\emph{Route R4: structured flow after 1-s camera compensation}}\\
+\quad CLIP $+$ pooled flow, blind RANSAC warp removed & 0.4159 & 0.2750 & 0.0576\\
+\quad CLIP $+$ grid flow, blind RANSAC warp removed & 0.4152 & 0.2756 & 0.0571\\
+\quad CLIP $+$ pooled flow, warp removed $\ge$50\,px & 0.4151 & 0.2747 & 0.0572\\
+\quad CLIP $+$ grid flow rel.\ to dominant homography & 0.4187 & 0.2769 & 0.0576\\
+\midrule
+\multicolumn{4}{l}{\emph{Route R2: simulator-trained decoupling encoder features}}\\
+\quad CLIP $+$ simulator-trained encoder (128-d) & 0.4330 & 0.2848 & 0.0611\\
+\quad CLIP $+$ random-weights encoder, identical arch.\ (ctrl) & 0.4392 & 0.2875 & 0.0608\\
+\quad Simulator-trained encoder alone (128-d) & 0.3496 & 0.2242 & 0.0463\\
+\quad Random-weights encoder alone (128-d, ctrl) & 0.3629 & 0.2289 & 0.0469\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[!t]
+\centering\small
+\caption{Pretext learnability for fixed-aperture injected camera warps (val.\
+corner error / identity on 30k fold-0 pairs). Fixed eroded borders block the
+0.28 rim-reading shortcut.}
+\label{tab:pretext}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcc}
+\toprule
+Pretraining configuration & Steps & Val.\ err.\ / id.\ $\downarrow$\\
+\midrule
+Learning rate $3\times 10^{-5}$ & 4{,}000 & 0.30\\
+Learning rate $10^{-4}$ & 4{,}000 & 0.20\\
+Learning rate $3\times 10^{-4}$ & 4{,}000 & 0.17\\
+Learning rate $10^{-3}$ & 4{,}000 & 0.13\\
+Learning rate $10^{-4}$ & 8{,}000 & 0.15\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---- scissors per-instrument (S7 table) ----
+\begin{table*}[!t]
+\centering\small
+\caption{Per-instrument pooled AP ($\uparrow$) and ROC-AUC ($\uparrow$) in the
+lowest (Q1) and highest (Q5) RAFT motion quintiles on CholecT50 across three
+visual backbone families: ResNet-50 (15 runs), ConvNeXt-T (5 folds), and Swin-T
+(5 folds), comparing single-frame ($S_0$) and constant causal EMA ($S_1$). The
+hardest \texttt{scissors} class is listed last.}
+\label{tab:per-inst}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccccc}
+\toprule
+ & \multicolumn{4}{c}{ResNet-50 (15 runs) $\uparrow$} & \multicolumn{4}{c}{ConvNeXt-T (5 folds) $\uparrow$} & \multicolumn{4}{c}{Swin-T (5 folds) $\uparrow$}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+Instrument (Q1$\to$Q5 prev.) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($S_1$)\\
+\midrule
+\texttt{grasper} (72.6$\to$65.0\%) & .978 & .947 & .955 & .945$\to$.907 (.923) & .984 & .953 & .963 & .958$\to$.920 (.934) & .985 & .957 & .963 & .959$\to$.922 (.935)\\
+\texttt{hook} (62.8$\to$36.0\%) & .980 & .947 & .956 & .982$\to$.975 (.983) & .987 & .957 & .963 & .986$\to$.980 (.986) & .983 & .954 & .955 & .984$\to$.980 (.984)\\
+\texttt{bipolar} (8.8$\to$5.4\%) & .913 & .757 & .849 & .980$\to$.937 (.979) & .950 & .847 & .905 & .987$\to$.965 (.988) & .954 & .825 & .896 & .990$\to$.955 (.985)\\
+\texttt{clipper} (3.5$\to$2.8\%) & .936 & .805 & .887 & .993$\to$.969 (.993) & .967 & .871 & .917 & .997$\to$.989 (.996) & .957 & .854 & .908 & .999$\to$.989 (.996)\\
+\texttt{irrigator} (3.5$\to$6.0\%) & .793 & .746 & .813 & .968$\to$.939 (.970) & .900 & .809 & .863 & .985$\to$.960 (.980) & .898 & .831 & .880 & .990$\to$.963 (.982)\\
+\texttt{scissors} (2.6$\to$1.7\%) & .757 & .553 & .669 & .962$\to$.907 (.969) & .832 & .671 & .770 & .972$\to$.936 (.984) & .832 & .615 & .705 & .973$\to$.938 (.978)\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+% ---- 12-row statistics (S8 table) ----
+\begin{table*}[!t]
+\centering\small
+\caption{Paired statistical hypothesis tests for temporal filtering and
+\textbf{MAF (Ours)} multi-backbone fusion on CholecT50 (official 5-fold
+video-wise AP, $\uparrow$ higher gain $\Delta$ is better). Fold-level tests
+report paired mean gain $\Delta$ (\%), exact 95\% Student-$t$ CI half-width
+($\mathrm{df}=4$), folds won, $t$-statistic, and two-sided $p$; video-level
+tests report mean gain across all 50 surgeries, videos improved, and
+$2\times 10^4$-draw sign-flip permutation $p_{\mathrm{perm}}$.}
+\label{tab:stats}
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccc}
+\toprule
+ & & \multicolumn{4}{c}{Fold-level paired $t$-test ($n=5$)} & \multicolumn{3}{c}{Video-level sign-flip ($n=50$)}\\
+\cmidrule(lr){3-6}\cmidrule(lr){7-9}
+Paired experimental contrast & Metric & $\Delta \pm \text{CI}_{95}$ (\%) $\uparrow$ & Folds $\uparrow$ & $t$ & $p$-value & $\Delta_{\mathrm{vid}}$ (\%) $\uparrow$ & Videos $\uparrow$ & $p_{\mathrm{perm}}$\\
+\midrule
+ResNet-50: causal EMA ($S_1$) vs.\ single frame & Instr.\ AP & $+3.49 \pm 0.37$ & 5/5 & $26.04$ & $1.29\times 10^{-5}$ & $+3.36$ & 47/50 & $5.0\times 10^{-5}$\\
+ResNet-50: motion-disc.\ $S_2$ vs.\ const.\ $S_1$ & Instr.\ AP & $-0.14 \pm 0.13$ & 1/5 & $-2.88$ & $0.0450$ & $-0.12$ & 9/50 & $2.0\times 10^{-4}$\\
+ConvNeXt-T: causal EMA ($S_1$) vs.\ single frame & Instr.\ AP & $+2.37 \pm 0.41$ & 5/5 & $16.21$ & $8.47\times 10^{-5}$ & $+2.18$ & 44/50 & $5.0\times 10^{-5}$\\
+Swin-T: causal EMA ($S_1$) vs.\ single frame & Instr.\ AP & $+2.53 \pm 0.70$ & 5/5 & $9.98$ & $5.66\times 10^{-4}$ & $+2.41$ & 43/50 & $5.0\times 10^{-5}$\\
+2-backbone online vs.\ R50 3-seed $+$ EMA & Instr.\ AP & $+1.13 \pm 0.42$ & 5/5 & $7.43$ & $0.0018$ & $+1.13$ & 42/50 & $5.0\times 10^{-5}$\\
+2-backbone online vs.\ ConvNeXt-T $+$ EMA & Instr.\ AP & $+0.19 \pm 0.10$ & 5/5 & $5.26$ & $0.0062$ & $+0.19$ & 34/50 & $0.1086$\\
+\textbf{MAF-Online (Ours)} vs.\ R50 3-seed $+$ EMA & Instr.\ AP & $+1.42 \pm 0.76$ & 5/5 & $5.19$ & $0.0066$ & $+1.47$ & 43/50 & $5.0\times 10^{-5}$\\
+\textbf{MAF-Online (Ours)} vs.\ Swin-T $+$ EMA & Instr.\ AP & $+0.87 \pm 1.00$ & 4/5 & $2.40$ & $0.0740$ & $+0.85$ & 40/50 & $5.0\times 10^{-5}$\\
+\textbf{MAF-Online (Ours)} vs.\ ConvNeXt-T $+$ EMA & Instr.\ AP & $+0.48 \pm 0.59$ & 5/5 & $2.28$ & $0.0847$ & $+0.53$ & 37/50 & $0.0206$\\
+\textbf{MAF-Offline (Ours)} vs.\ \textbf{MAF-Online (Ours)} & Instr.\ AP & $+0.72 \pm 0.76$ & 5/5 & $2.63$ & $0.0584$ & $+0.70$ & 38/50 & $1.0\times 10^{-4}$\\
+\textbf{MAF-Online (Ours)}: factorized cons.\ vs.\ direct & Triplet AP & $+1.96 \pm 3.06$ & 3/5 & $1.78$ & $0.1502$ & $+0.78$ & 27/50 & $5.0\times 10^{-5}$\\
+\textbf{MAF-Offline (Ours)}: factorized cons.\ vs.\ direct & Triplet AP & $+1.99 \pm 2.50$ & 4/5 & $2.21$ & $0.0921$ & $+0.83$ & 30/50 & $6.5\times 10^{-4}$\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+% ---- neural efficiency ablation (S9 table) ----
+\begin{table*}[!t]
+\centering\small
+\caption{Leak-free comparison of proposed \textbf{MAF / MAF-Lite (Ours)}
+variants against trained neural temporal and relational sequence decoders on
+identical 3-backbone outputs across CholecT50 and CholecT45 (official 5-fold CV,
+video-wise AP in \%, $\uparrow$ higher is better), with A100-40GB model
+complexity and batch-1 latency ($\downarrow$).}
+\label{tab:neural_eff}
+\setlength{\tabcolsep}{3.5pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
+\toprule
+ & & \multicolumn{4}{c}{CholecT50 (5-fold CV, video-wise AP \%) $\uparrow$} & \multicolumn{4}{c}{CholecT45 (5-fold CV, video-wise AP \%) $\uparrow$}\\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+Temporal / relational method & Mode & $\mathrm{AP}_I \uparrow$ & $\mathrm{AP}_V \uparrow$ & $\mathrm{AP}_{IT} \uparrow$ & $\mathrm{AP}_{IVT} \uparrow$ & $\mathrm{AP}_I \uparrow$ & $\mathrm{AP}_V \uparrow$ & $\mathrm{AP}_{IT} \uparrow$ & $\mathrm{AP}_{IVT} \uparrow$\\
+\midrule
+\multicolumn{10}{l}{\emph{Trained neural sequence and relational decoders on identical 3-backbone frame outputs (baselines)}}\\
+MS-TCN (2-stage, TeCNO-style) & Online & 82.24{\tiny$\pm$2.02} & 56.00{\tiny$\pm$2.86} & 25.10{\tiny$\pm$1.59} & 20.05{\tiny$\pm$1.68} & 83.08{\tiny$\pm$2.29} & 57.10{\tiny$\pm$3.74} & 26.33{\tiny$\pm$0.74} & 21.27{\tiny$\pm$1.37}\\
+MS-TCN (2-stage, TeCNO-style) & Offline & 84.11{\tiny$\pm$4.13} & 58.50{\tiny$\pm$3.36} & 26.85{\tiny$\pm$1.92} & 20.78{\tiny$\pm$2.15} & 85.07{\tiny$\pm$4.28} & 60.06{\tiny$\pm$3.78} & 27.52{\tiny$\pm$2.70} & 21.60{\tiny$\pm$2.47}\\
+Causal GRU (2-layer, $h{=}256$) & Online & 94.06{\tiny$\pm$1.69} & 69.23{\tiny$\pm$2.09} & 41.47{\tiny$\pm$0.67} & 34.24{\tiny$\pm$2.11} & 94.43{\tiny$\pm$1.48} & 70.16{\tiny$\pm$1.24} & 42.45{\tiny$\pm$1.19} & 35.39{\tiny$\pm$1.51}\\
+BiGRU (2-layer, $h{=}256$) & Offline & 94.02{\tiny$\pm$1.82} & 69.43{\tiny$\pm$2.27} & 41.37{\tiny$\pm$0.55} & 34.38{\tiny$\pm$1.98} & 94.43{\tiny$\pm$1.67} & 70.29{\tiny$\pm$1.34} & 42.43{\tiny$\pm$1.30} & 35.51{\tiny$\pm$1.40}\\
+Bi-Transformer (2-layer, 6-head) & Offline & 93.99{\tiny$\pm$1.83} & 69.00{\tiny$\pm$2.15} & 41.59{\tiny$\pm$0.58} & 34.52{\tiny$\pm$2.14} & 94.37{\tiny$\pm$1.64} & 69.80{\tiny$\pm$1.23} & 42.66{\tiny$\pm$1.13} & 35.72{\tiny$\pm$1.51}\\
+RTAD (standalone graph decoder) & Online & 94.06{\tiny$\pm$1.73} & 69.26{\tiny$\pm$2.22} & 42.13{\tiny$\pm$0.98} & 35.11{\tiny$\pm$2.88} & 94.45{\tiny$\pm$1.56} & 70.16{\tiny$\pm$1.30} & 42.93{\tiny$\pm$1.11} & 35.99{\tiny$\pm$2.15}\\
+RTAD (standalone graph decoder) & Offline & 94.00{\tiny$\pm$1.67} & 69.48{\tiny$\pm$2.27} & 42.20{\tiny$\pm$0.88} & 35.32{\tiny$\pm$2.72} & 94.41{\tiny$\pm$1.52} & 70.41{\tiny$\pm$1.33} & 43.08{\tiny$\pm$1.26} & 36.31{\tiny$\pm$1.97}\\
+\midrule
+\multicolumn{10}{l}{\emph{Proposed Motion-Aware Fusion variants (\textbf{Ours}, validation-calibrated score filtering + hierarchical calibration)}}\\
+\textbf{MAF-Online (Ours, 3-BB)} & Online & 95.21{\tiny$\pm$1.30} & 70.65{\tiny$\pm$2.29} & 45.84{\tiny$\pm$3.37} & 38.34{\tiny$\pm$4.06} & 95.76{\tiny$\pm$1.19} & 71.79{\tiny$\pm$1.53} & 46.84{\tiny$\pm$3.25} & 39.36{\tiny$\pm$3.10}\\
+\textbf{MAF-Lite Online (Ours, 2-BB)} & Online & 95.25{\tiny$\pm$1.54} & 70.56{\tiny$\pm$1.68} & 46.40{\tiny$\pm$2.80} & 38.98{\tiny$\pm$3.64} & 95.80{\tiny$\pm$1.46} & 71.88{\tiny$\pm$1.26} & 47.48{\tiny$\pm$2.94} & 40.15{\tiny$\pm$2.68}\\
+\textbf{MAF-Online + RTAD (Ours)} & Online & 95.43{\tiny$\pm$1.52} & 71.28{\tiny$\pm$2.18} & 46.75{\tiny$\pm$3.47} & 38.86{\tiny$\pm$4.61} & 95.98{\tiny$\pm$1.36} & 72.37{\tiny$\pm$1.56} & 47.62{\tiny$\pm$3.33} & 39.85{\tiny$\pm$3.55}\\
+\textbf{MAF-Offline (Ours, 3-BB)} & Offline & 95.93{\tiny$\pm$1.44} & 71.87{\tiny$\pm$1.84} & 47.48{\tiny$\pm$3.47} & 39.61{\tiny$\pm$4.20} & 96.47{\tiny$\pm$1.19} & 73.19{\tiny$\pm$1.12} & 48.77{\tiny$\pm$3.33} & 40.97{\tiny$\pm$3.34}\\
+\textbf{MAF-Offline MS (Ours, primary)} & Offline & \textbf{96.05}{\tiny$\pm$1.44} & \textbf{72.12}{\tiny$\pm$2.30} & 47.37{\tiny$\pm$2.97} & 39.86{\tiny$\pm$3.51} & \textbf{96.59}{\tiny$\pm$1.10} & 73.28{\tiny$\pm$1.72} & 48.60{\tiny$\pm$3.18} & 41.03{\tiny$\pm$2.76}\\
+\textbf{MAF-Offline + RTAD (Ours)} & Offline & 96.00{\tiny$\pm$1.49} & 72.07{\tiny$\pm$2.20} & 47.42{\tiny$\pm$3.31} & 39.52{\tiny$\pm$4.01} & 96.55{\tiny$\pm$1.10} & \textbf{73.30}{\tiny$\pm$1.42} & 48.58{\tiny$\pm$3.32} & 40.77{\tiny$\pm$3.08}\\
+\textbf{MAF-Lite Offline (Ours, 2-BB)} & Offline & 95.88{\tiny$\pm$1.49} & 71.77{\tiny$\pm$1.27} & \textbf{47.84}{\tiny$\pm$3.16} & \textbf{40.38}{\tiny$\pm$3.57} & 96.42{\tiny$\pm$1.22} & 73.29{\tiny$\pm$1.28} & \textbf{49.06}{\tiny$\pm$3.00} & \textbf{41.73}{\tiny$\pm$2.54}\\
+\midrule
+\multicolumn{10}{l}{\emph{A100-40GB latency ($\downarrow$) \& FPS ($\uparrow$) at $448^2$ (\texttt{bf16}, batch 1):} ResNet-50: 23.78M, 7.83\,ms (127.7\,FPS); ConvNeXt-T: 27.92M, 6.93\,ms (144.4\,FPS); Swin-T: 27.62M, 15.29\,ms (65.4\,FPS);}\\
+\multicolumn{10}{l}{\textbf{MAF-Lite (Ours, 2-BB)}: 55.54M, \textbf{22.22\,ms} (\textbf{45.0\,FPS}); \textbf{MAF (Ours, 3-BB)}: 79.32M, 30.05\,ms (33.3\,FPS); 5-model ensemble: 126.88M, 45.7\,ms (21.9\,FPS); EMA/hCal: $<0.01$\,ms.}\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+% ---- internal ablation + calibration (S10 table) ----
+\begin{table*}[!t]
+\centering\small
+\caption{Systematic internal ablations of \textbf{MAF (Ours)} on CholecT50
+(official 5-fold CV, leak-free validation tuning). Arrows denote metric
+desirability: AP ($\uparrow$ higher is better) and Brier / 15-bin ECE
+calibration error ($\downarrow$ lower is better). FiLM motion gating follows the
+general conditioning formulation~\cite{perez2018film}.}
+\label{tab:ablation_fusion}
+\setlength{\tabcolsep}{3.8pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc@{\hspace{1.2em}}llccccc}
+\toprule
+\multicolumn{7}{c}{\textbf{(A) Equal-budget ($M=3$), subset \& operator ablations ($\uparrow$)}} & \multicolumn{7}{c}{\textbf{(B) Temporal filter families ($\uparrow$) \& Q5 calibration ($\downarrow$)}}\\
+\cmidrule(lr){1-7}\cmidrule(lr){8-14}
+Configuration & Spec & $\mathrm{AP}_I \uparrow$ & $\mathrm{AP}_V \uparrow$ & $\mathrm{AP}_T \uparrow$ & $\mathrm{AP}_{IVT} \uparrow$ & Q5 $I \uparrow$ & Filter / Model & Mode & $\mathrm{AP}_I \uparrow$ & $\mathrm{AP}_V \uparrow$ & Q5 All $\uparrow$ & Q5 Trans $\uparrow$ & Q5 Stat $\uparrow$\\
+\midrule
+\multicolumn{7}{l}{\emph{Backbone subsets (all with offline bi-EMA $+$ hCal)}} & \multicolumn{7}{l}{\emph{Temporal filter families on identical 3-BB fused scores}}\\
+ResNet-50 (1 seed) & $M{=}1$ & 93.89 & 66.60 & 45.68 & 34.87 & 88.11 & Single-frame fused & 1-f & 93.34 & 68.45 & 86.97 & 84.22 & 87.63\\
+3$\times$ResNet-50 (Homog.) & $M{=}3$ & 94.62 & 68.00 & 47.96 & 34.71 & 90.21 & Motion-disc.\ $S_2^-$ ($m_0{=}30$) & Online & 91.80 & 68.10 & 78.17 & 54.84 & 83.28\\
+ConvNeXt-T (1 seed) & $M{=}1$ & 95.42 & 71.24 & 51.79 & 38.36 & 91.30 & Causal Median & Online & 92.73 & 68.62 & 85.22 & 59.33 & 90.57\\
+Swin-T (1 seed) & $M{=}1$ & 95.29 & 70.74 & 49.84 & 40.02 & 90.63 & Causal Boxcar & Online & 94.98 & 69.91 & 89.58 & 71.25 & 92.43\\
+R50 $+$ ConvNeXt-T & $M{=}2$ & 95.45 & 70.86 & 51.98 & 37.83 & 91.35 & \textbf{Causal EMA ($S_1$, Ours)} & Online & 95.31 & 70.70 & 90.05 & 76.65 & 92.45\\
+R50 $+$ Swin-T & $M{=}2$ & 95.40 & 71.09 & 49.57 & 39.98 & 90.75 & \textbf{Hazard Boost ($S_2^+$, Ours)} & Online & 95.35 & 70.32 & 90.09 & \textbf{81.86} & 91.71\\
+\textbf{MAF-Lite (Ours, C+S)} & $M{=}2$ & 95.88 & 71.77 & 52.87 & \textbf{40.38} & 91.44 & Offline Sym.\ Boxcar & Offline & 95.46 & 71.11 & 90.83 & 80.34 & 92.70\\
+\textbf{MAF (Ours, Het.\ R+C+S)} & $M{=}3$ & 95.92 & \textbf{72.05} & 52.09 & 38.96 & \textbf{91.47} & Offline Gaussian & Offline & 95.78 & 71.98 & 91.25 & 81.74 & 93.05\\
+\textbf{MAF-Offline (Ours, Full)} & $M{=}5$ & \textbf{95.93} & 71.87 & \textbf{52.99} & 39.61 & 91.45 & \textbf{Offline bi-EMA (Ours)} & Offline & \textbf{96.10} & \textbf{71.98} & \textbf{91.91} & \textbf{84.03} & \textbf{93.39}\\
+\cmidrule(lr){1-7}\cmidrule(lr){8-14}
+\multicolumn{7}{l}{\emph{Cross-backbone fusion operators on \textbf{MAF-Offline (Ours)}}} & \multicolumn{7}{l}{\emph{High-motion Q5 ($>58.3$\,px/s) calibration reliability ($\downarrow$)}}\\
+Uniform probability & 0-param & \textbf{96.02} & \textbf{72.45} & 52.84 & 39.37 & -- & Recognizer & Mode & $I$ Brier $\downarrow$ & $I$ ECE $\downarrow$ & $V$ Brier $\downarrow$ & $V$ ECE $\downarrow$ & All $I$ Br.\ $\downarrow$\\
+Geometric logit pool & 0-param & 95.92 & 71.63 & 53.29 & \textbf{40.26} & -- & ResNet-50 (1-f) & 1-f & 0.0389 & 0.0207 & 0.0508 & 0.0298 & 0.0314\\
+Temp.-calibrated prob. & Val $T$ & 95.97 & 72.07 & \textbf{53.70} & 39.05 & -- & ConvNeXt-T (1-f) & 1-f & 0.0334 & 0.0175 & 0.0466 & 0.0277 & 0.0256\\
+Entropy-weighted prob. & 0-param & 96.01 & 71.64 & 52.74 & 38.47 & -- & Swin-T (1-f) & 1-f & 0.0343 & 0.0208 & 0.0476 & 0.0312 & 0.0264\\
+Max pooling & 0-param & 95.43 & 71.50 & 51.09 & 37.57 & -- & \textbf{MAF (Ours, 1-f)} & 1-f & 0.0300 & \textbf{0.0080} & 0.0423 & 0.0152 & 0.0229\\
+Rank averaging & 0-param & 94.04 & 69.22 & 51.18 & 34.25 & -- & \textbf{MAF-Online (Ours)} & Online & 0.0283 & 0.0146 & 0.0393 & 0.0055 & \textbf{0.0212}\\
+\textbf{Simplex prob.\ (Ours, def.)} & Val $\mathbf{w}$ & 95.93 & 71.87 & 52.99 & 39.61 & -- & \textbf{MAF-Offline (Ours)} & Offline & \textbf{0.0279} & 0.0231 & \textbf{0.0389} & \textbf{0.0051} & 0.0214\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+% =============================================================================
+% Figures S9 (gallery), S10 and S11 (ablation curves)
+% =============================================================================
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_action_gallery.pdf}
+\caption{Qualitative gallery of six surgical action verbs under camera
+ego-motion, comparing single-frame predictions against
+\textbf{MAF-Offline (Ours)}.}
+\label{fig:gallery}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_ablation.pdf}
+\caption{Internal ablation curves of \textbf{MAF (Ours)} on CholecT50
+(official 5-fold CV), part~1: (a)~equal-budget ($M=3$) homogeneous vs.\
+heterogeneous fusion and 7-subset architecture ablation; (b)~eight temporal
+filter families on high-motion Q5 stationary vs.\ transition frames, confirming
+that \emph{Hazard Boost} $S_2^+$ lifts Q5 transitions to 81.9\% vs.\ 54.8\% for
+motion-discounted $S_2^-$.}
+\label{fig:ablation_a}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_ablation.pdf}
+\caption{Internal ablation curves of \textbf{MAF (Ours)} on CholecT50
+(official 5-fold CV), part~2: (c)~high-motion Q5 calibration reliability (Brier
+and 15-bin ECE, $\downarrow$), showing a $6\times$ reduction in verb ECE;
+(d)~temporal-gain sensitivity across $a\in[0.05,1.0]$, exhibiting a stable
+plateau over $a\in[0.20,0.55]$.}
+\label{fig:ablation_b}
+\end{figure*}
+
+\FloatBarrier
+\paragraph*{Supplementary Video S1} A narrated video demonstration of MAF-Track
+camera/tool trajectory stabilization and MAF-Online recognition under rapid
+endoscopic motion is available at the project page.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs_supp}
+
+\end{document}

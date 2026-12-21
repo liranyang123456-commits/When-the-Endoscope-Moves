@@ -1,7 +1,10 @@
 """Slide definitions: exact 3.0s for all non-video slides, remaining ~5m42s dedicated to 9 dynamic experimental video sequences."""
 
+import os
+BLIND = os.environ.get("BLIND", "0") == "1"  # double-anonymized review build
+
 TITLE_MAIN = "When the Endoscope Moves"
-TITLE_SUB = "Motion-Aware Fusion for Surgical Instrument and Action Recognition"
+TITLE_SUB = "Dual-Regime Motion-Aware Fusion for Surgical Instrument and Action Recognition"
 FULL_TITLE = f"{TITLE_MAIN}: {TITLE_SUB}"
 
 AUTHORS = "Ranyang Li*, Nan Wei, Zhipeng Lin, Xiaodong Guo, Wufeng Liu, and Chao Fan"
@@ -11,27 +14,32 @@ AFFIL = (
     "State Key Laboratory of VR Technology and Systems, Beihang University"
 )
 GITHUB = "https://github.com/liranyang123456-commits/When-the-Endoscope-Moves"
+if BLIND:
+    AUTHORS = "Anonymous authors (double-anonymized review)"
+    CORR_LINE = " "
+    AFFIL = " "
+    GITHUB = "[released upon acceptance]"
 
 T50_HDR = ["Method (CholecT50, 5-fold)", "Mode", "I", "V", "T", "IV", "IT", "IVT"]
 T50 = [
     ["Rendezvous (2022)", "Online", "89.4", "60.4", "40.3", "34.5", "31.8", "29.4"],
     ["DiffTriplet-RDV (2024)", "Online", "92.6", "66.2", "45.0", "42.5", "42.4", "35.1"],
-    ["Ours: 3-BB EMA + RTAD", "Online", "95.4", "71.3", "51.8", "45.7", "46.8", "38.9"],
+    ["Ours: MAF-Full Online + RTAD (M5)", "Online", "95.4", "71.3", "51.8", "45.7", "46.8", "38.9"],
     ["DiffTriplet-SDSwin (2024)", "Offline", "95.3", "70.9", "53.1", "46.4", "48.2", "40.3"],
     ["Triplet Correlations (2025)", "Offline", "-", "-", "-", "-", "-", "42.5"],
-    ["Ours: 3-BB MS bi-EMA + hCal", "Offline", "96.1", "72.1", "53.1", "46.5", "47.4", "39.9"],
-    ["Ours: CNX+Swin bi-EMA + hCal", "Offline", "95.9", "71.8", "52.9", "46.6", "47.8", "40.4"],
+    ["Ours: MAF-Full MS bi-EMA + hCal (M5)", "Offline", "96.1", "72.1", "53.1", "46.5", "47.4", "39.9"],
+    ["Ours: MAF-Lite bi-EMA + hCal (M2)", "Offline", "95.9", "71.8", "52.9", "46.6", "47.8", "40.4"],
 ]
 
 T45_HDR = ["Method (CholecT45, 5-fold)", "Mode", "I", "V", "T", "IV", "IT", "IVT"]
 T45 = [
     ["RiT (2023)", "Online", "88.6", "64.0", "43.4", "38.3", "36.9", "29.7"],
     ["TDN (2023)", "Online", "91.2", "65.3", "43.7", "-", "-", "33.8"],
-    ["Ours: 3-BB EMA + RTAD", "Online", "96.0", "72.4", "52.1", "46.5", "47.6", "39.9"],
+    ["Ours: MAF-Full Online + RTAD (M5)", "Online", "96.0", "72.4", "52.1", "46.5", "47.6", "39.9"],
     ["DiffTriplet-SDSwin (2024)", "Offline", "95.1", "71.1", "51.7", "46.2", "47.4", "40.2"],
     ["MoeCo-B / MoeCo-Ens (2026)", "Offline", "94.5/94.7", "72.9/72.5", "51.5/52.3", "48.4/47.8", "46.6/47.7", "41.7/42.6"],
-    ["Ours: 3-BB MS bi-EMA + hCal", "Offline", "96.6", "73.3", "53.6", "47.1", "48.6", "41.0"],
-    ["Ours: CNX+Swin bi-EMA + hCal", "Offline", "96.4", "73.3", "53.3", "47.5", "49.1", "41.7"],
+    ["Ours: MAF-Full MS bi-EMA + hCal (M5)", "Offline", "96.6", "73.3", "53.6", "47.1", "48.6", "41.0"],
+    ["Ours: MAF-Lite bi-EMA + hCal (M2)", "Offline", "96.4", "73.3", "53.3", "47.5", "49.1", "41.7"],
 ]
 
 SLIDES = [
@@ -199,6 +207,6 @@ SLIDES = [
             "Two-regime solution: 20-Hz warp chaining (-60.1% cam ATE, -38.5% tool ATE) + 1-fps multi-backbone score fusion",
             "Hazard-aware fusion sets new online SOTA on all 6 metrics on CholecT50 & CholecT45 (33.3-45.0 FPS)",
         ],
-        narr="Thank you. Full code and benchmarks are on GitHub.",
+        narr=("Thank you. Code and benchmarks will be released upon acceptance." if BLIND else "Thank you. Full code and benchmarks are on GitHub."),
     ),
 ]

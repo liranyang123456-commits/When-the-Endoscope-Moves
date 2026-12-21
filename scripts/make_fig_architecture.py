@@ -269,7 +269,7 @@ def build():
         "15 Targets ($\\mathrm{AP}_\\mathrm{T}$)\n"
         "Pairs ($\\mathrm{AP}_\\mathrm{IV}, \\mathrm{AP}_\\mathrm{IT}$)\n"
         "100 Triplets ($\\mathrm{AP}_\\mathrm{IVT}$)\n"
-        "33.3–45.0 FPS on A100",
+        "M2: 45 | M3: 33 | M5: 22 FPS",
         ha="center", va="center", fontsize=5.35, color=PAL["ink"], linespacing=1.34, zorder=5,
     )
 

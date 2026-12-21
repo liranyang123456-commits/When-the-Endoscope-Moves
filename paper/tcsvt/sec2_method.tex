@@ -1,0 +1,214 @@
+%==============================================================================
+\section{Methodology: The Motion-Aware Fusion (MAF) Framework}\label{sec:method}
+%==============================================================================
+
+Camera motion in laparoscopic video creates two coupled challenges. Kinematically, global camera displacement masks how instruments move relative to tissue. Semantically, scope repositioning changes the 3-D viewpoint, crops instrument shafts at the circular aperture rim, and frequently coincides with tool exchanges. Existing pipelines apply one strategy across frame rates: they either subtract a two-frame background homography from optical flow or down-weight fast frames during temporal smoothing. Neither choice checks whether the sampling rate permits reliable warp estimation or whether motion coincides with label changes.
+
+We formulate \textbf{Motion-Aware Fusion (MAF)} (Fig.~\ref{fig:architecture}) around two branches:
+\begin{enumerate}
+\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}\setlength{\topsep}{1.5pt}
+  \item \textbf{Regime~I: MAF-Track ($f_s \ge 20$~Hz).} Short steps stay inside sparse tracking limits; MAF-Track masks the static rim, tracks corners, gates 8-DOF RANSAC homographies (identity fallback), and chains inverse warps into a tissue frame without deep optical flow.
+  \item \textbf{Regime~II: MAF-Lite, MAF, and MAF-Full (1-fps recognition).} Without intermediate frames, 1-s warps fail on fast pans and absorb slow organ drift. MAF fuses calibrated scores from \textbf{ResNet-50}, \textbf{ConvNeXt-T}, and \textbf{Swin-T} on the simplex, applies constant causal EMA (\textbf{Online}) or zero-phase bi-EMA (\textbf{Offline}/\textbf{MS}), and calibrates triplets via \texttt{hCal} (optional \textbf{RTAD}). Budgets: \textbf{MAF-Lite} (\texttt{M2}: C+S, 55.54M, 45.0~FPS), \textbf{MAF} (\texttt{M3}: 1R+C+S, 79.32M, 33.3~FPS), \textbf{MAF-Full} (\texttt{M5}: 3R+C+S, 126.88M, 21.9~FPS).
+\end{enumerate}
+
+Section~\ref{sec:method-problem} derives the flow decomposition and two identifiability conditions separating these regimes (\textbf{C1}). Section~\ref{sec:method-track} presents MAF-Track and its error analysis (\textbf{C1}, \textbf{C2}). Sections~\ref{sec:method-rec}--\ref{sec:method-hcal} detail multi-family score fusion, the hazard--noise gain law, and component-to-triplet calibration (\textbf{C1}, \textbf{C4}). The audits of \textbf{C3} test mechanisms M1 and M2 introduced below. Key symbols are defined at first use and summarized in Supplementary Table~S1.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.64\textwidth]{fig_architecture.pdf}
+\caption{MAF architecture with tensor shapes and parameter counts. \textbf{(a)}~1-fps pipeline: $448^2$ RGB frames feed R50, CNX-T, and Swin-T (\texttt{M2}: CNX-T + Swin-T) with 4-task heads ($I{=}6,V{=}10,T{=}15,IVT{=}100$), simplex fusion, causal EMA or zero-phase bi-EMA, and \texttt{hCal} (optional RTAD). \textbf{(b1)}~\textbf{MAF-Track} ($\ge$20~Hz) chained LK+RANSAC stabilizer. \textbf{(b2)}~StillNet U-Net and \textbf{(b3)}~causal TCN+FiLM diagnostic comparators.}
+\label{fig:architecture}
+\end{figure*}
+
+%------------------------------------------------------------------------------
+\subsection{3-D Ego-Motion Decomposition and Regime Separation}\label{sec:method-problem}
+%------------------------------------------------------------------------------
+
+\paragraph{Problem}
+Geometric decoupling methods~\cite{wang2013idt,huber2023,bian2023,surgtap2026} fit one global 2-D homography $\hat{H}$ between frames $I_{t-1}$ and $I_t$ and subtract the induced warp prior to tracking or classification. That assumes a largely rigid, planar background spanning a well-spread region of the view. Laparoscopy violates this assumption: curved anatomy introduces parallax, tools occlude the background, and respiration or traction shifts entire organs coherently. Camera motion also degrades recognition through two mechanisms: \textbf{M1 (view corruption)}, where 3-D camera motion alters perspective, crops shafts at the aperture rim $\partial\Om$, and sweeps background clutter; and \textbf{M2 (camera-policy shortcut)}, where steering correlates with surgical actions during training so motion-dependent models fail when steering policy changes.
+
+\paragraph{Our approach}
+We express camera-induced flow as a plane-induced homography plus bounded depth parallax, and derive two sampling-rate-independent identifiability conditions: spatial support and consensus capture. Only the correspondence search-radius condition depends on $f_s$, separating Regime~I (video-rate MAF-Track) from Regime~II (flow-free 1-fps MAF), which also removes the M2 shortcut.
+
+\paragraph{Projective decomposition}
+Let $K=\bigl[\begin{smallmatrix}A & \mathbf{c}\\ \mathbf{0}^\top & 1\end{smallmatrix}\bigr]$ be the camera intrinsics with $A=\mathrm{diag}(f_x,f_y)$, $f_{\max}=\max(f_x,f_y)$, and principal point $\mathbf{c}=(c_x,c_y)^\top$. Between $t-1$ and $t$, the endoscope undergoes $(R,\mathbf{b})\in\mathrm{SE}(3)$ with $\mathbf{b}=(\mathbf{b}_{1:2}^\top,b_3)^\top$. A 3-D point $X$ with depth $Z(x)=X_3>0$ maps to $X'=RX+\mathbf{b}$ with $Z'(x)=X'_3>0$. Defining $\pi(\mathbf{z})=(z_1/z_3,z_2/z_3)^\top$ ($z_3>0$), pixel $x=(x_1,x_2)^\top\in\Om$ has homogeneous coordinate $\tilde{x}=Z(x)^{-1}KX$. Approximating the dominant background by a plane $\mathbf{n}^\top X=d_0$ ($d_0>0$, $\|\mathbf{n}\|_2=1$) with plane depth $Z_{\mathrm{pl}}(x)=d_0/(\mathbf{n}^\top K^{-1}\tilde{x})>0$ and inverse-depth relief $\Delta\rho(x)=Z(x)^{-1}-Z_{\mathrm{pl}}(x)^{-1}$ yields
+\begin{equation}\label{eq:se3-proj}
+  \frac{1}{Z(x)} K X' = H\tilde{x} + \Delta\rho(x)\,K\mathbf{b}, \quad
+  H = K\!\left(R + \frac{\mathbf{b}\mathbf{n}^\top}{d_0}\right)\!K^{-1},
+\end{equation}
+where $H\in\mathcal{H}$ has 8 DOF up to scale. Applying $\pi$ decomposes camera-induced flow $F_{\mathrm{cam}}(x)=\pi(KX')-x$ into the planar warp $W_H(x)=\pi(H\tilde{x})-x$ and parallax $S_{\mathrm{par}}(x)=\pi(H\tilde{x}+\Delta\rho(x)K\mathbf{b})-\pi(H\tilde{x})$. Writing $\mathbf{u}=H\tilde{x}$ ($u_3>0$), $x'=\pi(\mathbf{u})$, and $\mathbf{v}=\mathbf{u}+\Delta\rho(x)K\mathbf{b}$ ($v_3=Z'(x)/Z(x)>0$), expanding $\mathbf{v}_{1:2}-v_3x'=\Delta\rho(x)(A\mathbf{b}_{1:2}+b_3(\mathbf{c}-x'))$ and applying Cauchy--Schwarz gives
+\begin{equation}\label{eq:parallax-bound}
+  \|S_{\mathrm{par}}(x)\|_2 \le \frac{Z(x)}{Z'(x)}\,|\Delta\rho(x)|\,\|\mathbf{b}\|_2\,\sqrt{f_{\max}^2 + \|\pi(H\tilde{x})-\mathbf{c}\|_2^2},
+\end{equation}
+with equality when $f_x=f_y$ and $(\|\mathbf{b}_{1:2}\|_2,|b_3|)$ aligns with $(f_{\max},\|x'-\mathbf{c}\|_2)$. Parallax vanishes under pure rotation ($\mathbf{b}=\mathbf{0}$) or planar scenes ($\Delta\rho=0$) and grows with translation over 3-D relief.
+
+\paragraph{Flow model and still set}
+Modeled over an interior lattice $L\subset\Om$, observed flow is
+\begin{equation}\label{eq:mixture}
+  F(x) = W_H(x) + S(x) + \varepsilon(x),
+\end{equation}
+where $S(x)$ aggregates parallax $S_{\mathrm{par}}$, tool motion, and tissue deformation, and $\varepsilon(x)$ is zero-mean independent noise with $\mathrm{Cov}(\varepsilon(x))=\sigma_\varepsilon^2 I_2$. The rigid support is the still set and still ratio:
+\begin{equation}\label{eq:staticset}
+  \Rset = \{x\in\Om : S(x)=\mathbf{0}\}, \qquad \alpha = |\Rset|/|\Om|.
+\end{equation}
+Because $\Rset$ is unknown at test time, the conditioning bound below represents an oracle bound given $\Rset$.
+
+\paragraph{Condition 1 (spatial support)}
+Without constraints on $S$, any $H'\in\mathcal{H}$ explains $F$ via $S'=F-W_{H'}$. On $\Rset$ with $\sigma_\varepsilon=0$ and $H_{33}=1$, four points (no three collinear) fix $\mathbf{h}\in\mathbb{R}^8$ via DLT equations $(\tilde{x}'_i\times H\tilde{x}_i)_{1:2}=\mathbf{0}$. Under noise, linearizing $W_H$ at $\mathbf{h}^*$ over $n_{\Rset}=|\Rset\cap L|$ Hartley-normalized samples with Jacobian $J_{\Rset}=\partial W_H/\partial\mathbf{h}|_{\mathbf{h}^*}\in\mathbb{R}^{2n_{\Rset}\times 8}$ ($\mathrm{rank}(J_{\Rset})=8$) yields first-order covariance $\mathrm{Cov}(\hat{\mathbf{h}})\approx\sigma_\varepsilon^2(J_{\Rset}^\top J_{\Rset})^{-1}$. With eigenvalues $\lambda_{\max}=\lambda_1\ge\dots\ge\lambda_8=\lambda_{\min}>0$ of $J_{\Rset}^\top J_{\Rset}$ and condition number $\kappa=\kappa(J_{\Rset})=\sqrt{\lambda_{\max}/\lambda_{\min}}$,
+\begin{equation}\label{eq:gm-bound}
+  \frac{\sigma_\varepsilon^2}{\lambda_{\min}(J_{\Rset}^\top J_{\Rset})}
+  \le \mathrm{tr}\bigl(\mathrm{Cov}(\hat{\mathbf{h}})\bigr)
+  \le \frac{8\,\sigma_\varepsilon^2\,\kappa(J_{\Rset})^2}{\lambda_{\max}(J_{\Rset}^\top J_{\Rset})}.
+\end{equation}
+Here the $2\times 8$ block of $J_{\Rset}$ at $x_i$ is $u_3^{-1}\bigl[\begin{smallmatrix}\tilde{x}_i^\top & \mathbf{0}^\top & -x'_{i,1}\tilde{x}_{i,1:2}^\top\\ \mathbf{0}^\top & \tilde{x}_i^\top & -x'_{i,2}\tilde{x}_{i,1:2}^\top\end{smallmatrix}\bigr]$.
+Lowering $n_{\Rset}$ at fixed spatial spread scales eigenvalues roughly linearly in $n_{\Rset}$ (variance $\propto 1/n_{\Rset}$, $\kappa$ nearly unchanged), whereas clustering $\Rset$ into a small patch inflates $\kappa$ even when $n_{\Rset}\ge 4$. Both effects are independent of $f_s$.
+
+\paragraph{Condition 2 (consensus capture and velocity dominance)}
+Robust estimation picks $\hat{H}=\arg\max_{H'\in\mathcal{H}}N(H')$, where $N(H')=\sum_{x\in L}\ind{\|F(x)-W_{H'}(x)\|_2\le\epsilon_{\mathrm{in}}}$, scored by mean endpoint error $\mathrm{err}(\hat{H})=|\Om\cap L|^{-1}\sum_{x\in\Om\cap L}\|W_{\hat{H}}(x)-W_H(x)\|_2$. Let camera speed $v_{\mathrm{cam}}>0$ satisfy $\mathrm{err}(I_3)\approx v_{\mathrm{cam}}\Delta t$ ($\Delta t=1/f_s$), and let a tissue region $\mathcal{M}_{\mathrm{tis}}\subseteq\Om$ drift coherently at speed $v_{\mathrm{tis}}>0$ fitted within $\epsilon_{\mathrm{in}}$ by $H_{\mathcal{M}}$ with $\mathrm{err}(H_{\mathcal{M}})\approx v_{\mathrm{tis}}\Delta t$.
+
+\emph{Proposition~1 (consensus capture).} If $|\mathcal{M}_{\mathrm{tis}}\cap L|>|(\Rset\setminus\mathcal{M}_{\mathrm{tis}})\cap L|$ so that $\hat{H}=H_{\mathcal{M}}$, then to first order (neglecting noise and parallax),
+\begin{equation}\label{eq:vel-dom}
+  \mathrm{err}(\hat{H}) < \mathrm{err}(I_3) \quad\Longleftrightarrow\quad v_{\mathrm{cam}} > v_{\mathrm{tis}}.
+\end{equation}
+If the static region wins consensus instead, warp subtraction helps at any speed up to noise and parallax. Since $\Delta t$ cancels on both sides, \eqref{eq:vel-dom} does not depend on $f_s$ and is necessary rather than sufficient when noise, parallax~\eqref{eq:parallax-bound}, and weak support~\eqref{eq:gm-bound} are present.
+
+\emph{Remark (sampling rate).} Finding sparse correspondences requires per-step displacement within tracker search radius $r_{\max}$ (px): $v_{\mathrm{cam}}/f_s < r_{\max}$. This is the sole rate-dependent condition here. At 1~fps it fails during rapid pans, while slow motion can still fail~\eqref{eq:vel-dom} under organ drift; without intermediate frames, chaining is unavailable.
+
+%------------------------------------------------------------------------------
+\subsection{Video-Rate Chained Homography Stabilization (MAF-Track)}\label{sec:method-track}
+%------------------------------------------------------------------------------
+
+\paragraph{Problem}
+A single 1-s homography loses track on fast pans ($v_{\mathrm{cam}}/f_s>r_{\max}$), whereas dense deep optical flow at video rate adds GPU load and latency.
+
+\paragraph{Our approach}
+\textbf{MAF-Track} (Fig.~\ref{fig:architecture}b1, \textbf{C2}) operates at $f_s\ge 20$~Hz ($\Delta t\le 50$~ms), keeping step displacement within $r_{\max}$ (e.g., 300~px/s moves 15~px per step at 20~Hz) so pyramidal Lucas--Kanade tracks reliably on CPU.
+
+\paragraph{Details}
+For each step $s\in\{1,\dots,N_s\}$: (1)~frames are intersected with an eroded circular aperture $\Om$ to suppress static rim pixels; (2)~Shi--Tomasi corners inside $\Om$ are tracked with pyramidal Lucas--Kanade~\cite{lucas1981} and fitted by 8-DOF RANSAC~\cite{fischler1981} (3-px reprojection threshold), accepting $\hat{H}_s$ only when inliers $\ge 20$ and inlier ratio $>0.30$ (else $\hat{H}_s=I_3$, guarding primarily against low $n_{\Rset}$ in~\eqref{eq:gm-bound}); (3)~forward and inverse chains are computed via $\hat{H}_{t\leftarrow 0}=\hat{H}_t\cdots\hat{H}_1$ and
+\begin{equation}\label{eq:inv-chain}
+  \hat{H}_{0\leftarrow t} = (\hat{H}_{t\leftarrow 0})^{-1} = \hat{H}_1^{-1}\hat{H}_2^{-1}\cdots\hat{H}_t^{-1},
+\end{equation}
+with reference $H_{0\leftarrow t}=H_1^{-1}\cdots H_t^{-1}$; and (4)~any camera-frame tool point $u_t^{\mathrm{cam}}\in\Om$ (centroid or tip) is projected into the reference-plane tissue frame via
+\begin{equation}\label{eq:traj-comp}
+  \hat{u}_t^{\mathrm{tis}} = \pi\!\left(\hat{H}_{0\leftarrow t}\,\tilde{u}_t^{\mathrm{cam}}\right).
+\end{equation}
+
+\paragraph{Error analysis}
+Normalizing $(H)_{33}=1$, bounding pixel radii by $R_{\Om}$ over $\Om$ and the stabilized domain, and assuming third coordinates of $\hat{H}_{0\leftarrow t}\tilde{u}_t^{\mathrm{cam}}$ and $H_{0\leftarrow t}\tilde{u}_t^{\mathrm{cam}}$ are at least $\underline{\lambda}_0>0$, $\pi$ is Lipschitz with $L_\pi=\underline{\lambda}_0^{-1}\sqrt{1+R_{\Om}^2}$:
+\begin{equation}\label{eq:traj-bound}
+  \|\hat{u}_t^{\mathrm{tis}} - u_t^{\mathrm{tis}}\|_2 \le L_\pi\,\|\hat{H}_{0\leftarrow t} - H_{0\leftarrow t}\|_F\,\|\tilde{u}_t^{\mathrm{cam}}\|_2.
+\end{equation}
+To first order, $\hat{u}_t^{\mathrm{tis}}-u_t^{\mathrm{tis}}\approx\sum_{s=1}^t J_s\epsilon_s$ with small-step chain Jacobian $\|J_s\|\approx 1$. Worst-case residuals accumulate linearly ($\sum_{s=1}^t\|\epsilon_s\|_2$); independent zero-mean residuals ($\E\|\epsilon_s\|_2^2=\sigma_{\mathrm{step}}^2$) grow as $\sqrt{t}\,\sigma_{\mathrm{step}}$ versus $t\,v_{\mathrm{cam}}/f_s$ uncompensated. When \eqref{eq:vel-dom} fails (camera pauses over drifting tissue), coherent drift adds a directional bias of $\sim v_{\mathrm{tis}}/f_s$ per step that grows linearly, explaining why chaining drifts during calm intervals.
+
+%------------------------------------------------------------------------------
+\subsection{Heterogeneous Multi-Backbone Score Fusion}\label{sec:method-rec}
+%------------------------------------------------------------------------------
+
+\paragraph{Problem}
+In Regime~II, frames arrive at 1~fps with no intermediate video, so warping is unavailable. Single-family encoders suffer correlated failures under camera motion (M1): local convolutions lose global context when tool shafts clip the aperture rim, while windowed self-attention can confuse thin metallic tips under oblique views. Adding 1-fps optical flow inherits warp errors and reintroduces the M2 steering shortcut.
+
+\paragraph{Our approach}
+\textbf{MAF} (Fig.~\ref{fig:architecture}a, \textbf{C4}) encodes each frame independently with diverse architecture families and averages their calibrated scores on the probability simplex using validation-fitted weights. No optical flow enters the recognizer.
+
+\paragraph{Stage~1: multi-family multi-task encoding}
+Each RGB frame $I_t$ (resized to $448\times448$) passes through $M$ backbones: (1)~\textbf{ResNet-50}~\cite{he2016} (23.78M params, 2048-d pooled embedding); (2)~\textbf{ConvNeXt-T}~\cite{liu2022convnext} (27.92M, $7\times7$ depthwise kernels, 768-d); and (3)~\textbf{Swin-T}~\cite{liu2021swin} (27.62M, shifted-window Transformer, 768-d). \textbf{MAF-Lite} (\texttt{M2}) fuses ConvNeXt-T and Swin-T ($M{=}2$); \textbf{MAF} (\texttt{M3}) fuses one seed per family ($M{=}3$); and \textbf{MAF-Full} (\texttt{M5}) fuses three ResNet-50 seeds, ConvNeXt-T, and Swin-T ($M{=}5$, where the 3-seed R50 average acts as the CNN branch). Each backbone $k\in\{1,\dots,M\}$ carries four linear heads outputting logits $\ell_t^{(k,\tau)}\in\mathbb{R}^{C_\tau}$ and probabilities $p_t^{(k,\tau)}=\sigma_{\mathrm{sig}}(\ell_t^{(k,\tau)})$, $\sigma_{\mathrm{sig}}(z)=(1+e^{-z})^{-1}$, for tasks $\tau\in\{I,V,T,\mathrm{IVT}\}$ with $C_I=6$, $C_V=10$, $C_T=15$, and $C_{\mathrm{IVT}}=100$. Training minimizes multi-label binary cross-entropy over training frames $\mathcal{T}$:
+\begin{equation}\label{eq:bce}
+\begin{aligned}
+  \mathcal{L}_{\mathrm{BCE}}^{(k)} = -\frac{1}{|\mathcal{T}|}\sum_{t,\tau,c}\frac{1}{C_\tau}\Bigl[&y_{t,c}^{(\tau)}\log p_{t,c}^{(k,\tau)} \\
+  &+ (1{-}y_{t,c}^{(\tau)})\log(1{-}p_{t,c}^{(k,\tau)})\Bigr],
+\end{aligned}
+\end{equation}
+where $y_{t,c}^{(\tau)}\in\{0,1\}$ is the ground-truth label.
+
+\paragraph{Stage~2: simplex score fusion and error reduction}
+Dropping $(c,\tau)$ indices, MAF fuses backbone probabilities on the simplex $\Delta^{M-1}=\{\mathbf{w}\in\mathbb{R}^M:w_k\ge0,\ \sum_k w_k=1\}$:
+\begin{equation}\label{eq:fusion}
+  p_t^{(\mathbf{w})} = \sum_{k=1}^{M} w_k\,p_t^{(k)}, \qquad \mathbf{w}\in\Delta^{M-1},
+\end{equation}
+with a single global $\mathbf{w}$ per task fitted on held-out validation videos; the logit-fused probability $p_t^{(\mathbf{w},\mathrm{log})}=\sigma_{\mathrm{sig}}(\sum_k w_k\ell_t^{(k)})$ is retained for \texttt{hCal}. Let $\eta_t^{(k)}=p_t^{(k)}-y_t$ be backbone-$k$ residual, $\Sigma_{kl}(m)=\E[\eta_t^{(k)}\eta_t^{(l)}\mid m_t{=}m]=\rho_{kl}(m)\sigma_k(m)\sigma_l(m)$ the conditional second-moment matrix (where $m_t$ is used strictly for analysis), and $\sigma_k^2(m)=\E[(\eta_t^{(k)})^2\mid m_t{=}m]>0$. Ordering backbones so $\sigma_1^2(m)$ is smallest and differentiating $\sigma_{\mathbf{w}}^2(m)=\mathbf{w}^\top\Sigma(m)\mathbf{w}$ along $(1-\epsilon)\mathbf{e}_1+\epsilon\mathbf{e}_k$ at $\epsilon=0$ yields:
+
+\emph{Proposition~2 (fusion gain; cf.~ensemble ambiguity decomposition).} If some $k$ satisfies $\rho_{1k}(m)<\sigma_1(m)/\sigma_k(m)$, then $\mathbf{w}^*(m)=\arg\min_{\mathbf{w}\in\Delta^{M-1}}\mathbf{w}^\top\Sigma(m)\mathbf{w}$ lowers MSE strictly below every single backbone. Under symmetric MSE $\sigma_k^2(m)=\bar\sigma^2(m)$ and mean pairwise correlation $\bar{\rho}(m)=\frac{1}{M(M-1)}\sum_{k\neq l}\rho_{kl}(m)$:
+\begin{equation}\label{eq:ens-var}
+\begin{aligned}
+  \sigma_{\mathbf{w}^*(m)}^2 &< \min_{k}\sigma_k^2, \quad \exists k:\,\rho_{1k}<\sigma_1/\sigma_k, \\
+  \sigma_{\mathrm{avg}}^2 &= \bar\sigma^2\!\left(\tfrac{1}{M}+\tfrac{M-1}{M}\bar\rho\right).
+\end{aligned}
+\end{equation}
+For a fixed global $\mathbf{w}$, fusion improves MSE at $m$ iff $\mathbf{w}^\top\Sigma(m)\mathbf{w}<\sigma_1^2(m)$. While~\eqref{eq:ens-var} governs MSE (Brier score) rather than AP directly, measured correlations of $0.78$--$0.82$ (Sec.~\ref{sec:e9}) with comparable backbone MSEs satisfy the condition.
+
+%------------------------------------------------------------------------------
+\subsection{Hazard-Aware Causal and Zero-Phase Filtering}\label{sec:method-filter}
+%------------------------------------------------------------------------------
+
+\paragraph{Problem}
+Single-frame predictions during scope pans remain noisy. Learned temporal heads (TCN, GRU, Transformer) overfit multi-fold surgical benchmarks because frame backbones saturate training videos ($0.965$--$0.999$ AP) and leave few realistic motion errors for the sequence head to learn from. Meanwhile, motion-discounted smoothing reduces the update gain during fast motion, lagging behind label changes when tools enter or exit during camera repositioning.
+
+\paragraph{Our approach}
+We formulate causal score filtering as a trade-off between observation noise and label-transition hazard, deriving the MSE-optimal gain. When motion lifts hazard faster than frame noise, discounting moves the gain in the wrong direction. To stay flow-free and avoid M2, MAF deploys constant-gain causal EMA (\textbf{Online}) or zero-phase bidirectional EMA (\textbf{Offline} / \textbf{MS}) tuned on validation videos; flow-dependent $S_2^-$ and $S_2^+$ serve strictly as controlled tests of the derivation.
+
+\paragraph{Filters and optimal causal gain}
+For a video of $T$ frames with median flow magnitude $m_t=\mathrm{median}_{x\in\Om}\|F(x)\|_2$, motion-discounted smoothing ($S_2^-$)~\cite{bai2025inffus,zhang2026inffus} sets
+\begin{equation}\label{eq:mema}
+  q_t = (1-a_t)\,q_{t-1} + a_t\,p_t^{(\mathbf{w})}, \qquad a_t = \frac{a}{1+(m_t/m_0)^2},
+\end{equation}
+with scale $m_0>0$. Constant-gain causal EMA ($S_1$, used by online MAF) sets
+\begin{equation}\label{eq:ema}
+  q_t = (1-a)\,q_{t-1} + a\,p_t^{(\mathbf{w})}, \qquad q_0 = p_0^{(\mathbf{w})}, \quad a\in(0,1].
+\end{equation}
+The hazard-boosted diagnostic ($S_2^+$) instead raises the gain during fast motion: $a_t=\min(1,\,a+\Delta a\,\ind{m_t>m_{\mathrm{hi}}})$ with $\Delta a=0.25$ and validation-chosen threshold $m_{\mathrm{hi}}$ (or smoothly as $a+\Delta a\,(m_t/m_{\mathrm{hi}})^2/(1+(m_t/m_{\mathrm{hi}})^2)$ in Section~\ref{sec:e9}).
+
+Write $p_t^{(\mathbf{w})}=y_t+e_t$ with conditional MSE $\sigma_{\mathbf{w}}^2(m)=\E[e_t^2\mid m_t{=}m]$, prior filtered MSE $V_{t-1}(m)=\E[(q_{t-1}-y_{t-1})^2\mid m_t{=}m]$, and transition hazard $\delta^2(m)=\E[(y_t-y_{t-1})^2\mid m_t{=}m]=\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$. Then $q_t-y_t=(1-a_t)[(q_{t-1}-y_{t-1})-(y_t-y_{t-1})]+a_te_t$.
+
+\emph{Assumption~(A-H).} Conditional on $m_t=m$, the terms $e_t$, $q_{t-1}-y_{t-1}$, and $y_t-y_{t-1}$ are pairwise uncorrelated. Because transition frames are harder to classify, $e_t$ and $y_t-y_{t-1}$ are correlated in real video, making Proposition~3 an approximation.
+
+\emph{Proposition~3 (hazard--noise gain).} Under (A-H), the one-step filtered MSE is $J(a_t;m)=(1-a_t)^2(V_{t-1}(m)+\delta^2(m))+a_t^2\sigma_{\mathbf{w}}^2(m)$. Since $\partial^2 J/\partial a_t^2>0$, the unique myopic optimal gain in $(0,1)$ (for $\sigma_{\mathbf{w}}^2>0$, $V_{t-1}+\delta^2>0$) is
+\begin{equation}\label{eq:optgain}
+  a_t^*(m) = \frac{V_{t-1}(m)+\delta^2(m)}{V_{t-1}(m)+\delta^2(m)+\sigma_{\mathbf{w}}^2(m)},
+\end{equation}
+with excess MSE for any other gain $a_t$:
+\begin{equation}\label{eq:excess-mse}
+  J(a_t;m) - J(a_t^*;m) = (V_{t-1}+\delta^2+\sigma_{\mathbf{w}}^2)(a_t - a_t^*)^2.
+\end{equation}
+Thus $a_t^*(m)$ decreases with $m$ iff the noise-to-innovation ratio $\sigma_{\mathbf{w}}^2(m)/(V_{t-1}(m)+\delta^2(m))$ increases with $m$. When $\delta^2(m)$ grows faster than $\sigma_{\mathbf{w}}^2(m)$ (as in clinical laparoscopy, Sec.~\ref{sec:e8}), $a_t^*(m)$ rises with motion; $S_2^-$ sets $a_t\ll a_t^*(m)$ and retains stale pre-transition states, whereas $S_2^+$ moves toward $a_t^*(m)$.
+
+\paragraph{Zero-phase offline and multi-scale filtering}
+When full videos are available, offline MAF removes the mean group delay $(1-a)/a$ of~\eqref{eq:ema} via bidirectional EMA (\texttt{bi-EMA}):
+\begin{equation}\label{eq:biema}
+  q_t^{\mathrm{bi}}(a) = \frac{1}{2}\!\left(q_t^{\mathrm{fwd}}(a) + q_t^{\mathrm{bwd}}(a)\right),
+\end{equation}
+where $q_t^{\mathrm{fwd}}$ runs~\eqref{eq:ema} forward and $q_t^{\mathrm{bwd}}(a)=(1-a)q_{t+1}^{\mathrm{bwd}}(a)+a\,p_t^{(\mathbf{w})}$ runs backward from $q_{T-1}^{\mathrm{bwd}}=p_{T-1}^{(\mathbf{w})}$. Away from boundaries ($\min(t,T-1-t)\gg 1/a$), its even impulse response is $h_0^{\mathrm{bi}}=a$, $h_s^{\mathrm{bi}}=\frac{a}{2}(1-a)^{|s|}$ ($|s|\ge 1$), summing to 1 with zero phase.
+
+\emph{Proposition~4 (noise variance).} For i.i.d.~residuals $e_t$ of variance $\sigma_{\mathbf{w}}^2$ away from video boundaries,
+\begin{equation}\label{eq:biema-var}
+  \mathrm{Var}\!\Bigl(\textstyle\sum_{s} h_s^{\mathrm{bi}} e_{t-s}\Bigr) = \sigma_{\mathbf{w}}^2\frac{a(1+2a-a^2)}{2(2-a)} < \sigma_{\mathbf{w}}^2\frac{a}{2-a},
+\end{equation}
+strictly below causal EMA noise variance by $\sigma_{\mathbf{w}}^2\,a(1-a)^2/(2(2-a))$ (white-noise case; real errors are temporally correlated). To capture both sustained phases and brief actions, \textbf{MAF-Full MS} blends two scales:
+\begin{equation}\label{eq:ms-biema}
+  q_t^{\mathrm{ms}} = \beta_{\mathrm{ms}}\,q_t^{\mathrm{bi}}(a_{\mathrm{slow}}) + (1-\beta_{\mathrm{ms}})\,q_t^{\mathrm{bi}}(a_{\mathrm{fast}}),
+\end{equation}
+with $0<a_{\mathrm{slow}}<a_{\mathrm{fast}}<1$ and $\beta_{\mathrm{ms}}\in[0,1]$ tuned on validation videos. We write $\mathcal{F}_a$ for the active Stage-3 filter (\eqref{eq:ema}, \eqref{eq:biema}, or \eqref{eq:ms-biema}).
+
+%------------------------------------------------------------------------------
+\subsection{Hierarchical Component-to-Triplet Calibration}\label{sec:method-hcal}
+%------------------------------------------------------------------------------
+
+\paragraph{Problem}
+A flat 100-class triplet head suffers long-tail sparsity and can drop below confident instrument, verb, and target predictions during oblique views (M1). This stage is a recognition calibration step rather than a consequence of the regime bounds.
+
+\paragraph{Our approach}
+Stage~4 (\texttt{hCal}, \textbf{C4}) fuses direct triplet probabilities and logits with component probabilities via a validation-tuned weighted geometric mean, optionally blended with a lightweight graph-attention decoder (\textbf{RTAD}).
+
+\paragraph{Details}
+Triplet $j\in\{1,\dots,100\}$ maps to instrument $i(j)$, verb $v(j)$, and target $r(j)$. Given Stage-3 filtered probabilities $q_{t,i(j)}^{I}$, $q_{t,v(j)}^{V}$, $q_{t,r(j)}^{T}$, $q_{t,j}^{\mathrm{IVT}}$ and filtered fused triplet logit $\tilde{\ell}_{t,j}=\mathcal{F}_a(\ell_{\cdot,j}^{(\mathbf{w},\mathrm{IVT})})_t$ with $q_{t,j}^{\mathrm{IVT,log}}=\sigma_{\mathrm{sig}}(\tilde{\ell}_{t,j})$, the single-exponent baseline is $S_{t,j}^{\mathrm{cons}}=(q_{t,j}^{\mathrm{IVT}})^{\gamma}(q_{t,i(j)}^{I}q_{t,v(j)}^{V}q_{t,r(j)}^{T})^{1-\gamma}$ ($\gamma\in[0,1]$). \texttt{hCal} generalizes this to
+\begin{equation}\label{eq:hcal}
+\begin{aligned}
+  S_{t,j}^{\mathrm{hcal}} = \mu_j &\bigl(\lambda q_{t,j}^{\mathrm{IVT}}+(1{-}\lambda)q_{t,j}^{\mathrm{IVT,log}}\bigr)^{g_0} \\
+  &\times\Bigl[\bigl(q_{t,i(j)}^{I}\bigr)^{\omega_I}\!\bigl(q_{t,v(j)}^{V}\bigr)^{\omega_V}\!\bigl(q_{t,r(j)}^{T}\bigr)^{\omega_T}\Bigr]^{1-g_0}\!,
+\end{aligned}
+\end{equation}
+with validation-tuned $\lambda,g_0\in[0,1]$ and $(\omega_I,\omega_V,\omega_T)\in\Delta^2$. The factor $\mu_j=0.5$ for triplets absent from a fold's training split and $1$ otherwise; because it multiplies all scores of class $j$ by a constant, $\mu_j$ leaves per-class AP unchanged and affects only cross-class thresholded or top-$k$ decisions. For optional \textbf{+RTAD} variants, a graph-attention decoder over the 100-node component-sharing graph outputs $S_{t,j}^{\mathrm{RTAD}}$, blended via
+\begin{equation}\label{eq:rtad-blend}
+  S_{t,j}^{\mathrm{blend}} = (1-\beta_{\mathrm{rtad}})\,S_{t,j}^{\mathrm{hcal}} + \beta_{\mathrm{rtad}}\,S_{t,j}^{\mathrm{RTAD}},
+\end{equation}
+with validation-selected $\beta_{\mathrm{rtad}}\in[0,1]$. Finally, instrument--verb ($IV$) and instrument--target ($IT$) pair scores are obtained by max-pooling the calibrated triplet scores $S_{t,j}\in\{S_{t,j}^{\mathrm{hcal}},S_{t,j}^{\mathrm{blend}}\}$: $S_{t,(i,v)}^{\mathrm{IV}}=\max_{(i(j),v(j))=(i,v)}S_{t,j}$ and $S_{t,(i,r)}^{\mathrm{IT}}=\max_{(i(j),r(j))=(i,r)}S_{t,j}$.

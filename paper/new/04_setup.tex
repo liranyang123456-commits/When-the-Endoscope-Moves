@@ -47,8 +47,8 @@ checkpoint and all post-hoc Stage~2--4 hyperparameters (simplex weights
 $\mathbf{w}$, EMA/bi-EMA gains $a\in\{0.05,\dots,0.70\}$, discounting scales
 $m_0\in\{10,20,30,45,60,90,135,200\}$\,px, multi-scale parameters
 $(a_{\mathrm{slow}},a_{\mathrm{fast}},\beta_{\mathrm{ms}})$, \texttt{hCal}
-parameters $(\lambda,g_0,w_I,w_V,w_T,\mu_j)$, and RTAD blend weight
-$\alpha_{\mathrm{rtad}}$) are selected strictly on the held-out validation
+parameters $(\lambda,g_0,\omega_I,\omega_V,\omega_T)$, and RTAD blend weight
+$\beta_{\mathrm{rtad}}$) are selected strictly on the held-out validation
 videos of each fold without ever accessing test folds. Fixed random seeds,
 source code, and JSON result artifacts are publicly released at
 \url{https://github.com/liranyang123456-commits/When-the-Endoscope-Moves}.
@@ -192,7 +192,7 @@ Coherent share $c_\tau$ & Fraction $N(\hat{H})/|L|$ of interior lattice pixels w
 Measures single-warp planar rigidity on clinical and robotic video (E1, E2)\\
 Still ratio $\alpha$ & Ground-truth area fraction $|\Rset|/|\Om|$ of pixels with zero intrinsic scene flow $S(x)=\mathbf{0}$ (Eq.~\eqref{eq:staticset}) &
 Controlled independent variable testing spatial-support limits (E3)\\
-Estimator skill $\uparrow$ & Zero-motion-normalized accuracy $1-\mathrm{err}(\hat{H})/\mathrm{err}(\mathrm{id})$ (Eq.~\eqref{eq:skill}); $>0$ beats uncompensated identity, $<0$ worsens error &
+Estimator skill $\uparrow$ & Zero-motion-normalized accuracy $1-\mathrm{err}(\hat{H})/\mathrm{err}(I_3)$ (Eq.~\eqref{eq:skill}); $>0$ beats uncompensated identity, $<0$ worsens error &
 Primary camera-warp and trajectory stabilization metric (E2, E3, E4)\\
 Trajectory ATE / FDE (px) $\downarrow$ & Mean Euclidean pixel error across all frames (ATE) and final frame (FDE) of a multi-second camera or tissue-frame tool trajectory &
 Quantifies continuous trajectory error reduction of \textbf{MAF-Track (Ours)} (E2, E4)\\
@@ -210,7 +210,7 @@ compensation, every geometric camera or trajectory estimator $\hat{H}$ (with
 mandatory identity fallback $\hat{H}=I_3$ on gate rejection) is scored by its
 \emph{skill} relative to the zero-motion identity baseline:
 \begin{equation}\label{eq:skill}
-  \mathrm{Skill}(\hat{H}) \;=\; 1 - \frac{\mathrm{err}(\hat{H})}{\mathrm{err}(\mathrm{id})},
+  \mathrm{Skill}(\hat{H}) \;=\; 1 - \frac{\mathrm{err}(\hat{H})}{\mathrm{err}(I_3)},
 \end{equation}
 where $\mathrm{err}(\cdot)$ denotes mean endpoint flow error or trajectory ATE
 ($\mathrm{Skill}=1$ is exact recovery; $\mathrm{Skill}=0$ equals no
@@ -279,7 +279,7 @@ our title, abstract, and methodology:
 \begin{enumerate}
   \item \emph{Pillar~I: Physical regime boundary (\textbf{C1}) and video-rate stabilization by \textbf{MAF-Track (Ours)} (\textbf{C2}) (Experiments~E1--E4, Secs.~\ref{sec:e1}--\ref{sec:e4}).}
         Establishes why direct 1-fps camera warps fail on clinical CholecT50
-        video (E1), proves velocity dominance~\eqref{eq:vel-dom} and validates
+        video (E1), tests velocity dominance~\eqref{eq:vel-dom} and validates
         5-s continuous camera and tool trajectory stabilization by
         \textbf{MAF-Track (Ours)} on robotic StereoMIS kinematics (E2), isolates
         spatial-support conditioning~\eqref{eq:gm-bound} and tissue jitter in
@@ -289,7 +289,7 @@ our title, abstract, and methodology:
   \item \emph{Pillar~II: Cross-architecture degradation diagnosis and six-route 1-fps motion-fusion falsification (\textbf{C3}) (Experiments~E5--E7, Secs.~\ref{sec:e5}--\ref{sec:e7}).}
         Quantifies the 8.5--10.0-point instrument AP drop and 6.5--7.2-point
         action verb AP drop when the endoscope moves rapidly on CholecT50 (E5),
-        proves causally that optical exposure blur accounts for only 7\% of
+        shows by controlled retraining that optical exposure blur accounts for only 7\% of
         this loss while 3-D viewpoint and aperture cropping (M1) dominate (E6),
         and audits six canonical 1-fps camera-motion fusion routes (R1--R6)
         against matched controls to show why 1-s geometric compensation fails

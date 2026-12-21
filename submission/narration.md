@@ -1,4 +1,4 @@
-# Narration Script — When the Endoscope Moves: Motion-Aware Fusion for Surgical Instrument and Action Recognition
+# Narration Script — When the Endoscope Moves: Dual-Regime Motion-Aware Fusion for Surgical Instrument and Action Recognition
 
 ## Slide 1: When the Endoscope Moves (3.0 s)
 
@@ -58,4 +58,4 @@ Official five-fold SOTA comparison on CholecT50 and CholecT45.
 
 ## Slide 15: Limitations, Conclusions & Open-Source Reproducibility (3.0 s)
 
-Thank you. Full code and benchmarks are on GitHub.
+Thank you. Code and benchmarks will be released upon acceptance.

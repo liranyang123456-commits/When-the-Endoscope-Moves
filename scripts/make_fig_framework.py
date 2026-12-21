@@ -100,11 +100,26 @@ def load_assets():
 
 def draw_regime_skill_inset(fig, rect):
     """Compact real-data bar chart comparing 1-s direct vs 20-Hz MAF-Track (StereoMIS & SimTraj)."""
+    import json
+    sm_chain = json.loads((ROOT / "results/stereomis/gt1s_aligned/chaining_summary.json").read_text(encoding="utf-8"))
+    sm_traj = json.loads((ROOT / "results/stereomis/trajectory/summary.json").read_text(encoding="utf-8"))
+    st = json.loads((ROOT / "results/simtraj/summary.json").read_text(encoding="utf-8"))
+    cf = sm_chain["camera_fast_ge30px"]
     ax_r = fig.add_axes(rect)
     ax_r.set_facecolor("#FFFFFF")
     cats = ["1-s Fast\nCam", "5-s Cam\nATE", "5-s Tool\nTip", "SimTraj\n6-Act"]
-    base_v = [5.2, 1.2, 0.0, 50.0]     # 1-s sparse / uncompensated (%)
-    ours_v = [76.6, 60.1, 36.5, 93.3]  # 20-Hz chained (%)
+    base_v = [
+        cf["sparse_1s_direct"]["skill"] * 100.0,
+        sm_traj["camera_ate_all"]["sparse_1s"]["skill"] * 100.0,
+        0.0,
+        st["motion_recognition_acc"]["follows"]["raw"]["independent"] * 100.0,
+    ]
+    ours_v = [
+        cf["sparse_20hz_chained"]["skill"] * 100.0,
+        sm_traj["camera_ate_all"]["sparse_20hz"]["skill"] * 100.0,
+        sm_traj["instrument_traj_tip_all"]["sparse_20hz"]["skill"] * 100.0,
+        st["motion_recognition_acc"]["follows"]["chained"]["independent"] * 100.0,
+    ]
     x = np.arange(len(cats))
     w = 0.36
     ax_r.bar(x - w / 2, base_v, width=w, color="#D5D9DD", edgecolor="#8A939C", lw=0.55, label="1-s / Raw")
@@ -125,16 +140,20 @@ def draw_regime_skill_inset(fig, rect):
         ax_r.spines[sp].set_linewidth(0.65)
     ax_r.legend(loc="upper left", ncol=1, fontsize=4.0, frameon=True, facecolor="white",
                 edgecolor="none", handlelength=0.9, borderpad=0.12, labelspacing=0.2)
-    ax_r.set_title("Skill & Action Acc. (%)", fontsize=4.85, color=PAL["ink"], pad=2.0)
+    ax_r.set_title("Skill (%) & 6-Class Acc. (%)", fontsize=4.85, color=PAL["ink"], pad=2.0)
 
 
 def draw_hazard_gain_inset(fig, rect):
-    """Compact empirical chart: Q1->Q5 transition hazard surge (5.32x) & rising optimal gain a*."""
+    """Compact empirical chart: Q1->Q5 transition hazard surge & 3-backbone mean optimal gain a*."""
+    import json
+    mb = json.loads((ROOT / "results/fusion_and_hazard/multibackbone_summary.json").read_text(encoding="utf-8"))
+    haz = [r["step_transition_rate"] * 100.0 for r in mb["hazard_by_motion_quintile"]]
+    bks = ("resnet50_15runs", "convnext_tiny_5runs", "swin_t_5runs")
+    astar = [float(np.mean([mb["prop3_empirical"][b][q]["a_star_opt_gain"] for b in bks])) for q in range(5)]
+    ratio = haz[4] / haz[0]
     ax_h = fig.add_axes(rect)
     ax_h.set_facecolor("#FFFFFF")
     qs = np.arange(5)
-    haz = [2.64, 3.61, 5.61, 8.58, 14.07]
-    astar = [0.516, 0.530, 0.551, 0.581, 0.608]
     ax_h.bar(qs, haz, width=0.52, color="#E8C9BC", edgecolor="#8A939C", lw=0.65, label="Flip Hazard (%)")
     ax_h.set_ylim(0, 19.8)
     ax_h.set_xticks(qs)
@@ -144,7 +163,7 @@ def draw_hazard_gain_inset(fig, rect):
     ax_h.grid(True, axis="y", color="#ECEEF0", lw=0.5)
     ax_h.set_axisbelow(True)
     ax_h2 = ax_h.twinx()
-    ax_h2.plot(qs, astar, "-o", color=PAL["accent"], lw=1.45, ms=3.1, mec="white", mew=0.4, label="Opt. Gain a*")
+    ax_h2.plot(qs, astar, "-o", color=PAL["accent"], lw=1.45, ms=3.1, mec="white", mew=0.4, label="Mean Opt. a*")
     ax_h2.set_ylim(0.46, 0.66)
     ax_h2.set_yticks([0.50, 0.60])
     ax_h2.set_yticklabels(["0.5", "0.6"], fontsize=4.4, color=PAL["accent"])
@@ -154,10 +173,10 @@ def draw_hazard_gain_inset(fig, rect):
     ax_h.spines["left"].set_edgecolor(PAL["card_bd"])
     ax_h.spines["bottom"].set_edgecolor(PAL["card_bd"])
     ax_h2.spines["right"].set_edgecolor(PAL["card_bd"])
-    ax_h.legend(loc="upper left", fontsize=4.3, frameon=True, facecolor="white", edgecolor="none", handlelength=1.0, borderpad=0.14)
-    ax_h2.legend(loc="upper center", bbox_to_anchor=(0.64, 1.02), fontsize=4.3, frameon=True, facecolor="white", edgecolor="none", handlelength=1.0, borderpad=0.14)
-    ax_h.text(4.0, 15.0, "5.32×", ha="center", va="bottom", fontsize=4.75, fontweight="bold", color=PAL["ink"])
-    ax_h.set_title("Transition Hazard vs. Optimal Causal Gain a*", fontsize=5.15, color=PAL["ink"], pad=2.5)
+    ax_h.legend(loc="upper left", fontsize=4.15, frameon=True, facecolor="white", edgecolor="none", handlelength=1.0, borderpad=0.14)
+    ax_h2.legend(loc="upper center", bbox_to_anchor=(0.66, 1.02), fontsize=4.15, frameon=True, facecolor="white", edgecolor="none", handlelength=1.0, borderpad=0.14)
+    ax_h.text(4.0, haz[4] + 0.9, f"{ratio:.2f}×", ha="center", va="bottom", fontsize=4.75, fontweight="bold", color=PAL["ink"])
+    ax_h.set_title("Transition Hazard vs. 3-BB Mean Opt. Gain a*", fontsize=4.95, color=PAL["ink"], pad=2.5)
 
 
 def build():
@@ -259,7 +278,7 @@ def build():
         rbox(ax, a1x + sub_w - 0.072, ly, 0.064, 0.044, fc=PAL["sub_pill"], ec=PAL["sub_pill_bd"], lw=0.65, r=0.004, zorder=5)
         ax.text(a1x + sub_w - 0.040, ly + 0.029, t_top, ha="center", va="center", fontsize=4.65, fontweight="bold", color=PAL["ink"], zorder=6)
         ax.text(a1x + sub_w - 0.040, ly + 0.011, t_sub, ha="center", va="center", fontsize=4.45, color=PAL["slate"], zorder=6)
-    ax.text(a1x + sub_w / 2, b2a_y + 0.088, r"$F(x)=W_H(x)+S(x)+\varepsilon(x)$  |  Identifiable iff $v_{\mathrm{cam}} > v_{\mathrm{tis}}$",
+    ax.text(a1x + sub_w / 2, b2a_y + 0.088, r"$F(x)=W_H(x)+S(x)+\varepsilon(x)$  |  Rate: $v_{\mathrm{cam}}/f_s < r_{\max}$",
             ha="center", va="center", fontsize=4.95, fontweight="bold", color=PAL["ink"], zorder=7)
     ax.text(
         a1x + sub_w / 2, b2a_y + 0.043,
@@ -304,7 +323,7 @@ def build():
     b2b_y, b2b_h = 0.012, 0.412
     rbox(ax, mx, b2b_y, mw, b2b_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.05, r=0.010, zorder=1)
     banner(ax, mx + 0.007, b2b_y + b2b_h - 0.041, mw - 0.014, 0.035,
-           "2B. 1-fps Score-Space Fusion Paradigm (MAF & MAF-Lite): Diversity & Hazard Awareness",
+           "2B. 1-fps Score-Space Fusion (MAF, MAF-Lite & MAF-Full): Diversity & Hazard Awareness",
            dark=True, fs=6.9)
 
     # Module 2B-1: Architectural Complementarity Principle
@@ -325,7 +344,7 @@ def build():
     ax.text(a1x + 0.1785, b2b_y + 0.270, "43.6%", ha="center", va="center", fontsize=8.5, fontweight="bold", color=PAL["ink"], zorder=5)
     ax.text(a1x + 0.1785, b2b_y + 0.233, "Errors Unique\nto 1 Family", ha="center", va="center", fontsize=4.8, color=PAL["slate"], linespacing=1.2, zorder=5)
     ax.text(a1x + 0.1785, b2b_y + 0.184, "ρ = 0.78–0.82\nHet > Hom\n(5/5 folds)", ha="center", va="center", fontsize=4.75, color=PAL["ink"], linespacing=1.25, zorder=5)
-    ax.text(a1x + sub_w / 2, b2b_y + 0.104, "MAF (3-Family, 33 FPS)  |  MAF-Lite (CNX+Swin, 45 FPS)",
+    ax.text(a1x + sub_w / 2, b2b_y + 0.104, "MAF-Lite (M2, 45 FPS) | MAF (M3, 33 FPS) | Full (M5, 22 FPS)",
             ha="center", va="center", fontsize=4.95, fontweight="bold", color=PAL["ink"], zorder=7)
     ax.text(
         a1x + sub_w / 2, b2b_y + 0.048,

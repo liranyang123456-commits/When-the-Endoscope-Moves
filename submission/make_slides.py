@@ -86,7 +86,7 @@ def render_slide_frame(
         draw_text_fit(d, (W // 2, 594), CORR_LINE, W - 360, 22, True, BLUE, "mm")
         draw_text_fit(d, (W // 2, 642), AFFIL, W - 360, 21, False, MUTED, "mm")
         d.rounded_rectangle([560, 695, W - 560, 758], radius=10, fill=ACC_SOFT, outline=BORDER, width=2)
-        d.text((W // 2, 726), "Submitted to Information Fusion (Elsevier)", font=get_font(24, True), fill=INK, anchor="mm")
+        d.text((W // 2, 726), "Submitted to IEEE Trans. Circuits Syst. Video Technol. (TCSVT)", font=get_font(24, True), fill=INK, anchor="mm")
         draw_text_fit(d, (W // 2, 816), f"Open-Source Code & Benchmarks: {GITHUB}", W - 360, 20, False, MUTED, "mm")
     else:
         d.rectangle([0, 0, W, BAR_H], fill=ACC)
@@ -254,7 +254,7 @@ def build_pptx():
             _add_tb(sl, 160, 554, W - 320, 40, CORR_LINE, 12, True, BLUE, True)
             _add_tb(sl, 160, 602, W - 320, 52, AFFIL, 11, False, MUTED, True)
             _add_rect(sl, 560, 685, W - 1120, 64, ACC_SOFT, BORDER)
-            _add_tb(sl, 560, 698, W - 1120, 44, "Submitted to Information Fusion (Elsevier)", 13.5, True, INK, True)
+            _add_tb(sl, 560, 698, W - 1120, 44, "Submitted to IEEE Trans. Circuits Syst. Video Technol. (TCSVT)", 13.5, True, INK, True)
             _add_tb(sl, 160, 790, W - 320, 44, f"Open-Source Code & Benchmarks: {GITHUB}", 11, False, MUTED, True)
         else:
             _add_rect(sl, 0, 0, W, BAR_H, ACC, BORDER)

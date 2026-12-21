@@ -88,7 +88,7 @@ def gen_clip05(duration_s: float):
             d.multiline_text((xs[i], gy0 + gh + 24), ql, font=get_font(13, i in (0, 4)), fill=INK, anchor="mm", align="center")
 
         for arr, col, lab, ly in [
-            (f3_q, BLUE, "Ours 3-BB bi-EMA: 96.2% -> 91.5% (+10.7 vs R50 Q5)", 576),
+            (f3_q, BLUE, "Ours MAF bi-EMA: 96.2% -> 91.5% (+10.7 vs R50 Q5)", 576),
             (cnx_q, BLUE_LIGHT, "ConvNeXt-T (1-f): 93.9% -> 85.6% (-8.5 pts)", 614),
             (swn_q, SLATE_DARK, "Swin-T (1-f):     93.8% -> 84.6% (-9.2 pts)", 652),
             (r50_q, RED, "ResNet-50 (1-f):  91.1% -> 80.7% (-10.0 pts)", 690),
@@ -178,7 +178,7 @@ def gen_clip06(duration_s: float):
         ("Causal Boxcar", 71.25, GRAY_LINE),
         ("Constant Causal EMA (S1)", 76.65, BLUE_LIGHT),
         ("Prop. 5 Hazard-Boost (S2+)", 81.86, BLUE),
-        ("Single Frame (3-BB 1-f)", 84.22, SLATE_DARK),
+        ("Single Frame (MAF 1-f)", 84.22, SLATE_DARK),
         ("Offline Zero-Phase bi-EMA", 84.03, BLUE),
     ]
 
@@ -243,7 +243,7 @@ def gen_clip06(duration_s: float):
             draw_text_fit(d, (622, 558 + li * 37), ln, 545, 16, li in (0, 2), INK if li < 3 else MUTED, "lm")
 
         # Panel 3: Q5 Transition AP across 7 filter regimes (strictly inside x=1200..1790)
-        draw_text_fit(d, (1220, 70), "3-Backbone Q5 (>58.3 px/s) Transition Frame AP:", 550, 17, True, INK, "lm")
+        draw_text_fit(d, (1220, 70), "3-backbone (MAF) Q5 (>58.3 px/s) Transition Frame AP:", 550, 17, True, INK, "lm")
         for fi, (flab, fval, fcol) in enumerate(filters):
             fy = 104 + fi * 78
             draw_text_fit(d, (1220, fy + 10), flab, 550, 16, True, INK, "lm")
@@ -314,8 +314,8 @@ def gen_clip07(duration_s: float):
         cur_rows = [
             ("ResNet-50 (1-f)", r50_i[t], r50_v[t], RED),
             ("Motion-Disc. EMA", mdisc_i[t], mdisc_v[t], GRAY_LINE),
-            ("Ours 3-BB Online", on_i[t], on_v[t], BLUE_LIGHT),
-            ("Ours 3-BB Offline", off_i[t], off_v[t], BLUE),
+            ("Ours MAF Online", on_i[t], on_v[t], BLUE_LIGHT),
+            ("Ours MAF Offline", off_i[t], off_v[t], BLUE),
         ]
         for ri, (mname, pi, pv, col) in enumerate(cur_rows):
             ry = 466 + ri * 48
@@ -369,8 +369,8 @@ def gen_clip07(duration_s: float):
         legs = [
             ("ResNet-50 (1-f dropout)", RED),
             ("Motion-Disc. EMA (lag)", GRAY_LINE),
-            ("Ours 3-BB Online Causal", BLUE_LIGHT),
-            ("Ours 3-BB Offline bi-EMA", BLUE),
+            ("Ours MAF Online Causal", BLUE_LIGHT),
+            ("Ours MAF Offline bi-EMA", BLUE),
         ]
         for li, (lab, col) in enumerate(legs):
             lx = 630 + li * 288
@@ -428,7 +428,7 @@ def gen_clip08(duration_s: float):
             draw_badge(d, bx + 300, by + 183, f"RAFT Flow: {m['flow_med']:.0f} px/s", ACC_SOFT, SLATE_DARK, fixed_w=272, h=24, sz=13)
 
             tasks = [f"I: {m['inst']}", f"V: {m['verb']}", "IVT Triplet"]
-            methods = [("R50 1-f", m["r50"], RED), ("M-Disc.", m["mdisc"], GRAY_LINE), ("3-BB On", m["f3_on"], BLUE_LIGHT), ("3-BB Off", m["f3_off"], BLUE)]
+            methods = [("R50 1-f", m["r50"], RED), ("M-Disc.", m["mdisc"], GRAY_LINE), ("MAF On", m["f3_on"], BLUE_LIGHT), ("MAF Off", m["f3_off"], BLUE)]
             for ti, tname in enumerate(tasks):
                 tx = bx + 16 + ti * 188
                 draw_text_fit(d, (tx, by + 224), tname, 178, 14, True, INK, "lm")
@@ -479,7 +479,7 @@ def gen_clip09(duration_s: float):
             d.text((295 + bw, ey + 11), f"{eval_:.2f}%", font=get_font(15, True), fill=ecol, anchor="lm")
 
         draw_text_fit(d, (28, 260), "Q5 High-Motion 10-Verb Calibration Error (15-bin ECE, -84%):", 840, 16, True, INK, "lm")
-        ece_rows = [("Swin-T (1-f)", 0.0312, RED), ("ResNet-50 (1-f)", 0.0298, GRAY_LINE), ("3-BB Online EMA", 0.0055, BLUE_LIGHT), ("3-BB Offline bi-EMA", 0.0051, BLUE)]
+        ece_rows = [("Swin-T (1-f)", 0.0312, RED), ("ResNet-50 (1-f)", 0.0298, GRAY_LINE), ("MAF Online EMA", 0.0055, BLUE_LIGHT), ("MAF Offline bi-EMA", 0.0051, BLUE)]
         for ci, (clab, cval, ccol) in enumerate(ece_rows):
             cx = 28 + ci * 212
             d.rounded_rectangle([cx, 288, cx + 198, 382], radius=8, fill=WHITE, outline=BORDER, width=2)
@@ -492,11 +492,11 @@ def gen_clip09(duration_s: float):
             ("Causal GRU (2-layer, On)", 94.1, 69.2, 34.24, GRAY_LINE),
             ("Bi-Transformer (Off)", 94.0, 69.0, 34.52, GRAY_LINE),
             ("RTAD Standalone (Off)", 94.0, 69.5, 35.32, SLATE_DARK),
-            ("Ours 3-BB On EMA+RTAD", 95.4, 71.3, 38.86, BLUE_LIGHT),
-            ("Ours 3-BB MS bi-EMA", 96.1, 72.1, 39.86, BLUE),
+            ("Ours MAF On EMA+RTAD", 95.4, 71.3, 38.86, BLUE_LIGHT),
+            ("Ours MAF MS bi-EMA", 96.1, 72.1, 39.86, BLUE),
             ("Ours CNX+Swin bi-EMA", 95.9, 71.8, 40.38, BLUE),
         ]
-        draw_text_fit(d, (922, 66), "Identical 3-Backbone Features — Bar = IVT AP (I / V / IVT %):", 848, 16, True, INK, "lm")
+        draw_text_fit(d, (922, 66), "Identical 3-backbone (MAF) Features — Bar = IVT AP (I / V / IVT %):", 848, 16, True, INK, "lm")
         for di, (dlab, vi, vv, vivt, dcol) in enumerate(dec_rows):
             dy = 92 + di * 42
             draw_text_fit(d, (922, dy + 12), dlab, 232, 15, "Ours" in dlab, INK, "lm")
@@ -528,7 +528,7 @@ def gen_clip09(duration_s: float):
             ("ResNet-50 (23.8M, 7.83 ms)", 127.7, BLUE_LIGHT),
             ("Swin-Tiny (27.6M, 15.29 ms)", 65.4, SLATE_DARK),
             ("2-BB CNX+Swin Fusion (22.2 ms)", 45.0, BLUE),
-            ("3-BB Full R50+CNX+Swin (30.1 ms)", 33.3, BLUE),
+            ("MAF Full R50+CNX+Swin (30.1 ms)", 33.3, BLUE),
         ]
         for li, (llab, lfps, lcol) in enumerate(fps_rows):
             ly = 476 + li * 52

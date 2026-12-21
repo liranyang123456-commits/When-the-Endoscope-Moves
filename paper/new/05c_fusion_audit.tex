@@ -247,7 +247,7 @@ $5.75\%\to 23.03\%$). As a result, per-class transition hazard $\delta^2(m)$
 grows \textbf{$5.54\times$} ($0.0045\to 0.0248$), whereas single-frame squared
 error $\sigma^2(m)$ grows by only \textbf{$1.48\times$--$1.64\times$} across all
 three visual backbones. Plugging these measured quantities into
-Eq.~\eqref{eq:optgain} proves that the MSE-optimal causal gain $a_t^*(m)$
+Eq.~\eqref{eq:optgain} shows that the MSE-optimal causal gain $a_t^*(m)$
 \emph{increases} monotonically from Q1 to Q5 across every architecture:
 \textbf{$0.511\to 0.599$} on ResNet-50, \textbf{$0.523\to 0.615$} on ConvNeXt-T,
 and \textbf{$0.515\to 0.611$} on Swin-T (Table~\ref{tab:prop3},
@@ -562,8 +562,8 @@ architectural, operator, temporal, and calibration component of \textbf{MAF
         \emph{reversing} the sign to boost causal gain during fast motion
         (\emph{Hazard Boost} $S_2^+$, raising gain by $+0.25$ on high flow)
         increases ($\uparrow$) Q5 transition AP by \textbf{+5.21 points} up to
-        \textbf{81.86\%} ($90.09\%$ overall Q5), providing direct constructive
-        proof of Eq.~\eqref{eq:optgain}. Offline zero-phase \texttt{bi-EMA}
+        \textbf{81.86\%} ($90.09\%$ overall Q5), which supports the prediction of
+        Eq.~\eqref{eq:optgain}. Offline zero-phase \texttt{bi-EMA}
         achieves the highest overall Q5 accuracy (\textbf{91.91\%} Q5 all,
         \textbf{84.03\%} Q5 transitions, \textbf{93.39\%} Q5 stationary),
         outperforming boxcar, median, and Gaussian smoothers.
@@ -591,10 +591,10 @@ strictly matched cross-validation splits and temporal causality modes:
         \textbf{MAF-Lite Online (Ours)} reaching \textbf{39.0\%}
         $\mathrm{AP}_{IVT}$ at 45.0\,FPS), increasing ($\uparrow$) accuracy over
         online Rendezvous by $+6.0$ $\mathrm{AP}_I$, $+10.9$ $\mathrm{AP}_V$, and
-        $+9.6$ $\mathrm{AP}_{IVT}$ points and surpassing causal DiffTriplet~(RDV)
+        $+9.5$ $\mathrm{AP}_{IVT}$ points and surpassing causal DiffTriplet~(RDV)
         across all six metrics ($+2.8$ $\mathrm{AP}_I$, $+5.1$ $\mathrm{AP}_V$,
         $+6.8$ $\mathrm{AP}_T$, $+3.2$ $\mathrm{AP}_{IV}$, $+4.4$
-        $\mathrm{AP}_{IT}$, $+3.9$ $\mathrm{AP}_{IVT}$). In offline whole-video
+        $\mathrm{AP}_{IT}$, $+3.8$ $\mathrm{AP}_{IVT}$). In offline whole-video
         mode, primary \textbf{MAF-Offline MS (Ours)} sets new benchmark highs of
         \textbf{96.1\%} ($96.05\%$) $\mathrm{AP}_I$ (cutting remaining
         instrument error $100-\mathrm{AP}_I$ by 16.0\% relative to
