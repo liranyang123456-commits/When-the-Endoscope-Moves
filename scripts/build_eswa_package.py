@@ -27,8 +27,8 @@ OUTDIR = ROOT / "eswa_submission"
 MIKTEX = r"C:\CTEX\MiKTeX\miktex\bin\x64"
 
 TITLE = (
-    "When the Endoscope Moves: Motion-Aware Fusion for Surgical Instrument "
-    "and Action Recognition"
+    "When the Endoscope Moves: Dual-Regime Motion-Aware Fusion for Surgical "
+    "Instrument and Action Recognition"
 )
 AUTHORS_TP = [
     ("Ranyang Li", "a,*", "Corresponding author"),
@@ -124,28 +124,35 @@ def plain_text_keep_md(s: str) -> str:
     s = re.sub(r"\$\\mathrm\{AP\}_\{?([A-Za-z]+)\}?\$", r"AP_\1", s)
     s = s.replace(r"$p \le 0.030$", "p <= 0.030")
     s = s.replace(r"$\ge 20$", ">= 20")
+    s = s.replace(r"$\mathrm{SE}(3)$", "SE(3)")
+    s = s.replace(r"$v_{\mathrm{cam}} > v_{\mathrm{tis}}$", "v_cam > v_tis")
+    s = re.sub(r"\$([0-9.]+)\$", r"\1", s)
     s = re.sub(r"`([^`]+)`", r"\1", s)
+    assert "$" not in s and "\\" not in s, f"Unconverted LaTeX in DOCX text: {s}"
     return s
 
 
 def md_to_tex(s: str) -> str:
     """Convert inline markdown and Unicode symbols inside cover_letter.md to LaTeX."""
-    parts = re.split(r"(\$[^$]+\$)", s)
-    out = []
-    for p in parts:
-        if p.startswith("$") and p.endswith("$"):
-            out.append(p)
-            continue
-        p = re.sub(r"\*\*(.+?)\*\*", lambda m: r"\textbf{" + m.group(1) + "}", p)
-        p = re.sub(r"\*(.+?)\*", lambda m: r"\textit{" + m.group(1) + "}", p)
-        p = re.sub(r"`([^`]+)`", lambda m: r"\texttt{" + m.group(1) + "}", p)
-        p = p.replace("%", r"\%").replace("&", r"\&")
-        p = p.replace("×", r"$\times$").replace("−", r"$-$")
-        p = p.replace("≥", r"$\ge$").replace("≤", r"$\le$")
-        p = p.replace("–", "--").replace("—", "---")
-        p = p.replace("#", r"\#").replace("_", r"\_")
-        out.append(p)
-    return "".join(out)
+    math_spans: list[str] = []
+
+    def _stash_math(m: re.Match) -> str:
+        math_spans.append(m.group(0))
+        return f"@@MATH{len(math_spans) - 1}@@"
+
+    p = re.sub(r"\$[^$]+\$", _stash_math, s)
+    p = re.sub(r"\*\*(.+?)\*\*", lambda m: r"\textbf{" + m.group(1) + "}", p)
+    p = re.sub(r"\*(.+?)\*", lambda m: r"\textit{" + m.group(1) + "}", p)
+    p = re.sub(r"`([^`]+)`", lambda m: r"\texttt{" + m.group(1) + "}", p)
+    p = p.replace("%", r"\%").replace("&", r"\&")
+    p = p.replace("×", r"$\times$").replace("−", r"$-$")
+    p = p.replace("≥", r"$\ge$").replace("≤", r"$\le$")
+    p = p.replace("–", "--").replace("—", "---")
+    p = p.replace("#", r"\#").replace("_", r"\_")
+    for idx, m_str in enumerate(math_spans):
+        p = p.replace(f"@@MATH{idx}@@", m_str)
+    assert "**" not in p, f"Unconverted Markdown bold in LaTeX: {p}"
+    return p
 
 
 def compile_single_tex(tex_content: str, out_pdf: pathlib.Path) -> None:
@@ -638,7 +645,7 @@ The calibrated surgical motion simulator, measurement and MAF/MAF-Track scripts,
     compile_single_tex(tp_tex, OUTDIR / "01b_Title_Page.pdf")
 
 
-def write_submission_guide_cn(fig_map: list[tuple[str, str]]) -> None:
+def write_submission_guide_cn(fig_map: list[tuple[str, str]], abstract_words: int) -> None:
     fig_lines = "\n".join(f"  - `{dst}` ← `{src}`" for dst, src in fig_map)
     guide = f"""# Expert Systems with Applications (ESWA) 投稿文件与上传指南
 
@@ -647,7 +654,7 @@ def write_submission_guide_cn(fig_map: list[tuple[str, str]]) -> None:
 ## 一、核心官方硬性要求核对
 
 1. **双盲审稿（Double anonymized review）**：Title Page 与匿名正文必须作为独立文件上传；匿名正文、LaTeX 源码及补充材料中均不得出现作者姓名、单位、邮箱、致谢、基金编号或含作者用户名的代码仓库链接。
-2. **摘要与关键词**：摘要严格 ≤ 250 词（当前 **247 词**，无 LaTeX 公式）；关键词 1–7 个（当前 **6 个**，不含 `and`/`of` 连接词）。
+2. **摘要与关键词**：摘要严格 ≤ 250 词（当前 **{abstract_words} 词**，无 LaTeX 公式）；关键词 1–7 个（当前 **6 个**，不含 `and`/`of` 连接词）。
 3. **参考文献格式**：著者-年制（APA 7 / `elsarticle-harv`，已全稿切换为 `authoryear` 与 `\\citep`/`\\citet`，参考文献按作者字母序排列并保留 DOI）。
 4. **Highlights（鼓励提交）**：单独可编辑文件，3–5 条，每条 ≤ 85 字符（当前 5 条，76–78 字符）。
 5. **强制声明**：
@@ -831,7 +838,7 @@ def build_package() -> None:
     shutil.copy2(ms_src, ref_dir / "Manuscript_Identified_Reference.pdf")
 
     # 10. Chinese Submission Guide
-    write_submission_guide_cn(fig_map)
+    write_submission_guide_cn(fig_map, len(abstract.split()))
 
     print(f"Successfully built ESWA double-blind submission package at: {OUTDIR}")
     print(f"  Anonymized manuscript pages: {anon_pages}, Abstract words: {len(abstract.split())}")

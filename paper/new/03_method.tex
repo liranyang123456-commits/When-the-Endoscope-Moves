@@ -2,22 +2,23 @@
 \section{Methodology: The Motion-Aware Fusion (MAF) Framework}\label{sec:method}
 %==============================================================================
 
-Active camera movement in laparoscopic surgery creates a dual challenge: on the
-kinematic side, global camera displacement obscures the true tissue-relative
-trajectories of surgical instruments; on the semantic side, rapid scope
-repositioning alters 3-D perspective, truncates instrument shafts against the
-circular endoscopic border, and coincides with abrupt tool exchanges. Existing
-surgical video pipelines typically apply a single uniform strategy across frame
+Active camera movement in laparoscopic surgery creates a dual challenge for
+intelligent surgical video systems: on the kinematic side, global camera
+displacement obscures true tissue-relative instrument trajectories; on the
+semantic side, rapid scope repositioning alters 3-D perspective, truncates
+instrument shafts at the circular endoscopic border, and coincides with abrupt
+tool exchanges. Existing pipelines apply a single uniform strategy across frame
 rates, either subtracting a two-frame background homography from optical flow
-or down-weighting high-motion frames during temporal smoothing. Both designs
-break down when applied indiscriminately across temporal scales.
+or down-weighting high-motion frames during temporal smoothing. As established
+in our central dual-regime thesis, both designs break down whenever applied
+across incompatible temporal scales.
 
-To address trajectory stabilization and semantic recognition in a principled,
-unified manner, we propose \textbf{Motion-Aware Fusion (MAF)}, whose complete
-system architecture is shown in Fig.~\ref{fig:architecture}. Guided by our
-projective identifiability and temporal hazard analysis, MAF separates
-surgical motion processing into two dedicated operational branches according to
-sampling rate:
+To unify trajectory stabilization and semantic recognition under explicit
+mathematical guarantees, we formulate \textbf{Motion-Aware Fusion (MAF)},
+whose complete neural and algorithmic architecture is shown in
+Fig.~\ref{fig:architecture}. Rather than treating camera motion with one ad-hoc
+module, MAF operationalizes our projective identifiability and transition-hazard
+bounds into two physically matched branches:
 \begin{enumerate}
   \item \textbf{MAF-Track (Video-Rate Trajectory Stabilization, $\ge 20$\,Hz).}
         When raw video-rate frames are available, inter-frame camera shifts
@@ -52,7 +53,7 @@ The following five subsections formalize our theoretical and architectural contr
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.99\textwidth]{figs/fig_architecture.pdf}
-\caption{Detailed neural network and multi-backbone fusion architecture of the proposed MAF framework with explicit tensor dimensions and parameter counts. \textbf{(a)}~MAF 1-fps recognition pipeline: $448\times 448$ laparoscopic frames feed three complementary visual families (ResNet-50 CNN, ConvNeXt-Tiny depthwise ConvNet, and Swin-Tiny Vision Transformer; \textbf{MAF-Lite} retains ConvNeXt-T + Swin-T) with parallel 4-task heads (6~instruments, 10~verbs, 15~targets, 100~triplets), followed by validation-calibrated convex simplex score fusion, \textbf{MAF-Online} causal EMA or \textbf{MAF-Offline} zero-phase bi-EMA hazard-aware filtering, and hierarchical component--triplet calibration (\texttt{hCal}, with optional RTAD residual blending). \textbf{(b1)}~\textbf{MAF-Track} video-rate ($\ge 20$\,Hz) chained LK+RANSAC homography stabilizer for camera and ego-compensated instrument trajectories. \textbf{(b2)}~StillNet dual-head encoder--decoder U-Net and \textbf{(b3)}~causal dilated TCN with FiLM motion gating evaluated as diagnostic comparators in Section~\ref{sec:experiments}.}
+\caption{Detailed system and neural architecture of the proposed dual-regime \textbf{MAF} framework with explicit tensor dimensions, equation links, parameter counts, and A100 inference throughput. \textbf{(a)~Proposed 1-fps Recognition Architecture (MAF \& MAF-Lite, zero optical flow at inference):} $448\times 448$ laparoscopic RGB streams pass through three complementary visual families (ResNet-50 CNN, ConvNeXt-Tiny $7\times 7$ depthwise ConvNet, and Swin-Tiny Vision Transformer; dashed box marks 2-family \textbf{MAF-Lite}, 55.5M params, 45.0\,FPS) with parallel 4-task linear heads (6~instruments, 10~verbs, 15~targets, 100~triplets; Eq.~\eqref{eq:bce}), followed by validation-calibrated simplex score fusion (Eq.~\eqref{eq:fusion}), hazard-aware \textbf{MAF-Online} causal EMA (Eqs.~\eqref{eq:ema}, \eqref{eq:optgain}) or \textbf{MAF-Offline MS} zero-phase multi-scale bi-EMA (Eqs.~\eqref{eq:biema-var}--\eqref{eq:ms-biema}), and hierarchical component--triplet calibration (\texttt{hCal}, Eq.~\eqref{eq:hcal}, with optional RTAD blending, Eq.~\eqref{eq:rtad-blend}). \textbf{(b)~Proposed Video-Rate Branch (MAF-Track, $\ge 20$\,Hz, GPU-free):} Eroded aperture masking, Shi--Tomasi + pyramidal LK tracking, quality-gated 8-DOF RANSAC with $I_3$ fallback, inverse homography chaining (Eq.~\eqref{eq:inv-chain}), and tissue-frame tool projection (Eq.~\eqref{eq:traj-comp}). \textbf{(c)~Diagnostic Audit Comparators:} StillNet dual-head U-Net and causal dilated TCN + FiLM / neural sequence decoders audited against MAF in Experiments~E3, E7, and E9.}
 \label{fig:architecture}
 \end{figure*}
 
@@ -267,7 +268,7 @@ imposes heavy GPU latency.
 To achieve real-time, GPU-free camera and instrument trajectory stabilization
 (Contribution~\textbf{C2}) whenever raw video streams are available at sampling
 rate $f_s\ge 20$\,Hz (step interval $\Delta t = 1/f_s \le 50$\,ms), we design
-\textbf{MAF-Track} (Fig.~\ref{fig:architecture}b1). Shortening $\Delta t$ reduces per-step
+\textbf{MAF-Track} (Fig.~\ref{fig:architecture}b). Shortening $\Delta t$ reduces per-step
 displacement to $v_{\mathrm{cam}}/f_s \ll r_{\max}$, keeping sparse feature
 tracks dense and well-conditioned across rapid scope sweeps. MAF-Track executes
 four sequential operations at each video step $j\in\{1,\dots,N_s\}$ over a

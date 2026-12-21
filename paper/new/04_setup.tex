@@ -2,10 +2,10 @@
 \section{Experiments}\label{sec:experiments}
 %==============================================================================
 
-To test every theoretical prediction and architectural component of the
-proposed \textbf{Motion-Aware Fusion (MAF)} framework when the endoscope moves,
-we structure our experimental evaluation from foundational setup to progressive
-hypothesis testing. First, Section~\ref{sec:env} specifies the hardware,
+To test our central dual-regime thesis and validate every theoretical law and
+architectural component of \textbf{Motion-Aware Fusion (MAF)} when the
+endoscope moves, we organize our experimental evaluation around a progressive
+hypothesis-testing chain. First, Section~\ref{sec:env} specifies the hardware,
 software, and leak-free training environment; Section~\ref{sec:datasets}
 details all clinical, robotic, and 2.5-D simulated datasets, sample counts, and
 measurement protocols; Section~\ref{sec:metrics} defines all evaluation metrics
@@ -147,7 +147,7 @@ policy (A6: \emph{independent}, \emph{follows}, \emph{anti}). Across a fixed
 3{,}072-pair grid rendered under exact rigidity and 1-px / 2-px residual tissue
 jitter, we compare zero-motion Identity, Blind RANSAC, Oracle-stillness RANSAC,
 Predicted-stillness RANSAC, and a diagnostic dual-head 2-D U-Net
-(\textbf{StillNet}, Fig.~\ref{fig:architecture}b2; trained 3{,}000 steps, batch
+(\textbf{StillNet}, Fig.~\ref{fig:architecture}c; trained 3{,}000 steps, batch
 48, $\alpha\sim U(0,1)$ to regress stillness masks and normalized corner
 displacements). On \textbf{SimTraj-Bench}, 180 20-frame clips ($60$ per level
 $L1$--$L3$) and 540 training / 270 test $L3$ clips evaluate \textbf{MAF-Track}

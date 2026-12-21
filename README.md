@@ -1,4 +1,4 @@
-# When the Endoscope Moves: Motion-Aware Fusion for Surgical Instrument and Action Recognition
+# When the Endoscope Moves: Dual-Regime Motion-Aware Fusion for Surgical Instrument and Action Recognition
 
 Official codebase, calibrated 2.5-D surgical motion simulator (`Simulator v3` & `SimTraj-Bench`), statistical audit pipeline, and reproducible JSON result summaries for our manuscript prepared for *Expert Systems with Applications* (Elsevier).
 

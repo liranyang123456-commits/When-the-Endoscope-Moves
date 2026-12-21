@@ -28,7 +28,7 @@ and within-video temporally shuffled baselines:
         random initialization on identical splits (Table~\ref{tab:audit}).
   \item \textbf{R4 (compensated motion descriptors and FiLM gating in a causal TCN):}
         training a 127-frame-receptive-field causal dilated TCN
-        (Fig.~\ref{fig:architecture}b3: 6 residual layers, kernel~3, dilations
+        (Fig.~\ref{fig:architecture}c: 6 residual layers, kernel~3, dilations
         1--32, width~256, 5 folds $\times$ 3 seeds $= 150$ runs) over frozen
         ResNet-50 features fused with 16-d pooled RAFT flow (raw, warp-removed,
         or gated to $\ge 50$\,px where E2 verified positive warp skill), 84-d
