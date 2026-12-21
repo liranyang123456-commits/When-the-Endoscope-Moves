@@ -202,6 +202,22 @@ Y.~Zhang, Y.~Yuan, Y.~Zheng \emph{et~al.}, ``{MEJO}: {MLLM}-engaged surgical
   triplet recognition via inter- and intra-task joint optimization,''
   \emph{arXiv:2509.12893}, 2025.
 
+\bibitem{fan2026cmanet}
+W.~Fan, Y.~Wang, L.~Liu, J.~Zeng, and M.~Liu, ``{CMANet}: A
+  {TCN-RMamba}-attention network for surgical phase online recognition,''
+  \emph{IEEE Trans. Circuits Syst. Video Technol.}, vol.~36, no.~2, pp.
+  1460--1472, 2026.
+
+\bibitem{shen2026unisurg}
+W.~Shen, Y.~Wang, M.~Liu, J.~Wang, and R.~Ding, ``{UniSurg}: A unified
+  multitask framework for robotic surgical scene understanding,'' \emph{IEEE
+  Trans. Circuits Syst. Video Technol.}, vol.~36, no.~5, pp. 6184--6196, 2026.
+
+\bibitem{hu2026czstr}
+C.~Hu \emph{et~al.}, ``Spatiotemporal-grounded vision--language reasoning for
+  compositional zero-shot surgical video understanding,'' \emph{IEEE Trans.
+  Circuits Syst. Video Technol.}, vol.~36, no.~12, pp. 18\,107--18\,120, 2026.
+
 \bibitem{surgmotion2026}
 J.~Wu, F.~Holm, C.~Chen \emph{et~al.}, ``{SurgMotion}: A video-native
   foundation model for universal understanding of surgical videos,''
@@ -247,6 +263,21 @@ M.~Hayoz \emph{et~al.}, ``Learning how to robustly estimate camera pose in
 \bibitem{scared2019}
 M.~Allan, J.~McLeod, C.~Wang \emph{et~al.}, ``Stereo correspondence and
   reconstruction of endoscopic data challenge,'' \emph{arXiv:2101.01133}, 2021.
+
+\bibitem{zhang2026endoar}
+Z.~Zhang \emph{et~al.}, ``Sequential differentiable alignment-based {2D}--{3D}
+  optimal {Gaussian} distribution registration for monocular endoscopic video
+  {AR} guidance,'' \emph{IEEE Trans. Circuits Syst. Video Technol.}, vol.~36,
+  no.~11, pp. 17\,403--17\,421, 2026.
+
+\bibitem{zhao2021meshstab}
+M.~Zhao and Q.~Ling, ``Adaptively meshed video stabilization,'' \emph{IEEE
+  Trans. Circuits Syst. Video Technol.}, vol.~31, no.~9, pp. 3504--3517, 2021.
+
+\bibitem{liu2022deepois}
+S.~Liu, H.~Li, Z.~Wang, J.~Wang, S.~Zhu, and B.~Zeng, ``{DeepOIS}:
+  Gyroscope-guided deep optical image stabilizer compensation,'' \emph{IEEE
+  Trans. Circuits Syst. Video Technol.}, vol.~32, no.~5, pp. 2856--2867, 2022.
 
 \bibitem{autolaparo2022}
 Z.~Wang \emph{et~al.}, ``{AutoLaparo}: A new dataset of integrated multi-tasks
