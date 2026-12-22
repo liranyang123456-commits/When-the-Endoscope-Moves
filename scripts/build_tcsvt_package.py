@@ -32,6 +32,20 @@ MAIN_FIGS = [
     "fig_action_gallery.pdf",
 ]
 
+# Figures referenced exclusively by the supplementary material.
+SUPP_FIGS = [
+    "fig_simulator_showcase.pdf",
+    "fig_real_motion.pdf",
+    "fig_stereomis.pdf",
+    "fig_identifiability.pdf",
+    "fig_action_recognition.pdf",
+    "fig_policy.pdf",
+    "fig_sim_blur.pdf",
+    "fig_sota.pdf",
+    "fig_ablation.pdf",
+    "fig_robustness.pdf",
+]
+
 # Main-manuscript LaTeX source (self-contained once figures are co-located).
 MAIN_SRC = [
     "main_tcsvt.tex",
@@ -71,7 +85,7 @@ def main() -> None:
     # 2) LaTeX source + figures that reproduce the PDF.
     for name in MAIN_SRC:
         copy_if_exists(PAPER_TCSVT / name, src_dir / name)
-    for name in MAIN_FIGS:
+    for name in MAIN_FIGS + SUPP_FIGS:
         copy_if_exists(FIGS / name, figs_dir / name)
 
     # 3) Supplementary material PDF (+ its source if present).

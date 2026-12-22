@@ -21,16 +21,16 @@
 \providecommand{\BIBdecl}{\relax}
 \BIBdecl
 
+\bibitem{perez2018film}
+E.~Perez, F.~Strub, H.~de~Vries, V.~Dumoulin, and A.~Courville, ``{FiLM}:
+  Visual reasoning with a general conditioning layer,'' in \emph{AAAI
+  Conference on Artificial Intelligence}, vol.~32, 2018, pp. 3942--3951.
+
 \bibitem{radford2021}
 A.~Radford, J.~W. Kim, C.~Hallacy, A.~Ramesh, G.~Goh, S.~Agarwal, G.~Sastry,
   A.~Askell, P.~Mishkin, J.~Clark, G.~Krueger, and I.~Sutskever, ``Learning
   transferable visual models from natural language supervision,'' in
   \emph{International Conference on Machine Learning (ICML)}, ser. Proceedings
   of Machine Learning Research, vol. 139, 2021, pp. 8748--8763.
-
-\bibitem{perez2018film}
-E.~Perez, F.~Strub, H.~de~Vries, V.~Dumoulin, and A.~Courville, ``{FiLM}:
-  Visual reasoning with a general conditioning layer,'' in \emph{AAAI
-  Conference on Artificial Intelligence}, vol.~32, 2018, pp. 3942--3951.
 
 \end{thebibliography}
