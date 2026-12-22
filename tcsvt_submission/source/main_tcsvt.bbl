@@ -195,12 +195,12 @@ Y.~Zhang \emph{et~al.}, ``Optimize surgical triplet recognition: A
 F.~Li, S.~Zou, W.~Si, Y.~Gao, S.~Li, and A.~Hao, ``{TRCoRSurg}:
   Temporal-relational co-reasoning for surgical video triplet recognition,'' in
   \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2026, pp.
-  2811--2820.
+  2811--2820, arXiv:2608.04606.
 
 \bibitem{zhang2025mejo}
-Y.~Zhang, Y.~Yuan, Y.~Zheng \emph{et~al.}, ``{MEJO}: {MLLM}-engaged surgical
-  triplet recognition via inter- and intra-task joint optimization,''
-  \emph{arXiv:2509.12893}, 2025.
+Y.~Zhang \emph{et~al.}, ``{MEJO}: {MLLM}-engaged surgical triplet recognition
+  via inter- and intra-task joint optimization,'' \emph{arXiv:2509.12893},
+  2025.
 
 \bibitem{fan2026cmanet}
 W.~Fan, Y.~Wang, L.~Liu, J.~Zeng, and M.~Liu, ``{CMANet}: A
@@ -240,8 +240,9 @@ S.~Sharma \emph{et~al.}, ``{SPIRIT}: Spatio-temporal pairwise relational
 \bibitem{trajpred2026}
 J.~Cheng, X.~Yu, S.~Tripathi, S.~Liu, and S.~Lin, ``{TrajPred}:
   Trajectory-conditioned joint embedding prediction for surgical
-  instrument-tissue interaction recognition in vision-language models,''
-  \emph{arXiv:2603.06999}, 2026.
+  instrument-tissue interaction recognition in vision-language models,'' in
+  \emph{Proc. IEEE/RSJ Int. Conf. Intell. Robots Syst. (IROS)}, 2026,
+  arXiv:2603.06999.
 
 \bibitem{multibypass140}
 J.~L. Lavanchy \emph{et~al.}, ``Challenges in multi-centric generalization:

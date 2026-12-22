@@ -58,9 +58,9 @@ def build():
         ("r50_3seed_homog_M3__offline", "3x R50\n(Hom. M=3)"),
         ("cnx_1seed__offline", "CNX-T\n(1s)"),
         ("swin_1seed__offline", "Swin-T\n(1s)"),
-        ("pair_cnx_swin__offline", "MAF-Lite\n(M=2)"),
-        ("hetero_M3_1each__offline", "R+C+S\n(Het. M=3)"),
-        ("full_M5_3r50_cnx_swin__offline", "MAF\n(M=5)"),
+        ("pair_cnx_swin__offline", "MAF-Lite\n(M2)"),
+        ("hetero_M3_1each__offline", "MAF\n(M3)"),
+        ("full_M5_3r50_cnx_swin__offline", "MAF-Full\n(M5)"),
     ]
     xs = np.arange(len(sub_keys))
     w = 0.26
@@ -135,7 +135,7 @@ def build():
     # -----------------------------------------------------------------
     ax = axes[1, 0]
     c_models = [("r50_s0", "R50"), ("cnx_s0", "CNX-T"), ("swin_s0", "Swin-T"),
-                ("f3_s0", "MAF\n(1-f)"), ("f3_on", "MAF-\nOnline"), ("f3_off", "MAF-\nOffline")]
+                ("f3_s0", "M5\n(1-f)"), ("f3_on", "M5\nOnline"), ("f3_off", "M5\nOffline")]
     xc = np.arange(len(c_models))
     wc = 0.20
     cal_i = d["calibration_brier_ece"]["instrument"]
@@ -196,7 +196,7 @@ def build():
     ax2.set_ylabel(r"Action Verb $\mathrm{AP}_V$ (%)", color=C_VIOLET)
     ax2.tick_params(axis="y", labelcolor=C_VIOLET)
     ax2.spines["top"].set_visible(False)
-    ax.set_title("(d) Temporal Gain Sensitivity Plateau on 3-Backbone Fusion", fontweight="bold", color=C_NAVY, pad=6)
+    ax.set_title("(d) Temporal Gain Sensitivity Plateau on MAF-Full (M5)", fontweight="bold", color=C_NAVY, pad=6)
 
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()

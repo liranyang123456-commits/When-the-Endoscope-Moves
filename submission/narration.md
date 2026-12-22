@@ -1,8 +1,8 @@
-# Narration Script — When the Endoscope Moves: Dual-Regime Motion-Aware Fusion for Surgical Instrument and Action Recognition
+# Narration Script — Ego-Motion Decoupling Boundaries and Dual-Regime Temporal Filtering for Surgical Video Action Recognition
 
-## Slide 1: When the Endoscope Moves (3.0 s)
+## Slide 1: Ego-Motion Decoupling Boundaries (7.0 s)
 
-When the Endoscope Moves: Motion-Aware Fusion for Surgical Recognition.
+Ego-Motion Decoupling Boundaries and Dual-Regime Temporal Filtering for Surgical Video Action Recognition.
 
 ## Slide 2: Dynamic Sequence 1: Entangled Endoscopic Motion in Live Surgery (E1) (36.2 s)
 
@@ -50,7 +50,7 @@ Here are six clinical consecutive frame pairs under sudden camera shifts from 53
 
 ## Slide 13: Dynamic Sequence 9: Equal-Budget Diversity, Neural Heads & Calibration (E9) (40.8 s)
 
-Five-fold ablations confirm why heterogeneous fusion excels. Under an equal three-model budget, combining CNN, ConvNeXt, and Transformer backbones beats a three-seed homogeneous ensemble on all five folds and cuts Q5 verb calibration error by 84 percent. On identical features, parameter-free score filtering with hierarchical calibration outperforms MS-TCN, GRU, Bi-Transformer, and standalone relational decoders. Accuracy stays within 0.3 AP across a wide gain plateau while running at 33.3 to 45.0 frames per second on one A100 GPU.
+Five-fold ablations confirm why heterogeneous fusion excels. Under an equal three-model budget, combining CNN, ConvNeXt, and Transformer backbones beats a three-seed homogeneous ensemble on all five folds and cuts Q5 verb calibration error by 84 percent. On identical features, parameter-free score filtering with hierarchical calibration outperforms MS-TCN, GRU, Bi-Transformer, and standalone relational decoders. Accuracy stays within 0.3 AP across a wide gain plateau while running at 21.9 to 45.0 frames per second on one A100 GPU.
 
 ## Slide 14: Official 5-Fold SOTA Comparison on CholecT50 & CholecT45 (3.0 s)
 
@@ -58,4 +58,4 @@ Official five-fold SOTA comparison on CholecT50 and CholecT45.
 
 ## Slide 15: Limitations, Conclusions & Open-Source Reproducibility (3.0 s)
 
-Thank you. Code and benchmarks will be released upon acceptance.
+Thank you. Full code and benchmarks are on GitHub.

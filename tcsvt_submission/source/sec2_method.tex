@@ -15,7 +15,7 @@ Section~\ref{sec:method-problem} derives the flow decomposition and two identifi
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.64\textwidth]{fig_architecture.pdf}
+\includegraphics[width=0.50\textwidth]{fig_architecture.pdf}
 \caption{MAF architecture with tensor shapes and parameter counts. \textbf{(a)}~1-fps pipeline: $448^2$ RGB frames feed R50, CNX-T, and Swin-T (\texttt{M2}: CNX-T + Swin-T) with 4-task heads ($I{=}6,V{=}10,T{=}15,IVT{=}100$), simplex fusion, causal EMA or zero-phase bi-EMA, and \texttt{hCal} (optional RTAD). \textbf{(b1)}~\textbf{MAF-Track} ($\ge$20~Hz) chained LK+RANSAC stabilizer. \textbf{(b2)}~StillNet U-Net and \textbf{(b3)}~causal TCN+FiLM diagnostic comparators.}
 \label{fig:architecture}
 \end{figure*}
@@ -36,7 +36,7 @@ Let $K=\bigl[\begin{smallmatrix}A & \mathbf{c}\\ \mathbf{0}^\top & 1\end{smallma
   \frac{1}{Z(x)} K X' = H\tilde{x} + \Delta\rho(x)\,K\mathbf{b}, \quad
   H = K\!\left(R + \frac{\mathbf{b}\mathbf{n}^\top}{d_0}\right)\!K^{-1},
 \end{equation}
-where $H\in\mathcal{H}$ has 8 DOF up to scale. Applying $\pi$ decomposes camera-induced flow $F_{\mathrm{cam}}(x)=\pi(KX')-x$ into the planar warp $W_H(x)=\pi(H\tilde{x})-x$ and parallax $S_{\mathrm{par}}(x)=\pi(H\tilde{x}+\Delta\rho(x)K\mathbf{b})-\pi(H\tilde{x})$. Writing $\mathbf{u}=H\tilde{x}$ ($u_3>0$), $x'=\pi(\mathbf{u})$, and $\mathbf{v}=\mathbf{u}+\Delta\rho(x)K\mathbf{b}$ ($v_3=Z'(x)/Z(x)>0$), expanding $\mathbf{v}_{1:2}-v_3x'=\Delta\rho(x)(A\mathbf{b}_{1:2}+b_3(\mathbf{c}-x'))$ and applying Cauchy--Schwarz gives
+where $H$ lies in the projective group $\mathcal{H}$ of $3\times 3$ homographies (8 DOF up to scale). Applying $\pi$ decomposes camera-induced flow $F_{\mathrm{cam}}(x)=\pi(KX')-x$ into the planar warp $W_H(x)=\pi(H\tilde{x})-x$ and parallax $S_{\mathrm{par}}(x)=\pi(H\tilde{x}+\Delta\rho(x)K\mathbf{b})-\pi(H\tilde{x})$. Writing $\mathbf{u}=H\tilde{x}$ ($u_3>0$), $x'=\pi(\mathbf{u})$, and $\mathbf{v}=\mathbf{u}+\Delta\rho(x)K\mathbf{b}$ ($v_3=Z'(x)/Z(x)>0$), expanding $\mathbf{v}_{1:2}-v_3x'=\Delta\rho(x)(A\mathbf{b}_{1:2}+b_3(\mathbf{c}-x'))$ and applying Cauchy--Schwarz gives
 \begin{equation}\label{eq:parallax-bound}
   \|S_{\mathrm{par}}(x)\|_2 \le \frac{Z(x)}{Z'(x)}\,|\Delta\rho(x)|\,\|\mathbf{b}\|_2\,\sqrt{f_{\max}^2 + \|\pi(H\tilde{x})-\mathbf{c}\|_2^2},
 \end{equation}
@@ -60,11 +60,11 @@ Without constraints on $S$, any $H'\in\mathcal{H}$ explains $F$ via $S'=F-W_{H'}
   \le \mathrm{tr}\bigl(\mathrm{Cov}(\hat{\mathbf{h}})\bigr)
   \le \frac{8\,\sigma_\varepsilon^2\,\kappa(J_{\Rset})^2}{\lambda_{\max}(J_{\Rset}^\top J_{\Rset})}.
 \end{equation}
-Here the $2\times 8$ block of $J_{\Rset}$ at $x_i$ is $u_3^{-1}\bigl[\begin{smallmatrix}\tilde{x}_i^\top & \mathbf{0}^\top & -x'_{i,1}\tilde{x}_{i,1:2}^\top\\ \mathbf{0}^\top & \tilde{x}_i^\top & -x'_{i,2}\tilde{x}_{i,1:2}^\top\end{smallmatrix}\bigr]$.
+Here, writing $x'_i=\pi(H\tilde{x}_i)=(x'_{i,1},x'_{i,2})^\top$ and $u_3=(H\tilde{x}_i)_3$, the $2\times 8$ block of $J_{\Rset}$ at $x_i$ is $u_3^{-1}\bigl[\begin{smallmatrix}\tilde{x}_i^\top & \mathbf{0}^\top & -x'_{i,1}\tilde{x}_{i,1:2}^\top\\ \mathbf{0}^\top & \tilde{x}_i^\top & -x'_{i,2}\tilde{x}_{i,1:2}^\top\end{smallmatrix}\bigr]$.
 Lowering $n_{\Rset}$ at fixed spatial spread scales eigenvalues roughly linearly in $n_{\Rset}$ (variance $\propto 1/n_{\Rset}$, $\kappa$ nearly unchanged), whereas clustering $\Rset$ into a small patch inflates $\kappa$ even when $n_{\Rset}\ge 4$. Both effects are independent of $f_s$.
 
 \paragraph{Condition 2 (consensus capture and velocity dominance)}
-Robust estimation picks $\hat{H}=\arg\max_{H'\in\mathcal{H}}N(H')$, where $N(H')=\sum_{x\in L}\ind{\|F(x)-W_{H'}(x)\|_2\le\epsilon_{\mathrm{in}}}$, scored by mean endpoint error $\mathrm{err}(\hat{H})=|\Om\cap L|^{-1}\sum_{x\in\Om\cap L}\|W_{\hat{H}}(x)-W_H(x)\|_2$. Let camera speed $v_{\mathrm{cam}}>0$ satisfy $\mathrm{err}(I_3)\approx v_{\mathrm{cam}}\Delta t$ ($\Delta t=1/f_s$), and let a tissue region $\mathcal{M}_{\mathrm{tis}}\subseteq\Om$ drift coherently at speed $v_{\mathrm{tis}}>0$ fitted within $\epsilon_{\mathrm{in}}$ by $H_{\mathcal{M}}$ with $\mathrm{err}(H_{\mathcal{M}})\approx v_{\mathrm{tis}}\Delta t$.
+Robust estimation picks $\hat{H}=\arg\max_{H'\in\mathcal{H}}N(H')$, where $\ind{\cdot}$ is the indicator function, $\Vert{}\cdot\Vert{}_2$ is the Euclidean norm, $N(H')=\sum_{x\in L}\ind{\Vert{}F(x)-W_{H'}(x)\Vert{}_2\le\epsilon_{\mathrm{in}}}$, scored by mean endpoint error $\mathrm{err}(\hat{H})=|\Om\cap L|^{-1}\sum_{x\in\Om\cap L}\|W_{\hat{H}}(x)-W_H(x)\|_2$. With $I_3$ the $3\times 3$ identity, let camera speed $v_{\mathrm{cam}}>0$ satisfy $\mathrm{err}(I_3)\approx v_{\mathrm{cam}}\Delta t$ ($\Delta t=1/f_s$), and let a tissue region $\mathcal{M}_{\mathrm{tis}}\subseteq\Om$ drift coherently at speed $v_{\mathrm{tis}}>0$ fitted within $\epsilon_{\mathrm{in}}$ by $H_{\mathcal{M}}$ with $\mathrm{err}(H_{\mathcal{M}})\approx v_{\mathrm{tis}}\Delta t$.
 
 \emph{Proposition~1 (consensus capture).} If $|\mathcal{M}_{\mathrm{tis}}\cap L|>|(\Rset\setminus\mathcal{M}_{\mathrm{tis}})\cap L|$ so that $\hat{H}=H_{\mathcal{M}}$, then to first order (neglecting noise and parallax),
 \begin{equation}\label{eq:vel-dom}
@@ -89,7 +89,7 @@ For each step $s\in\{1,\dots,N_s\}$: (1)~frames are intersected with an eroded c
 \begin{equation}\label{eq:inv-chain}
   \hat{H}_{0\leftarrow t} = (\hat{H}_{t\leftarrow 0})^{-1} = \hat{H}_1^{-1}\hat{H}_2^{-1}\cdots\hat{H}_t^{-1},
 \end{equation}
-with reference $H_{0\leftarrow t}=H_1^{-1}\cdots H_t^{-1}$; and (4)~any camera-frame tool point $u_t^{\mathrm{cam}}\in\Om$ (centroid or tip) is projected into the reference-plane tissue frame via
+with reference $H_{0\leftarrow t}=H_1^{-1}\cdots H_t^{-1}$; and (4)~any camera-frame tool point $u_t^{\mathrm{cam}}\in\Om$ with homogeneous coordinates $\tilde{u}_t^{\mathrm{cam}}=((u_t^{\mathrm{cam}})^\top,1)^\top$ (reference $u_t^{\mathrm{tis}}=\pi(H_{0\leftarrow t}\tilde{u}_t^{\mathrm{cam}})$) is projected into the reference-plane tissue frame via
 \begin{equation}\label{eq:traj-comp}
   \hat{u}_t^{\mathrm{tis}} = \pi\!\left(\hat{H}_{0\leftarrow t}\,\tilde{u}_t^{\mathrm{cam}}\right).
 \end{equation}
@@ -97,9 +97,9 @@ with reference $H_{0\leftarrow t}=H_1^{-1}\cdots H_t^{-1}$; and (4)~any camera-f
 \paragraph{Error analysis}
 Normalizing $(H)_{33}=1$, bounding pixel radii by $R_{\Om}$ over $\Om$ and the stabilized domain, and assuming third coordinates of $\hat{H}_{0\leftarrow t}\tilde{u}_t^{\mathrm{cam}}$ and $H_{0\leftarrow t}\tilde{u}_t^{\mathrm{cam}}$ are at least $\underline{\lambda}_0>0$, $\pi$ is Lipschitz with $L_\pi=\underline{\lambda}_0^{-1}\sqrt{1+R_{\Om}^2}$:
 \begin{equation}\label{eq:traj-bound}
-  \|\hat{u}_t^{\mathrm{tis}} - u_t^{\mathrm{tis}}\|_2 \le L_\pi\,\|\hat{H}_{0\leftarrow t} - H_{0\leftarrow t}\|_F\,\|\tilde{u}_t^{\mathrm{cam}}\|_2.
+  \Vert{}\hat{u}_t^{\mathrm{tis}} - u_t^{\mathrm{tis}}\Vert{}_2 \le L_\pi\,\Vert{}\hat{H}_{0\leftarrow t} - H_{0\leftarrow t}\Vert{}_F\,\Vert{}\tilde{u}_t^{\mathrm{cam}}\Vert{}_2,
 \end{equation}
-To first order, $\hat{u}_t^{\mathrm{tis}}-u_t^{\mathrm{tis}}\approx\sum_{s=1}^t J_s\epsilon_s$ with small-step chain Jacobian $\|J_s\|\approx 1$. Worst-case residuals accumulate linearly ($\sum_{s=1}^t\|\epsilon_s\|_2$); independent zero-mean residuals ($\E\|\epsilon_s\|_2^2=\sigma_{\mathrm{step}}^2$) grow as $\sqrt{t}\,\sigma_{\mathrm{step}}$ versus $t\,v_{\mathrm{cam}}/f_s$ uncompensated. When \eqref{eq:vel-dom} fails (camera pauses over drifting tissue), coherent drift adds a directional bias of $\sim v_{\mathrm{tis}}/f_s$ per step that grows linearly, explaining why chaining drifts during calm intervals.
+with Frobenius norm $\Vert{}\cdot\Vert{}_F$. To first order, $\hat{u}_t^{\mathrm{tis}}-u_t^{\mathrm{tis}}\approx\sum_{s=1}^t J_s\epsilon_s$ with small-step chain Jacobian $\|J_s\|\approx 1$ (Lipschitz bound~\eqref{eq:traj-bound} holds on the convex half-space $z_3\ge\underline{\lambda}_0$, $\|\pi(\mathbf{z})\|_2\le R_{\Om}$). Worst-case residuals accumulate linearly ($\sum_{s=1}^t\|\epsilon_s\|_2$); independent zero-mean residuals ($\E\|\epsilon_s\|_2^2=\sigma_{\mathrm{step}}^2$) grow as $\sqrt{t}\,\sigma_{\mathrm{step}}$ versus $t\,v_{\mathrm{cam}}/f_s$ uncompensated. When \eqref{eq:vel-dom} fails (camera pauses over drifting tissue), coherent drift adds a directional bias of $\sim v_{\mathrm{tis}}/f_s$ per step that grows linearly, explaining why chaining drifts during calm intervals.
 
 %------------------------------------------------------------------------------
 \subsection{Heterogeneous Multi-Backbone Score Fusion}\label{sec:method-rec}
@@ -119,14 +119,14 @@ Each RGB frame $I_t$ (resized to $448\times448$) passes through $M$ backbones: (
   &+ (1{-}y_{t,c}^{(\tau)})\log(1{-}p_{t,c}^{(k,\tau)})\Bigr],
 \end{aligned}
 \end{equation}
-where $y_{t,c}^{(\tau)}\in\{0,1\}$ is the ground-truth label.
+summing over $t\in\mathcal{T}$, $\tau\in\{I,V,T,\mathrm{IVT}\}$, and $c\in\{1,\dots,C_\tau\}$, with ground-truth label $y_{t,c}^{(\tau)}\in\{0,1\}$.
 
 \paragraph{Stage~2: simplex score fusion and error reduction}
 Dropping $(c,\tau)$ indices, MAF fuses backbone probabilities on the simplex $\Delta^{M-1}=\{\mathbf{w}\in\mathbb{R}^M:w_k\ge0,\ \sum_k w_k=1\}$:
 \begin{equation}\label{eq:fusion}
   p_t^{(\mathbf{w})} = \sum_{k=1}^{M} w_k\,p_t^{(k)}, \qquad \mathbf{w}\in\Delta^{M-1},
 \end{equation}
-with a single global $\mathbf{w}$ per task fitted on held-out validation videos; the logit-fused probability $p_t^{(\mathbf{w},\mathrm{log})}=\sigma_{\mathrm{sig}}(\sum_k w_k\ell_t^{(k)})$ is retained for \texttt{hCal}. Let $\eta_t^{(k)}=p_t^{(k)}-y_t$ be backbone-$k$ residual, $\Sigma_{kl}(m)=\E[\eta_t^{(k)}\eta_t^{(l)}\mid m_t{=}m]=\rho_{kl}(m)\sigma_k(m)\sigma_l(m)$ the conditional second-moment matrix (where $m_t$ is used strictly for analysis), and $\sigma_k^2(m)=\E[(\eta_t^{(k)})^2\mid m_t{=}m]>0$. Ordering backbones so $\sigma_1^2(m)$ is smallest and differentiating $\sigma_{\mathbf{w}}^2(m)=\mathbf{w}^\top\Sigma(m)\mathbf{w}$ along $(1-\epsilon)\mathbf{e}_1+\epsilon\mathbf{e}_k$ at $\epsilon=0$ yields:
+with a single global $\mathbf{w}$ per task fitted on held-out validation videos; the logit-fused probability $p_t^{(\mathbf{w},\mathrm{log})}=\sigma_{\mathrm{sig}}(\sum_k w_k\ell_t^{(k)})$ is retained for \texttt{hCal}. Let $\eta_t^{(k)}=p_t^{(k)}-y_t$ be backbone-$k$ residual, $\Sigma_{kl}(m)=\E[\eta_t^{(k)}\eta_t^{(l)}\mid m_t{=}m]=\rho_{kl}(m)\sigma_k(m)\sigma_l(m)$ the conditional second-moment matrix (where median flow magnitude $m_t$, defined in Sec.~\ref{sec:method-filter}, is used strictly for analysis), and $\sigma_k^2(m)=\E[(\eta_t^{(k)})^2\mid m_t{=}m]>0$. Ordering backbones so $\sigma_1^2(m)$ is smallest and differentiating $\sigma_{\mathbf{w}}^2(m)=\mathbf{w}^\top\Sigma(m)\mathbf{w}$ along $(1-\epsilon)\mathbf{e}_1+\epsilon\mathbf{e}_k$ (standard basis vectors $\mathbf{e}_1,\mathbf{e}_k\in\mathbb{R}^M$) at $\epsilon=0$ yields:
 
 \emph{Proposition~2 (fusion gain; cf.~ensemble ambiguity decomposition).} If some $k$ satisfies $\rho_{1k}(m)<\sigma_1(m)/\sigma_k(m)$, then $\mathbf{w}^*(m)=\arg\min_{\mathbf{w}\in\Delta^{M-1}}\mathbf{w}^\top\Sigma(m)\mathbf{w}$ lowers MSE strictly below every single backbone. Under symmetric MSE $\sigma_k^2(m)=\bar\sigma^2(m)$ and mean pairwise correlation $\bar{\rho}(m)=\frac{1}{M(M-1)}\sum_{k\neq l}\rho_{kl}(m)$:
 \begin{equation}\label{eq:ens-var}
@@ -158,7 +158,7 @@ with scale $m_0>0$. Constant-gain causal EMA ($S_1$, used by online MAF) sets
 \end{equation}
 The hazard-boosted diagnostic ($S_2^+$) instead raises the gain during fast motion: $a_t=\min(1,\,a+\Delta a\,\ind{m_t>m_{\mathrm{hi}}})$ with $\Delta a=0.25$ and validation-chosen threshold $m_{\mathrm{hi}}$ (or smoothly as $a+\Delta a\,(m_t/m_{\mathrm{hi}})^2/(1+(m_t/m_{\mathrm{hi}})^2)$ in Section~\ref{sec:e9}).
 
-Write $p_t^{(\mathbf{w})}=y_t+e_t$ with conditional MSE $\sigma_{\mathbf{w}}^2(m)=\E[e_t^2\mid m_t{=}m]$, prior filtered MSE $V_{t-1}(m)=\E[(q_{t-1}-y_{t-1})^2\mid m_t{=}m]$, and transition hazard $\delta^2(m)=\E[(y_t-y_{t-1})^2\mid m_t{=}m]=\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$. Then $q_t-y_t=(1-a_t)[(q_{t-1}-y_{t-1})-(y_t-y_{t-1})]+a_te_t$.
+Write $p_t^{(\mathbf{w})}=y_t+e_t$ with conditional MSE $\sigma_{\mathbf{w}}^2(m)=\E[e_t^2\mid m_t{=}m]$, prior filtered MSE $V_{t-1}(m)=\E[(q_{t-1}-y_{t-1})^2\mid m_t{=}m]$, and transition hazard $\delta^2(m)=\E[(y_t-y_{t-1})^2\mid m_t{=}m]=\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$ (since $y_t\in\{0,1\}$). Then $q_t-y_t=(1-a_t)[(q_{t-1}-y_{t-1})-(y_t-y_{t-1})]+a_te_t$.
 
 \emph{Assumption~(A-H).} Conditional on $m_t=m$, the terms $e_t$, $q_{t-1}-y_{t-1}$, and $y_t-y_{t-1}$ are pairwise uncorrelated. Because transition frames are harder to classify, $e_t$ and $y_t-y_{t-1}$ are correlated in real video, making Proposition~3 an approximation.
 
@@ -166,7 +166,7 @@ Write $p_t^{(\mathbf{w})}=y_t+e_t$ with conditional MSE $\sigma_{\mathbf{w}}^2(m
 \begin{equation}\label{eq:optgain}
   a_t^*(m) = \frac{V_{t-1}(m)+\delta^2(m)}{V_{t-1}(m)+\delta^2(m)+\sigma_{\mathbf{w}}^2(m)},
 \end{equation}
-with excess MSE for any other gain $a_t$:
+with excess MSE for any other gain $a_t$ (suppressing argument $(m)$ for brevity):
 \begin{equation}\label{eq:excess-mse}
   J(a_t;m) - J(a_t^*;m) = (V_{t-1}+\delta^2+\sigma_{\mathbf{w}}^2)(a_t - a_t^*)^2.
 \end{equation}
@@ -194,7 +194,7 @@ with $0<a_{\mathrm{slow}}<a_{\mathrm{fast}}<1$ and $\beta_{\mathrm{ms}}\in[0,1]$
 %------------------------------------------------------------------------------
 
 \paragraph{Problem}
-A flat 100-class triplet head suffers long-tail sparsity and can drop below confident instrument, verb, and target predictions during oblique views (M1). This stage is a recognition calibration step rather than a consequence of the regime bounds.
+A flat 100-class triplet head suffers long-tail sparsity and can drop below confident instrument, verb, and target predictions during oblique views (M1), which Stage~4 corrects independently of the regime bounds.
 
 \paragraph{Our approach}
 Stage~4 (\texttt{hCal}, \textbf{C4}) fuses direct triplet probabilities and logits with component probabilities via a validation-tuned weighted geometric mean, optionally blended with a lightweight graph-attention decoder (\textbf{RTAD}).
@@ -203,11 +203,11 @@ Stage~4 (\texttt{hCal}, \textbf{C4}) fuses direct triplet probabilities and logi
 Triplet $j\in\{1,\dots,100\}$ maps to instrument $i(j)$, verb $v(j)$, and target $r(j)$. Given Stage-3 filtered probabilities $q_{t,i(j)}^{I}$, $q_{t,v(j)}^{V}$, $q_{t,r(j)}^{T}$, $q_{t,j}^{\mathrm{IVT}}$ and filtered fused triplet logit $\tilde{\ell}_{t,j}=\mathcal{F}_a(\ell_{\cdot,j}^{(\mathbf{w},\mathrm{IVT})})_t$ with $q_{t,j}^{\mathrm{IVT,log}}=\sigma_{\mathrm{sig}}(\tilde{\ell}_{t,j})$, the single-exponent baseline is $S_{t,j}^{\mathrm{cons}}=(q_{t,j}^{\mathrm{IVT}})^{\gamma}(q_{t,i(j)}^{I}q_{t,v(j)}^{V}q_{t,r(j)}^{T})^{1-\gamma}$ ($\gamma\in[0,1]$). \texttt{hCal} generalizes this to
 \begin{equation}\label{eq:hcal}
 \begin{aligned}
-  S_{t,j}^{\mathrm{hcal}} = \mu_j &\bigl(\lambda q_{t,j}^{\mathrm{IVT}}+(1{-}\lambda)q_{t,j}^{\mathrm{IVT,log}}\bigr)^{g_0} \\
+  S_{t,j}^{\mathrm{hcal}} = \mu_j &\bigl(\zeta q_{t,j}^{\mathrm{IVT}}+(1{-}\zeta)q_{t,j}^{\mathrm{IVT,log}}\bigr)^{g_0} \\
   &\times\Bigl[\bigl(q_{t,i(j)}^{I}\bigr)^{\omega_I}\!\bigl(q_{t,v(j)}^{V}\bigr)^{\omega_V}\!\bigl(q_{t,r(j)}^{T}\bigr)^{\omega_T}\Bigr]^{1-g_0}\!,
 \end{aligned}
 \end{equation}
-with validation-tuned $\lambda,g_0\in[0,1]$ and $(\omega_I,\omega_V,\omega_T)\in\Delta^2$. The factor $\mu_j=0.5$ for triplets absent from a fold's training split and $1$ otherwise; because it multiplies all scores of class $j$ by a constant, $\mu_j$ leaves per-class AP unchanged and affects only cross-class thresholded or top-$k$ decisions. For optional \textbf{+RTAD} variants, a graph-attention decoder over the 100-node component-sharing graph outputs $S_{t,j}^{\mathrm{RTAD}}$, blended via
+with validation-tuned $\zeta,g_0\in[0,1]$ and $(\omega_I,\omega_V,\omega_T)\in\Delta^2$. The factor $\mu_j=0.5$ for triplets absent from a fold's training split and $1$ otherwise; because it multiplies all scores of class $j$ by a constant, $\mu_j$ leaves per-class AP unchanged and affects only cross-class thresholded or top-$k$ decisions. For optional \textbf{+RTAD} variants, a graph-attention decoder over the 100-node component-sharing graph outputs $S_{t,j}^{\mathrm{RTAD}}$, blended via
 \begin{equation}\label{eq:rtad-blend}
   S_{t,j}^{\mathrm{blend}} = (1-\beta_{\mathrm{rtad}})\,S_{t,j}^{\mathrm{hcal}} + \beta_{\mathrm{rtad}}\,S_{t,j}^{\mathrm{RTAD}},
 \end{equation}

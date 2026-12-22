@@ -79,8 +79,8 @@ def render_slide_frame(
         d.rounded_rectangle([140, 140, W - 140, 880], radius=16, fill=WHITE, outline=BORDER, width=2)
         d.rounded_rectangle([140, 140, W - 140, 326], radius=16, fill=ACC, outline=BORDER, width=2)
         d.rectangle([142, 306, W - 142, 326], fill=ACC)
-        d.text((W // 2, 233), s["title"], font=get_font(74, True), fill=INK, anchor="mm")
-        draw_text_fit(d, (W // 2, 420), s["sub"], W - 360, 40, True, BLUE, "mm")
+        draw_text_fit(d, (W // 2, 233), s["title"], W - 360, 56, True, INK, "mm", min_sz=28)
+        draw_text_fit(d, (W // 2, 420), s["sub"], W - 360, 36, True, BLUE, "mm", min_sz=20)
         d.line([360, 494, W - 360, 494], fill=BORDER, width=2)
         draw_text_fit(d, (W // 2, 545), AUTHORS, W - 360, 30, True, INK, "mm")
         draw_text_fit(d, (W // 2, 594), CORR_LINE, W - 360, 22, True, BLUE, "mm")
@@ -152,14 +152,16 @@ def render_slide_frame(
                 ("• T45: +4.8 I, +7.1 V, +6.1 IVT", False, MUTED),
                 ("", False, INK),
                 ("Offline Whole-Video Regime:", True, BLUE),
-                ("• New highs on I (96.1 / 96.6)", False, INK),
-                ("• New highs on V (72.1 / 73.3)", False, INK),
-                ("• New highs on T (53.8 / 53.6)", False, INK),
+                ("• I: 96.0 / 96.6 (lead)", False, INK),
+                ("• V: 72.1 (lead) / 73.5 vs 73.8", False, INK),
+                ("• T: 53.1 (53.8 logit) / 53.6", False, INK),
                 ("• Highs on IV (46.6) & IT (49.1)", False, INK),
                 ("", False, INK),
-                ("Candid Triplet Gap (IVT):", True, RED),
-                ("• T50: 40.4 vs. 42.5 (Graph)", False, MUTED),
+                ("Offline Triplet (IVT, 5-fold):", True, BLUE),
+                ("• T50: 40.4 vs. 40.3 (SDSwin)", False, INK),
                 ("• T45: 41.7 vs. 42.6 (MoE-Ens)", False, MUTED),
+                ("", False, INK),
+                ("*Chal. = Challenge split (non-comp.)", False, MUTED),
             ]
             ty = CONTENT_Y + 86
             for ln, bld, col in takeaways:
@@ -248,8 +250,8 @@ def build_pptx():
             _add_rect(sl, 0, 0, W, H, BG_SOFT, None)
             _add_rect(sl, 140, 140, W - 280, 740, WHITE, BORDER)
             _add_rect(sl, 140, 140, W - 280, 186, ACC, BORDER)
-            _add_tb(sl, 160, 185, W - 320, 100, s["title"], 38, True, INK, True)
-            _add_tb(sl, 160, 375, W - 320, 80, s["sub"], 21, True, BLUE, True)
+            _add_tb(sl, 160, 185, W - 320, 100, s["title"], 32, True, INK, True)
+            _add_tb(sl, 160, 375, W - 320, 80, s["sub"], 20, True, BLUE, True)
             _add_tb(sl, 160, 502, W - 320, 48, AUTHORS, 15, True, INK, True)
             _add_tb(sl, 160, 554, W - 320, 40, CORR_LINE, 12, True, BLUE, True)
             _add_tb(sl, 160, 602, W - 320, 52, AFFIL, 11, False, MUTED, True)
@@ -320,8 +322,8 @@ def build_pptx():
                     sl, sx + 16, CONTENT_Y + 24, sw - 32, CH - 50,
                     "Key Takeaways\n\n"
                     "• Online: 1st on all 6 metrics (T50 & T45)\n"
-                    "• Offline: New highs on I (96.1/96.6), V (72.1/73.3), T (53.8/53.6)\n"
-                    "• Candid IVT gap: 40.4 vs 42.5 (T50), 41.7 vs 42.6 (T45 MoE-Ens)",
+                    "• Offline: I 96.0/96.6, T50 V 72.1 (T45 73.5 vs 73.8), T 53.1 (53.8 logit)/53.6\n"
+                    "• T50 IVT: 40.4 vs 40.3 (SDSwin); T45: 41.7 vs 42.6 (MoE-Ens)",
                     12.5, False, INK, False,
                 )
             elif kind == "end":

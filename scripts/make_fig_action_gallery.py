@@ -148,8 +148,8 @@ def main():
     leg = [
         Patch(facecolor=C_R50, label="Single-Frame ResNet-50 (drops out under fast camera motion)"),
         Patch(facecolor=C_MD, label="Motion-Discounted EMA (m0=30 px; transition lag)"),
-        Patch(facecolor=C_ON, label="Ours: Online 3-Backbone Causal EMA (real-time streaming)"),
-        Patch(facecolor=C_OFF, label="Ours: Offline 3-Backbone Zero-Phase bi-EMA"),
+        Patch(facecolor=C_ON, label="Ours: Online 3-Family MAF-Full (M5) Causal EMA"),
+        Patch(facecolor=C_OFF, label="Ours: Offline 3-Family MAF-Full (M5) Zero-Phase bi-EMA"),
     ]
     fig.legend(handles=leg, loc="lower center", bbox_to_anchor=(0.5, -0.025),
                ncol=2, frameon=True, facecolor="white", edgecolor="#cbd5e1", fontsize=7.5)

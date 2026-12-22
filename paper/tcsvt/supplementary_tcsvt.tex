@@ -1,7 +1,7 @@
 % -----------------------------------------------------------------------------
 % Supplementary Material
-% When the Endoscope Moves: Dual-Regime Motion-Aware Fusion for Surgical
-% Instrument and Action Recognition
+% Ego-Motion Decoupling Boundaries and Dual-Regime Temporal Filtering
+% for Surgical Video Action Recognition
 % Target journal: IEEE Transactions on Circuits and Systems for Video Technology
 % Build: pdflatex supplementary_tcsvt && bibtex supplementary_tcsvt
 %        && pdflatex supplementary_tcsvt && pdflatex supplementary_tcsvt
@@ -64,12 +64,12 @@
 
 \begin{document}
 
-\title{Supplementary Material: When the Endoscope Moves: Dual-Regime Motion-Aware Fusion for Surgical Instrument and Action Recognition}
+\title{Supplementary Material: Ego-Motion Decoupling Boundaries and Dual-Regime Temporal Filtering for Surgical Video Action Recognition}
 
 \author{Ranyang~Li,~Nan~Wei,~Zhipeng~Lin,~Xiaodong~Guo,~Wufeng~Liu,~and~Chao~Fan}
 
 \markboth{IEEE Transactions on Circuits and Systems for Video Technology (Supplementary Material)}%
-{Li \MakeLowercase{\textit{et al.}}: When the Endoscope Moves (Supplementary Material)}
+{Li \MakeLowercase{\textit{et al.}}: Ego-Motion Decoupling Boundaries (Supplementary Material)}
 
 \maketitle
 
@@ -172,10 +172,11 @@ $\Rset, \alpha, L, n_{\Rset}$ & Still set, still ratio $|\Rset|/|\Om|$, sample l
 $J_{\Rset}, \lambda_{\min}, \lambda_{\max}, \kappa$ & Warp Jacobian on $\Rset\cap L$, eigenvalues of $J_{\Rset}^\top J_{\Rset}$, condition no. & $\mathcal{F}_a$ & Stage-3 temporal filter applied with gain(s) $a$\\
 $N(H), \epsilon_{\mathrm{in}}, \mathcal{M}_{\mathrm{tis}}, H_{\mathcal{M}}$ & Inlier count, inlier threshold, drifting tissue, drift homography & $\tilde\ell_{t,j}$ & Stage-3-filtered fused triplet logit\\
 $\mathrm{err}(\hat H)$ & Mean endpoint error of $W_{\hat H}$ against $W_H$ on $\Om\cap L$ & $S_{t,j}^{\mathrm{cons}}, S_{t,j}^{\mathrm{hcal}}, S_{t,j}^{\mathrm{RTAD}}, S_{t,j}^{\mathrm{blend}}$ & Factorized, calibrated, RTAD, and blended triplet scores\\
-$v_{\mathrm{cam}}, v_{\mathrm{tis}}, f_s, r_{\max}$ & Camera image speed, tissue drift speed, sampling rate, search radius & $\gamma, \lambda, g_0$ & Baseline exponent; prob./logit blend; direct-evidence exponent\\
+$v_{\mathrm{cam}}, v_{\mathrm{tis}}, f_s, r_{\max}$ & Camera image speed, tissue drift speed, sampling rate, search radius & $\gamma, \zeta, g_0$ & Baseline exponent; prob./logit blend; direct-evidence exponent\\
 $\hat{H}_s, \hat{H}_{t\leftarrow 0}, \hat{H}_{0\leftarrow t}$ & Step-$s$ estimate, chained forward warp, inverse warp & $(\omega_I,\omega_V,\omega_T), \mu_j$ & Component exponents; unseen-class attenuation\\
 $\epsilon_s, \sigma_{\mathrm{step}}, \underline{\lambda}_0$ & Step residual, its RMS size, lower bound on third coordinate & $\beta_{\mathrm{rtad}}$ & RTAD blend weight\\
 $u_t^{\mathrm{cam}}, u_t^{\mathrm{tis}}, \hat{u}_t^{\mathrm{tis}}$ & Camera-frame, reference-plane tissue-frame, stabilized tool point & $(i,v), (i,r)$ & Instrument--verb and instrument--target pair indices\\
+$I_3, L_\pi, \mathcal{T}$ & $3{\times}3$ identity; Lipschitz const. of $\pi$; training frame set & $\mathbf{e}_k, \sigma_{\mathrm{sig}}, q_{t,j}^{\mathrm{IVT,log}}$ & Basis vector; sigmoid; filtered logit-fused triplet prob.\\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -282,11 +283,11 @@ MAF-Full). (b)~Step transition hazard ($5.32\times$ Q1$\to$Q5 surge) and
 rising MSE-optimal causal gain $a_t^*(m)$. (c)~Q5 ($>58.3$\,px) stationary
 vs.\ transition pooled instrument AP ($\uparrow$) for single-frame ($S_0$),
 constant EMA ($S_1$), and motion-discounted EMA ($m_0{=}30$\,px), showing the
-17.6--20.0\,pp collapse on Q5 tool transitions. (d)~Paired statistical-inference
+17.6--20.0\,pp collapse on Q5 tool transitions across single backbones ($-21.8$\,pp on the fused \texttt{M5} stream). (d)~Paired statistical-inference
 forest plot contrasting 1-fps motion routes against MAF. (e)~Official 5-fold
 CholecT50 SOTA comparison (\texttt{M5}/\texttt{M5+R}). (f)~CholecT45 summary
-where MAF bars show the best MAF variant per metric across \texttt{M5s}/
-\texttt{M5+R} ($I,V$) and \texttt{M2} ($IVT$; full breakdown in main-paper
+where \texttt{TRCoR}/\texttt{Zou} report $\mathrm{AP}_{IVT}$ only (``n/r'': not reported) and MAF bars show the best MAF variant per metric across \texttt{M5s}/
+\texttt{M5+R}/\texttt{M3} ($I,V$) and \texttt{M2} ($IVT$; full breakdown in main-paper
 Tables~XI--XII).}
 \label{fig:sota}
 \end{figure*}
@@ -313,7 +314,7 @@ verdict is credible:
         sequences rather than arbitrary magnitudes.
   \item \textbf{Verified pretext tasks.} Pretext learnability is verified
         (validation corner error $0.35$, $0.24$, $0.17$ of identity) before any
-        downstream claim, confirming the encoder actually learned ego-motion
+        downstream claim, confirming the encoder learned ego-motion
         (Table~\ref{tab:pretext}).
   \item \textbf{Leak-free validation tuning.} All EMA gains, simplex weights,
         and hierarchical-calibration parameters are tuned on inner validation
@@ -490,7 +491,7 @@ Instrument (Q1$\to$Q5 prev.) & $S_0$ Q1 & $S_0$ Q5 & $S_1$ Q5 & AUC Q1$\to$Q5 ($
 \begin{table*}[!t]
 \centering\small
 \caption{Paired statistical hypothesis tests for temporal filtering and
-\textbf{MAF (Ours)} multi-backbone fusion on CholecT50 (official 5-fold
+\textbf{MAF-Full (\texttt{M5})} multi-backbone fusion on CholecT50 (official 5-fold
 video-wise AP, $\uparrow$ higher gain $\Delta$ is better). Fold-level tests
 report paired mean gain $\Delta$ (\%), exact 95\% Student-$t$ CI half-width
 ($\mathrm{df}=4$), folds won, $t$-statistic, and two-sided $p$; video-level
@@ -512,12 +513,12 @@ ConvNeXt-T: causal EMA ($S_1$) vs.\ single frame & Instr.\ AP & $+2.37 \pm 0.41$
 Swin-T: causal EMA ($S_1$) vs.\ single frame & Instr.\ AP & $+2.53 \pm 0.70$ & 5/5 & $9.98$ & $5.66\times 10^{-4}$ & $+2.41$ & 43/50 & $5.0\times 10^{-5}$\\
 2-backbone online vs.\ R50 3-seed $+$ EMA & Instr.\ AP & $+1.13 \pm 0.42$ & 5/5 & $7.43$ & $0.0018$ & $+1.13$ & 42/50 & $5.0\times 10^{-5}$\\
 2-backbone online vs.\ ConvNeXt-T $+$ EMA & Instr.\ AP & $+0.19 \pm 0.10$ & 5/5 & $5.26$ & $0.0062$ & $+0.19$ & 34/50 & $0.1086$\\
-\textbf{MAF-Online (Ours)} vs.\ R50 3-seed $+$ EMA & Instr.\ AP & $+1.42 \pm 0.76$ & 5/5 & $5.19$ & $0.0066$ & $+1.47$ & 43/50 & $5.0\times 10^{-5}$\\
-\textbf{MAF-Online (Ours)} vs.\ Swin-T $+$ EMA & Instr.\ AP & $+0.87 \pm 1.00$ & 4/5 & $2.40$ & $0.0740$ & $+0.85$ & 40/50 & $5.0\times 10^{-5}$\\
-\textbf{MAF-Online (Ours)} vs.\ ConvNeXt-T $+$ EMA & Instr.\ AP & $+0.48 \pm 0.59$ & 5/5 & $2.28$ & $0.0847$ & $+0.53$ & 37/50 & $0.0206$\\
-\textbf{MAF-Offline (Ours)} vs.\ \textbf{MAF-Online (Ours)} & Instr.\ AP & $+0.72 \pm 0.76$ & 5/5 & $2.63$ & $0.0584$ & $+0.70$ & 38/50 & $1.0\times 10^{-4}$\\
-\textbf{MAF-Online (Ours)}: factorized cons.\ vs.\ direct & Triplet AP & $+1.96 \pm 3.06$ & 3/5 & $1.78$ & $0.1502$ & $+0.78$ & 27/50 & $5.0\times 10^{-5}$\\
-\textbf{MAF-Offline (Ours)}: factorized cons.\ vs.\ direct & Triplet AP & $+1.99 \pm 2.50$ & 4/5 & $2.21$ & $0.0921$ & $+0.83$ & 30/50 & $6.5\times 10^{-4}$\\
+\textbf{MAF-Full Online (\texttt{M5})} vs.\ R50 3-seed $+$ EMA & Instr.\ AP & $+1.42 \pm 0.76$ & 5/5 & $5.19$ & $0.0066$ & $+1.47$ & 43/50 & $5.0\times 10^{-5}$\\
+\textbf{MAF-Full Online (\texttt{M5})} vs.\ Swin-T $+$ EMA & Instr.\ AP & $+0.87 \pm 1.00$ & 4/5 & $2.40$ & $0.0740$ & $+0.85$ & 40/50 & $5.0\times 10^{-5}$\\
+\textbf{MAF-Full Online (\texttt{M5})} vs.\ ConvNeXt-T $+$ EMA & Instr.\ AP & $+0.48 \pm 0.59$ & 5/5 & $2.28$ & $0.0847$ & $+0.53$ & 37/50 & $0.0206$\\
+\textbf{MAF-Full Offline (\texttt{M5})} vs.\ \textbf{MAF-Full Online (\texttt{M5})} & Instr.\ AP & $+0.72 \pm 0.76$ & 5/5 & $2.63$ & $0.0584$ & $+0.70$ & 38/50 & $1.0\times 10^{-4}$\\
+\textbf{MAF-Full Online (\texttt{M5})}: factorized cons.\ vs.\ direct & Triplet AP & $+1.96 \pm 3.06$ & 3/5 & $1.78$ & $0.1502$ & $+0.78$ & 27/50 & $5.0\times 10^{-5}$\\
+\textbf{MAF-Full Offline (\texttt{M5})}: factorized cons.\ vs.\ direct & Triplet AP & $+1.99 \pm 2.50$ & 4/5 & $2.21$ & $0.0921$ & $+0.83$ & 30/50 & $6.5\times 10^{-4}$\\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -571,13 +572,13 @@ RTAD (standalone graph decoder) & Offline & 94.00{\tiny$\pm$1.67} & 69.48{\tiny$
 % =============================================================================
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.72\textwidth]{fig_ablation.pdf}
+\includegraphics[width=0.62\textwidth]{fig_ablation.pdf}
 \caption{Internal ablation curves of MAF on CholecT50 (official 5-fold CV),
 complementing main-paper Table~IX. (a)~Equal-budget ($M{=}3$) homogeneous
 vs.\ heterogeneous fusion and 7-subset architecture ablation. (b)~Eight
 temporal filter families on high-motion Q5 stationary vs.\ transition frames,
 confirming that Hazard Boost $S_2^+$ lifts Q5 transitions to 81.9\% vs.\ 54.8\%
-for motion-discounted $S_2^-$. (c)~High-motion Q5 calibration reliability
+for motion-discounted $S_2^-$ on the \texttt{M5} stream ($-21.8$\,pp). (c)~High-motion Q5 calibration reliability
 (Brier and 15-bin ECE, $\downarrow$; verb ECE cut from 0.0312 to 0.0051).
 (d)~Temporal-gain sensitivity over $a\in[0.05,1.0]$ on the \texttt{M5}
 stream, exhibiting a flat plateau across $a\in[0.20,0.55]$.}
@@ -588,7 +589,7 @@ stream, exhibiting a flat plateau across $a\in[0.20,0.55]$.}
 \makeatletter
 \twocolumn[{%
 \begin{center}
-\begin{minipage}{0.80\textwidth}
+\begin{minipage}{0.68\textwidth}
 \centering
 \def\@captype{figure}
 \includegraphics[width=\linewidth]{fig_robustness.pdf}

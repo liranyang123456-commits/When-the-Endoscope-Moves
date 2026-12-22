@@ -1,6 +1,6 @@
 ﻿# Submission Presentation & 6-Minute Dynamic Video
 
-Title: **When the Endoscope Moves: Motion-Aware Fusion for Surgical Instrument and Action Recognition**
+Title: **Ego-Motion Decoupling Boundaries and Dual-Regime Temporal Filtering for Surgical Video Action Recognition**
 
 ## Deliverables
 

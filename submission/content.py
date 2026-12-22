@@ -3,9 +3,9 @@
 import os
 BLIND = os.environ.get("BLIND", "0") == "1"  # double-anonymized review build
 
-TITLE_MAIN = "When the Endoscope Moves"
-TITLE_SUB = "Dual-Regime Motion-Aware Fusion for Surgical Instrument and Action Recognition"
-FULL_TITLE = f"{TITLE_MAIN}: {TITLE_SUB}"
+TITLE_MAIN = "Ego-Motion Decoupling Boundaries"
+TITLE_SUB = "and Dual-Regime Temporal Filtering for Surgical Video Action Recognition"
+FULL_TITLE = f"{TITLE_MAIN} {TITLE_SUB}"
 
 AUTHORS = "Ranyang Li*, Nan Wei, Zhipeng Lin, Xiaodong Guo, Wufeng Liu, and Chao Fan"
 CORR_LINE = "*Corresponding author: Ranyang Li (lry@haut.edu.cn)"
@@ -24,10 +24,10 @@ T50_HDR = ["Method (CholecT50, 5-fold)", "Mode", "I", "V", "T", "IV", "IT", "IVT
 T50 = [
     ["Rendezvous (2022)", "Online", "89.4", "60.4", "40.3", "34.5", "31.8", "29.4"],
     ["DiffTriplet-RDV (2024)", "Online", "92.6", "66.2", "45.0", "42.5", "42.4", "35.1"],
-    ["Ours: MAF-Full Online + RTAD (M5)", "Online", "95.4", "71.3", "51.8", "45.7", "46.8", "38.9"],
+    ["Ours: MAF-Full Online + RTAD (M5)", "Online", "95.4", "71.3", "51.8", "45.7", "46.7", "38.9"],
     ["DiffTriplet-SDSwin (2024)", "Offline", "95.3", "70.9", "53.1", "46.4", "48.2", "40.3"],
-    ["Triplet Correlations (2025)", "Offline", "-", "-", "-", "-", "-", "42.5"],
-    ["Ours: MAF-Full MS bi-EMA + hCal (M5)", "Offline", "96.1", "72.1", "53.1", "46.5", "47.4", "39.9"],
+    ["Triplet Correlations (2025, Chal.)", "Off.*", "-", "-", "-", "-", "-", "42.5"],
+    ["Ours: MAF-Full MS bi-EMA + hCal (M5)", "Offline", "96.0", "72.1", "53.1", "46.5", "47.4", "39.9"],
     ["Ours: MAF-Lite bi-EMA + hCal (M2)", "Offline", "95.9", "71.8", "52.9", "46.6", "47.8", "40.4"],
 ]
 
@@ -46,10 +46,10 @@ SLIDES = [
     dict(
         id="s01_title",
         kind="title",
-        fixed_duration=3.0,
+        fixed_duration=7.0,
         title=TITLE_MAIN,
         sub=TITLE_SUB,
-        narr="When the Endoscope Moves: Motion-Aware Fusion for Surgical Recognition.",
+        narr="Ego-Motion Decoupling Boundaries and Dual-Regime Temporal Filtering for Surgical Video Action Recognition.",
     ),
     dict(
         id="s02_problem_seq",
@@ -186,7 +186,7 @@ SLIDES = [
             "Five-fold ablations confirm why heterogeneous fusion excels. "
             "Under an equal three-model budget, combining CNN, ConvNeXt, and Transformer backbones beats a three-seed homogeneous ensemble on all five folds and cuts Q5 verb calibration error by 84 percent. "
             "On identical features, parameter-free score filtering with hierarchical calibration outperforms MS-TCN, GRU, Bi-Transformer, and standalone relational decoders. "
-            "Accuracy stays within 0.3 AP across a wide gain plateau while running at 33.3 to 45.0 frames per second on one A100 GPU."
+            "Accuracy stays within 0.3 AP across a wide gain plateau while running at 21.9 to 45.0 frames per second on one A100 GPU."
         ),
     ),
     dict(
@@ -205,7 +205,7 @@ SLIDES = [
             "Limitations: 1-fps clinical labels leave 25-Hz verb fusion untested; single-center CholecT; offline IVT trails MoE graphs",
             "Camera motion degrades all visual families by 8.5-10.0 I-AP & 6.5-7.2 V-AP; exposure blur explains only 7%",
             "Two-regime solution: 20-Hz warp chaining (-60.1% cam ATE, -38.5% tool ATE) + 1-fps multi-backbone score fusion",
-            "Hazard-aware fusion sets new online SOTA on all 6 metrics on CholecT50 & CholecT45 (33.3-45.0 FPS)",
+            "Hazard-aware fusion sets new online SOTA on all 6 metrics on CholecT50 & CholecT45 (21.9-45.0 FPS)",
         ],
         narr=("Thank you. Code and benchmarks will be released upon acceptance." if BLIND else "Thank you. Full code and benchmarks are on GitHub."),
     ),

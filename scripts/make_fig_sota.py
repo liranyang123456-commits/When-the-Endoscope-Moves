@@ -95,8 +95,8 @@ curves = [
     ("ResNet-50 + causal EMA", np.array(q["r50_ema"]) * 100, C_ORANGE, "-", "^", 4.2, 1.55),
     ("Swin-T single-frame", np.array(q["swin_single"]) * 100, C_TEAL, "--", "s", 3.8, 1.25),
     ("ConvNeXt-T single-frame", np.array(q["convnext_single"]) * 100, C_BLUE, "--", "o", 4.0, 1.3),
-    ("3-Backbone + causal EMA (Online)", np.array(q["fused3_online_ema"]) * 100, C_VIOLET, "-", "D", 4.3, 1.85),
-    ("3-Backbone + bi-EMA (Offline)", np.array(q["fused3_offline_bi_ema"]) * 100, C_DARK, "-", "*", 5.5, 1.9),
+    ("3-Family M5 + causal EMA (Online)", np.array(q["fused3_online_ema"]) * 100, C_VIOLET, "-", "D", 4.3, 1.85),
+    ("3-Family M5 + bi-EMA (Offline)", np.array(q["fused3_offline_bi_ema"]) * 100, C_DARK, "-", "*", 5.5, 1.9),
 ]
 for lab, vals, col, ls, mk, ms, lw in curves:
     ax.plot(x, vals, linestyle=ls, marker=mk, color=col, ms=ms, lw=lw, mec="white", mew=0.45, label=lab, zorder=3)
@@ -114,7 +114,7 @@ ax.set_ylim(77.0, 99.0)
 ax.set_xlabel("1-s RAFT camera-motion quintile (px at 480-px height)", fontsize=7.6)
 ax.set_ylabel("Per-fold instrument AP (%)", fontsize=7.8)
 ax.legend(fontsize=6.3, loc="lower left", facecolor="white", framealpha=0.92, edgecolor=GRID, ncol=2)
-ax.set_title("(a) High-motion instrument AP degradation & 3-backbone recovery", fontsize=8.6, fontweight="bold", loc="left")
+ax.set_title("(a) High-motion instrument AP degradation & M5 recovery", fontsize=8.6, fontweight="bold", loc="left")
 
 # =============================================================================
 # (b) Property 5 empirical verification: transition hazard & optimal gain a*
@@ -201,10 +201,10 @@ forest = [
     ("R5'' Ego-pretrain (0.17)", -11.80, 2.50, "0/5 folds, p<0.001", C_RED),
     ("R6 Motion augmentation", -2.80, 2.40, "0/5 folds, p=0.029", C_RED),
     ("R3 Sim. ego-init vs. Ctrl", -0.50, 1.10, "1/5 folds, p=0.25", C_GRAY),
-    ("S2 Motion-disc. vs. S1", -0.14, 0.13, "9/50 vids, p=2e-4", C_RED),
+    ("S2- Motion-disc. vs. S1", -0.14, 0.13, "9/50 vids, p=2e-4", C_RED),
     ("R4 TCN FiLM motion gate", -0.10, 0.07, "0/5 folds, p=0.020", C_GRAY),
-    ("MAF-Offline vs. Online", +0.72, 0.76, "38/50 vids, p=1e-4", C_TEAL),
-    ("MAF-Online vs. R50x3+EMA", +1.42, 0.76, "43/50 vids, p=5e-5", C_VIOLET),
+    ("MAF-Full Off. vs. On. (M5)", +0.72, 0.76, "38/50 vids, p=1e-4", C_TEAL),
+    ("MAF-Full On. vs. R50x3+EMA", +1.42, 0.76, "43/50 vids, p=5e-5", C_VIOLET),
     ("ConvNeXt-T: EMA vs. 1-f", +2.37, 0.41, "44/50 vids, p=5e-5", C_BLUE),
     ("Swin-T: EMA vs. 1-f", +2.53, 0.70, "43/50 vids, p=5e-5", C_BLUE),
     ("ResNet-50: EMA vs. 1-f", +3.49, 0.37, "47/50 vids, p=5e-5", C_TEAL),
@@ -241,15 +241,15 @@ t50_rows = [
     ("Tripnet [Online 1-f]", 89.1, 1.7, 58.8, 3.1, False),
     ("Rendezvous [Online 1-f]", 89.4, 2.0, 60.4, 2.8, False),
     ("DiffTriplet-RDV [Online causal]", 92.6, 1.7, 66.2, 2.1, False),
-    ("MAF-Online [causal, hCal]", s50["fused3_online_hcal"]["i"]["mean"]*100, s50["fused3_online_hcal"]["i"]["sd"]*100,
+    ("MAF-Full On. (M5) [causal]", s50["fused3_online_hcal"]["i"]["mean"]*100, s50["fused3_online_hcal"]["i"]["sd"]*100,
      s50["fused3_online_hcal"]["v"]["mean"]*100, s50["fused3_online_hcal"]["v"]["sd"]*100, True),
-    ("MAF-Online+RTAD [causal]", t50_rt["blend_online"]["i"]["mean"]*100, t50_rt["blend_online"]["i"]["sd"]*100,
+    ("MAF-Full On.+RTAD (M5+R)", t50_rt["blend_online"]["i"]["mean"]*100, t50_rt["blend_online"]["i"]["sd"]*100,
      t50_rt["blend_online"]["v"]["mean"]*100, t50_rt["blend_online"]["v"]["sd"]*100, True),
     ("DiffTriplet-RDV [Offline diff.]", 94.0, 1.1, 68.2, 2.2, False),
     ("DiffTriplet-SDSwin [Offline diff.]", 95.3, 1.4, 70.9, 0.8, False),
-    ("MAF-Offline [bi-EMA, hCal]", s50["fused3_offline_hcal"]["i"]["mean"]*100, s50["fused3_offline_hcal"]["i"]["sd"]*100,
+    ("MAF-Full Off. (M5) [bi-EMA]", s50["fused3_offline_hcal"]["i"]["mean"]*100, s50["fused3_offline_hcal"]["i"]["sd"]*100,
      s50["fused3_offline_hcal"]["v"]["mean"]*100, s50["fused3_offline_hcal"]["v"]["sd"]*100, True),
-    ("MAF-Offline+RTAD [bi-EMA]", t50_rt["blend_offline"]["i"]["mean"]*100, t50_rt["blend_offline"]["i"]["sd"]*100,
+    ("MAF-Full Off.+RTAD (M5+R)", t50_rt["blend_offline"]["i"]["mean"]*100, t50_rt["blend_offline"]["i"]["sd"]*100,
      t50_rt["blend_offline"]["v"]["mean"]*100, t50_rt["blend_offline"]["v"]["sd"]*100, True),
 ]
 y5 = np.arange(len(t50_rows))
@@ -286,13 +286,16 @@ t45_methods = [
     ("RDV\n'22", 89.3, 62.0, 29.4, False),
     ("RiT\n'23", 88.6, 64.0, 29.7, False),
     ("TDN\n'23", 91.2, 65.3, 33.8, False),
-    ("TERL-B\n'24", 93.5, 72.8, 38.9, False),
-    ("CurCon\n'25", 90.9, 68.3, 39.1, False),
-    ("DiffTrip\n'24", 95.1, 71.1, 40.2, False),
-    ("MoeCo-T\n'26", 93.8, 72.1, 40.5, False),
-    ("MoeCo-E\n'26", 94.7, 72.5, 42.6, False),
-    ("MAF\nOnline", t45_rt["blend_online"]["i"]["mean"]*100, t45_rt["blend_online"]["v"]["mean"]*100, rab["subsets_cholect45"]["pair_cnx_swin__online"]["ivt"]["mean"]*100, True),
-    ("MAF\nOffline", rab["multiscale_bi_ema_hcal"]["cholect45"]["i"]["mean"]*100, t45_rt["blend_offline"]["v"]["mean"]*100, rab["subsets_cholect45"]["pair_cnx_swin__offline"]["ivt"]["mean"]*100, True),
+    ("MT4M\n'24", 93.9, 73.8, 38.9, False),
+    ("TERL\n'24", 93.5, 72.8, 38.9, False),
+    ("CurC\n'25", 90.9, 68.3, 39.1, False),
+    ("DiffT\n'24", 95.1, 71.1, 40.2, False),
+    ("MoCoT\n'26", 93.8, 72.1, 40.5, False),
+    ("TRCoR\n'26", 0.0, 0.0, 40.9, False),
+    ("Zou\n'25", 0.0, 0.0, 41.5, False),
+    ("MoCoE\n'26", 94.7, 72.5, 42.6, False),
+    ("MAF*\nOn.", t45_rt["blend_online"]["i"]["mean"]*100, t45_rt["blend_online"]["v"]["mean"]*100, rab["subsets_cholect45"]["pair_cnx_swin__online"]["ivt"]["mean"]*100, True),
+    ("MAF*\nOff.", rab["multiscale_bi_ema_hcal"]["cholect45"]["i"]["mean"]*100, rab["subsets_cholect45"]["hetero_M3_1each__offline"]["v"]["mean"]*100, rab["subsets_cholect45"]["pair_cnx_swin__offline"]["ivt"]["mean"]*100, True),
 ]
 x6 = np.arange(len(t45_methods))
 w6 = 0.26
@@ -309,12 +312,18 @@ for idx_m in (-2, -1):
     ax.text(x6[idx_m], v_v[idx_m] + 1.0, f"{v_v[idx_m]:.1f}", ha="center", va="bottom", fontsize=5.4, fontweight="bold", color=C_VIOLET, rotation=90)
     ax.text(x6[idx_m] + w6, t_v[idx_m] + 1.0, f"{t_v[idx_m]:.1f}", ha="center", va="bottom", fontsize=5.4, fontweight="bold", color=C_ORANGE, rotation=90)
 
+for idx_nr, m_nr in enumerate(t45_methods):
+    if m_nr[1] == 0.0:
+        ax.text(x6[idx_nr] - w6, 22.0, "n/r", ha="center", va="bottom", fontsize=4.3, color=C_GRAY, rotation=90)
+    if m_nr[2] == 0.0:
+        ax.text(x6[idx_nr], 22.0, "n/r", ha="center", va="bottom", fontsize=4.3, color=C_GRAY, rotation=90)
+
 ax.set_xticks(x6)
-ax.set_xticklabels([m[0] for m in t45_methods], fontsize=6.4)
+ax.set_xticklabels([m[0] for m in t45_methods], fontsize=5.15)
 ax.set_ylim(20, 113)
 ax.set_ylabel("Official 5-fold video-wise AP (%)", fontsize=7.8)
 ax.legend(fontsize=6.4, loc="upper left", ncol=3, facecolor="white", framealpha=0.94, edgecolor=GRID)
-ax.set_title("(f) CholecT45 official 5-fold SOTA comparison (2022–2026)", fontsize=8.6, fontweight="bold", loc="left")
+ax.set_title("(f) CholecT45 5-fold SOTA (*best MAF: M5s/M3/M5+R/M2)", fontsize=8.1, fontweight="bold", loc="left")
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 fig.savefig(OUT, bbox_inches="tight")

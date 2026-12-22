@@ -23,7 +23,7 @@ REV = json.loads((ROOT / "results/fusion_and_hazard/reviewer_ablation.json").rea
 TRS = json.loads((ROOT / "results/fusion_and_hazard/temporal_relational_sota.json").read_text(encoding="utf-8"))
 
 def _v(d, m):
-    return round(d[m]["mean"] * 100.0, 2)
+    return d[m]["mean"] * 100.0
 
 # Published official 5-fold CV best values (from Tables tab:sota and tab:sota_t45).
 # Single hold-out split results (e.g., RDV-split MoeCo on T50) are excluded.
@@ -34,7 +34,7 @@ PRIOR = {
     ],
     ("CholecT50", "Offline"): [
         (95.3, "DiffTriplet-SDSwin"), (70.9, "DiffTriplet-SDSwin"), (53.1, "DiffTriplet-SDSwin"),
-        (46.4, "DiffTriplet-SDSwin"), (48.2, "DiffTriplet-SDSwin"), (42.5, "Triplet Corr."),
+        (46.4, "DiffTriplet-SDSwin"), (48.2, "DiffTriplet-SDSwin"), (40.3, "DiffTriplet-SDSwin"),
     ],
     ("CholecT45", "Online"): [
         (91.2, "TDN"), (65.3, "TDN"), (43.7, "TDN"),
@@ -86,7 +86,7 @@ def main():
         ax.bar(x - w / 2, pv, w, color=GRAY, edgecolor="#7F8892", lw=0.5, label="Best published (official 5-fold CV)")
         bar_colors, bar_edges, dlt_colors, dlt_labels = [], [], [], []
         for i in range(len(METRICS)):
-            dlt_r = round(ov[i] - pv[i], 1)
+            dlt_r = round(round(ov[i], 1) - pv[i], 1)
             if dlt_r > 0:
                 bar_colors.append(TEAL); bar_edges.append("#2A4B54"); dlt_colors.append(TEAL); dlt_labels.append(f"{dlt_r:+.1f}")
             elif dlt_r == 0.0:
@@ -121,7 +121,7 @@ def main():
     fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.042), ncol=4, frameon=False, fontsize=6.4)
     fig.text(
         0.5, 0.012,
-        "Bar tags: M2 = MAF-Lite (2-BB, 45.0 FPS), M3 = MAF (3-BB, 33.3 FPS), M5+R = MAF-Full+RTAD (5-ckpt), M5s = MAF-Full MS (5-ckpt, 21.9 FPS).",
+        "Bar tags: M2 = MAF-Lite (2-BB, 45.0 FPS), M3 = MAF (3-BB, 33.3 FPS), M5+R = MAF-Full+RTAD (5-ckpt, ~21.8 FPS), M5s = MAF-Full MS (5-ckpt, 21.9 FPS).",
         ha="center", fontsize=5.8, color=MUTED,
     )
     fig.tight_layout(rect=(0, 0.08, 1, 1))

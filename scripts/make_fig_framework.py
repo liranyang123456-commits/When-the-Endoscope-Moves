@@ -362,7 +362,7 @@ def build():
             ha="center", va="center", fontsize=4.85, fontweight="bold", color=PAL["ink"], zorder=7)
     ax.text(
         a2x + sub_w / 2, b2b_y + 0.043,
-        "Motion discounting collapses Q5 transitions (-20 AP); constant/boosted\n"
+        "Motion discounting collapses Q5 transitions (-17.6 to -21.8 pp); constant/boosted\n"
         "gain avoids lag & cuts Q5 verb calibration error (ECE) by 84%",
         ha="center", va="center", fontsize=5.25, color=PAL["slate"], linespacing=1.32, zorder=7,
     )
@@ -415,8 +415,8 @@ def build():
     ax.text(
         rx + rw / 2, c1b_y + 0.049,
         "Removes 57% of Q5 Single-Frame Error\n"
-        "CholecT50: 95.4% Online / 96.1% Offline\n"
-        "CholecT45: 96.6% AP (33.3–45.0 FPS)",
+        "CholecT50: 95.4% Online / 96.0% Offline\n"
+        "CholecT45: 96.6% AP (21.9–45.0 FPS)",
         ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.33, zorder=5,
     )
 

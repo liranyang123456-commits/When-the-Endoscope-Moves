@@ -41,7 +41,7 @@ SEQ = [
     ("clip09_ablation_and_sota", "S9  Equal-budget diversity, neural heads and calibration",
      "Ablations and comparison with recent state-of-the-art methods."),
 ]
-TITLE = "When the Endoscope Moves: Dual-Regime Motion-Aware Fusion\nfor Surgical Instrument and Action Recognition"
+TITLE = "Ego-Motion Decoupling Boundaries and Dual-Regime Temporal\nFiltering for Surgical Video Action Recognition"
 
 
 def font(sz, bold=False):
