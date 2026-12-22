@@ -15,8 +15,8 @@ Section~\ref{sec:method-problem} derives the flow decomposition and two identifi
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.50\textwidth]{fig_architecture.pdf}
-\caption{MAF architecture with tensor shapes and parameter counts. \textbf{(a)}~1-fps pipeline: $448^2$ RGB frames feed R50, CNX-T, and Swin-T (\texttt{M2}: CNX-T + Swin-T) with 4-task heads ($I{=}6,V{=}10,T{=}15,IVT{=}100$), simplex fusion, causal EMA or zero-phase bi-EMA, and \texttt{hCal} (optional RTAD). \textbf{(b1)}~\textbf{MAF-Track} ($\ge$20~Hz) chained LK+RANSAC stabilizer. \textbf{(b2)}~StillNet U-Net and \textbf{(b3)}~causal TCN+FiLM diagnostic comparators.}
+\includegraphics[width=\textwidth]{fig_architecture.pdf}
+\caption{MAF architecture for 1-fps recognition, with tensor shapes and parameter counts: $448^2$ RGB frames feed R50, CNX-T, and Swin-T (\texttt{M2}: CNX-T + Swin-T) with 4-task heads ($I{=}6,V{=}10,T{=}15,IVT{=}100$), simplex fusion, causal EMA or zero-phase bi-EMA, and \texttt{hCal} (optional RTAD). The video-rate MAF-Track stabilizer and the two diagnostic comparators are drawn in Supplementary Fig.~S11.}
 \label{fig:architecture}
 \end{figure*}
 
@@ -82,7 +82,7 @@ If the static region wins consensus instead, warp subtraction helps at any speed
 A single 1-s homography loses track on fast pans ($v_{\mathrm{cam}}/f_s>r_{\max}$), whereas dense deep optical flow at video rate adds GPU load and latency.
 
 \paragraph{Our approach}
-\textbf{MAF-Track} (Fig.~\ref{fig:architecture}b1, \textbf{C2}) operates at $f_s\ge 20$~Hz ($\Delta t\le 50$~ms), keeping step displacement within $r_{\max}$ (e.g., 300~px/s moves 15~px per step at 20~Hz) so pyramidal Lucas--Kanade tracks reliably on CPU.
+\textbf{MAF-Track} (Supplementary Fig.~S11, \textbf{C2}) operates at $f_s\ge 20$~Hz ($\Delta t\le 50$~ms), keeping step displacement within $r_{\max}$ (e.g., 300~px/s moves 15~px per step at 20~Hz) so pyramidal Lucas--Kanade tracks reliably on CPU.
 
 \paragraph{Details}
 For each step $s\in\{1,\dots,N_s\}$: (1)~frames are intersected with an eroded circular aperture $\Om$ to suppress static rim pixels; (2)~Shi--Tomasi corners inside $\Om$ are tracked with pyramidal Lucas--Kanade~\cite{lucas1981} and fitted by 8-DOF RANSAC~\cite{fischler1981} (3-px reprojection threshold), accepting $\hat{H}_s$ only when inliers $\ge 20$ and inlier ratio $>0.30$ (else $\hat{H}_s=I_3$, guarding primarily against low $n_{\Rset}$ in~\eqref{eq:gm-bound}); (3)~forward and inverse chains are computed via $\hat{H}_{t\leftarrow 0}=\hat{H}_t\cdots\hat{H}_1$ and
@@ -109,7 +109,7 @@ with Frobenius norm $\Vert{}\cdot\Vert{}_F$. To first order, $\hat{u}_t^{\mathrm
 In Regime~II, frames arrive at 1~fps with no intermediate video, so warping is unavailable. Single-family encoders suffer correlated failures under camera motion (M1): local convolutions lose global context when tool shafts clip the aperture rim, while windowed self-attention can confuse thin metallic tips under oblique views. Adding 1-fps optical flow inherits warp errors and reintroduces the M2 steering shortcut.
 
 \paragraph{Our approach}
-\textbf{MAF} (Fig.~\ref{fig:architecture}a, \textbf{C4}) encodes each frame independently with diverse architecture families and averages their calibrated scores on the probability simplex using validation-fitted weights. No optical flow enters the recognizer.
+\textbf{MAF} (Fig.~\ref{fig:architecture}, \textbf{C4}) encodes each frame independently with diverse architecture families and averages their calibrated scores on the probability simplex using validation-fitted weights. No optical flow enters the recognizer.
 
 \paragraph{Stage~1: multi-family multi-task encoding}
 Each RGB frame $I_t$ (resized to $448\times448$) passes through $M$ backbones: (1)~\textbf{ResNet-50}~\cite{he2016} (23.78M params, 2048-d pooled embedding); (2)~\textbf{ConvNeXt-T}~\cite{liu2022convnext} (27.92M, $7\times7$ depthwise kernels, 768-d); and (3)~\textbf{Swin-T}~\cite{liu2021swin} (27.62M, shifted-window Transformer, 768-d). \textbf{MAF-Lite} (\texttt{M2}) fuses ConvNeXt-T and Swin-T ($M{=}2$); \textbf{MAF} (\texttt{M3}) fuses one seed per family ($M{=}3$); and \textbf{MAF-Full} (\texttt{M5}) fuses three ResNet-50 seeds, ConvNeXt-T, and Swin-T ($M{=}5$, where the 3-seed R50 average acts as the CNN branch). Each backbone $k\in\{1,\dots,M\}$ carries four linear heads outputting logits $\ell_t^{(k,\tau)}\in\mathbb{R}^{C_\tau}$ and probabilities $p_t^{(k,\tau)}=\sigma_{\mathrm{sig}}(\ell_t^{(k,\tau)})$, $\sigma_{\mathrm{sig}}(z)=(1+e^{-z})^{-1}$, for tasks $\tau\in\{I,V,T,\mathrm{IVT}\}$ with $C_I=6$, $C_V=10$, $C_T=15$, and $C_{\mathrm{IVT}}=100$. Training minimizes multi-label binary cross-entropy over training frames $\mathcal{T}$:

@@ -107,7 +107,7 @@ def draw_regime_skill_inset(fig, rect):
     cf = sm_chain["camera_fast_ge30px"]
     ax_r = fig.add_axes(rect)
     ax_r.set_facecolor("#FFFFFF")
-    cats = ["1-s Fast\nCam", "5-s Cam\nATE", "5-s Tool\nTip", "SimTraj\n6-Act"]
+    cats = ["Fast\ncam", "Cam\nATE", "Tool\ntip", "Sim\n6-act"]
     base_v = [
         cf["sparse_1s_direct"]["skill"] * 100.0,
         sm_traj["camera_ate_all"]["sparse_1s"]["skill"] * 100.0,
@@ -125,12 +125,12 @@ def draw_regime_skill_inset(fig, rect):
     ax_r.bar(x - w / 2, base_v, width=w, color="#D5D9DD", edgecolor="#8A939C", lw=0.55, label="1-s / Raw")
     ax_r.bar(x + w / 2, ours_v, width=w, color="#5E8F99", edgecolor="#3F6E7A", lw=0.55, label="MAF-Track")
     for xi, ov in zip(x, ours_v):
-        ax_r.text(xi + w / 2, ov + 3.0, f"{ov:.1f}", ha="center", va="bottom", fontsize=4.2, color=PAL["ink"])
-    ax_r.set_ylim(0, 118)
+        ax_r.text(xi + w / 2, ov + 3.0, f"{ov:.0f}", ha="center", va="bottom", fontsize=4.6, color=PAL["ink"])
+    ax_r.set_ylim(0, 150)
     ax_r.set_xticks(x)
-    ax_r.set_xticklabels(cats, fontsize=4.15, color=PAL["ink"])
+    ax_r.set_xticklabels(cats, fontsize=4.6, color=PAL["ink"], linespacing=1.0)
     ax_r.set_yticks([0, 50, 100])
-    ax_r.set_yticklabels(["0", "50", "100"], fontsize=4.15, color=PAL["slate"])
+    ax_r.set_yticklabels(["0", "50", "100"], fontsize=4.6, color=PAL["slate"])
     ax_r.grid(True, axis="y", color="#ECEEF0", lw=0.45)
     ax_r.set_axisbelow(True)
     for sp in ("top", "right"):
@@ -138,9 +138,9 @@ def draw_regime_skill_inset(fig, rect):
     for sp in ("left", "bottom"):
         ax_r.spines[sp].set_edgecolor(PAL["card_bd"])
         ax_r.spines[sp].set_linewidth(0.65)
-    ax_r.legend(loc="upper left", ncol=1, fontsize=4.0, frameon=True, facecolor="white",
+    ax_r.legend(loc="upper left", ncol=2, fontsize=4.5, frameon=False, columnspacing=0.6,
                 edgecolor="none", handlelength=0.9, borderpad=0.12, labelspacing=0.2)
-    ax_r.set_title("Skill (%) & 6-Class Acc. (%)", fontsize=4.85, color=PAL["ink"], pad=2.0)
+    ax_r.set_title("Skill / 6-class acc. (%)", fontsize=5.0, color=PAL["ink"], pad=2.0)
 
 
 def draw_hazard_gain_inset(fig, rect):
@@ -154,7 +154,7 @@ def draw_hazard_gain_inset(fig, rect):
     ax_h = fig.add_axes(rect)
     ax_h.set_facecolor("#FFFFFF")
     qs = np.arange(5)
-    ax_h.bar(qs, haz, width=0.52, color="#E8C9BC", edgecolor="#8A939C", lw=0.65, label="Flip Hazard (%)")
+    ax_h.bar(qs, haz, width=0.52, color="#E8C9BC", edgecolor="#8A939C", lw=0.65, label="Hazard (%)")
     ax_h.set_ylim(0, 19.8)
     ax_h.set_xticks(qs)
     ax_h.set_xticklabels(["Q1", "Q2", "Q3", "Q4", "Q5"], fontsize=4.7, color=PAL["ink"])
@@ -163,7 +163,7 @@ def draw_hazard_gain_inset(fig, rect):
     ax_h.grid(True, axis="y", color="#ECEEF0", lw=0.5)
     ax_h.set_axisbelow(True)
     ax_h2 = ax_h.twinx()
-    ax_h2.plot(qs, astar, "-o", color=PAL["accent"], lw=1.45, ms=3.1, mec="white", mew=0.4, label="Mean Opt. a*")
+    ax_h2.plot(qs, astar, "-o", color=PAL["accent"], lw=1.45, ms=3.1, mec="white", mew=0.4, label="Mean $a^*$")
     ax_h2.set_ylim(0.46, 0.66)
     ax_h2.set_yticks([0.50, 0.60])
     ax_h2.set_yticklabels(["0.5", "0.6"], fontsize=4.4, color=PAL["accent"])
@@ -176,29 +176,21 @@ def draw_hazard_gain_inset(fig, rect):
     ax_h.legend(loc="upper left", fontsize=4.15, frameon=True, facecolor="white", edgecolor="none", handlelength=1.0, borderpad=0.14)
     ax_h2.legend(loc="upper center", bbox_to_anchor=(0.66, 1.02), fontsize=4.15, frameon=True, facecolor="white", edgecolor="none", handlelength=1.0, borderpad=0.14)
     ax_h.text(4.0, haz[4] + 0.9, f"{ratio:.2f}×", ha="center", va="bottom", fontsize=4.75, fontweight="bold", color=PAL["ink"])
-    ax_h.set_title("Transition Hazard vs. 3-BB Mean Opt. Gain a*", fontsize=4.95, color=PAL["ink"], pad=2.5)
+    ax_h.set_title("Flip hazard vs. optimal gain $a^*$", fontsize=5.1, color=PAL["ink"], pad=2.5)
 
 
 def build():
     A = load_assets()
-    fw, fh = 13.2, 5.72
+    import json
+    _ch = json.loads((ROOT / "results/stereomis/gt1s_aligned/chaining_summary.json").read_text(encoding="utf-8"))
+    step20 = _ch["camera_moving_ge2px"]["chain_20hz_step_pass"] * 100.0
+    step1s = _ch["camera_moving_ge2px"]["sparse_1s_pass"] * 100.0
+    fw, fh = 9.3, 4.03
     fig = plt.figure(figsize=(fw, fh), dpi=300)
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, 1); ax.set_ylim(0, 1)
     ax.axis("off")
     fig.patch.set_facecolor("white")
-
-    # Centered Header & Conceptual Flow Line
-    ax.text(
-        0.5, 0.975,
-        "Motion-Aware Fusion (MAF): Ego-Motion Identifiability, Trajectory Stabilization, and Surgical Recognition",
-        ha="center", va="center", fontsize=9.25, fontweight="bold", color=PAL["ink"],
-    )
-    ax.text(
-        0.5, 0.946,
-        "1. Multi-Source Surgical Evidence   →   2A. Physical Mixing & Video-Rate MAF-Track   |   Diagnostic Pivot   →   2B. 1-fps Score-Space MAF   →   3. Unified Outputs",
-        ha="center", va="center", fontsize=6.05, color=PAL["slate"],
-    )
 
     lx, lw = 0.008, 0.210
     mx, mw = 0.256, 0.488
@@ -253,7 +245,7 @@ def build():
     b2a_y, b2a_h = 0.514, 0.412
     rbox(ax, mx, b2a_y, mw, b2a_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.05, r=0.010, zorder=1)
     banner(ax, mx + 0.007, b2a_y + b2a_h - 0.041, mw - 0.014, 0.035,
-           "2A. Physical Motion Entanglement & Video-Rate Regime (MAF-Track, ≥20 Hz)",
+           "2A. Video-Rate Regime: Motion Entanglement & MAF-Track (≥20 Hz)",
            dark=True, fs=6.9)
 
     sub_w = 0.223
@@ -282,8 +274,8 @@ def build():
             ha="center", va="center", fontsize=4.95, fontweight="bold", color=PAL["ink"], zorder=7)
     ax.text(
         a1x + sub_w / 2, b2a_y + 0.043,
-        "Coherent organ drift blinds 1-fps warps <50 px (75.5% of pairs)\n"
-        "All 6 canonical 1-fps camera-motion fusion routes fail on CholecT50",
+        "1-fps warps fail below 50 px under organ drift\n"
+        "(75.5% of pairs); all 6 1-fps fusion routes fail",
         ha="center", va="center", fontsize=5.25, color=PAL["slate"], linespacing=1.32, zorder=7,
     )
 
@@ -293,13 +285,13 @@ def build():
            "Video-Rate Chaining (MAF-Track, ≥20 Hz)", dark=False, fs=6.05)
     place_real_img(ax, A["ren_scope_chain"], a2x + 0.009, b2a_y + 0.116, 0.094, 0.194,
                    border_col=PAL["card_bd"], lw=0.75, zorder=4)
-    draw_regime_skill_inset(fig, [a2x + 0.121, b2a_y + 0.144, sub_w - 0.130, 0.156])
-    ax.text(a2x + sub_w / 2, b2a_y + 0.088, r"Chained Homographies $H_{0\leftarrow t}$ & Inverse Tool Stabilization",
+    draw_regime_skill_inset(fig, [a2x + 0.121, b2a_y + 0.172, sub_w - 0.130, 0.128])
+    ax.text(a2x + sub_w / 2, b2a_y + 0.088, r"Chained $H_{0\leftarrow t}$ + inverse tool warp",
             ha="center", va="center", fontsize=4.95, fontweight="bold", color=PAL["ink"], zorder=7)
     ax.text(
         a2x + sub_w / 2, b2a_y + 0.043,
-        "20-Hz chaining eliminates 1-s track loss (99.7% step acceptance)\n"
-        "Stabilizes camera & tissue-frame tool paths (details in Fig. 2b1)",
+        f"20-Hz step pass {step20:.1f}% vs. {step1s:.1f}% at 1 s\n"
+        "Stabilizes camera & tool paths (Fig. S11)",
         ha="center", va="center", fontsize=5.25, color=PAL["slate"], linespacing=1.32, zorder=7,
     )
     ortho_arrow(ax, a1x + sub_w + 0.002, b2a_y + 0.185, a2x - 0.002, b2a_y + 0.185, lw=1.75, ms=11.0)
@@ -323,7 +315,7 @@ def build():
     b2b_y, b2b_h = 0.012, 0.412
     rbox(ax, mx, b2b_y, mw, b2b_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.05, r=0.010, zorder=1)
     banner(ax, mx + 0.007, b2b_y + b2b_h - 0.041, mw - 0.014, 0.035,
-           "2B. 1-fps Score-Space Fusion (MAF, MAF-Lite & MAF-Full): Diversity & Hazard Awareness",
+           "2B. 1-fps Regime: Score-Space Fusion (MAF-Lite / MAF / MAF-Full)",
            dark=True, fs=6.9)
 
     # Module 2B-1: Architectural Complementarity Principle
@@ -344,12 +336,12 @@ def build():
     ax.text(a1x + 0.1785, b2b_y + 0.270, "43.6%", ha="center", va="center", fontsize=8.5, fontweight="bold", color=PAL["ink"], zorder=5)
     ax.text(a1x + 0.1785, b2b_y + 0.233, "Errors Unique\nto 1 Family", ha="center", va="center", fontsize=4.8, color=PAL["slate"], linespacing=1.2, zorder=5)
     ax.text(a1x + 0.1785, b2b_y + 0.184, "ρ = 0.78–0.82\nHet > Hom\n(5/5 folds)", ha="center", va="center", fontsize=4.75, color=PAL["ink"], linespacing=1.25, zorder=5)
-    ax.text(a1x + sub_w / 2, b2b_y + 0.104, "MAF-Lite (M2, 45 FPS) | MAF (M3, 33 FPS) | Full (M5, 22 FPS)",
+    ax.text(a1x + sub_w / 2, b2b_y + 0.104, "M2 45 FPS  |  M3 33 FPS  |  M5 22 FPS",
             ha="center", va="center", fontsize=4.95, fontweight="bold", color=PAL["ink"], zorder=7)
     ax.text(
         a1x + sub_w / 2, b2b_y + 0.048,
-        "Exposure blur explains only 7% of Q5 drop (3-D viewpoint shift)\n"
-        "Beats equal-budget (M=3) homogeneous ensembles (p ≤ 0.030)",
+        "Heterogeneous beats equal-budget homog.\n"
+        "ensemble (M = 3, 5/5 folds, p ≤ 0.031)",
         ha="center", va="center", fontsize=5.25, color=PAL["slate"], linespacing=1.32, zorder=7,
     )
 
@@ -357,13 +349,13 @@ def build():
     rbox(ax, a2x, b2b_y + 0.009, sub_w, sub_h, zorder=2)
     banner(ax, a2x + 0.006, b2b_y + sub_h - 0.023, sub_w - 0.012, 0.026,
            "Hazard-Aware Filtering & Triplet Calibration", dark=False, fs=6.05)
-    draw_hazard_gain_inset(fig, [a2x + 0.025, b2b_y + 0.138, sub_w - 0.050, 0.164])
-    ax.text(a2x + sub_w / 2, b2b_y + 0.084, "MAF-Online (Causal EMA)  |  MAF-Offline (Zero-Phase bi-EMA + hCal)",
+    draw_hazard_gain_inset(fig, [a2x + 0.025, b2b_y + 0.150, sub_w - 0.050, 0.150])
+    ax.text(a2x + sub_w / 2, b2b_y + 0.084, "Online: causal EMA  |  Offline: bi-EMA + hCal",
             ha="center", va="center", fontsize=4.85, fontweight="bold", color=PAL["ink"], zorder=7)
     ax.text(
         a2x + sub_w / 2, b2b_y + 0.043,
-        "Motion discounting collapses Q5 transitions (-17.6 to -21.8 pp); constant/boosted\n"
-        "gain avoids lag & cuts Q5 verb calibration error (ECE) by 84%",
+        "Discounting cuts Q5 transition AP 17.6–21.8 pp\n"
+        "Constant gain avoids lag; Q5 verb ECE −84%",
         ha="center", va="center", fontsize=5.25, color=PAL["slate"], linespacing=1.32, zorder=7,
     )
     ortho_arrow(ax, a1x + sub_w + 0.002, b2b_y + 0.185, a2x - 0.002, b2b_y + 0.185, lw=1.75, ms=11.0)
@@ -414,7 +406,7 @@ def build():
         rbox(ax, rx + 0.109, by - 0.006, 0.085 * tv, 0.011, fc="#6F9AA3" if ti < 2 else "#CBD5E1", ec="none", r=0.002, zorder=5)
     ax.text(
         rx + rw / 2, c1b_y + 0.049,
-        "Removes 57% of Q5 Single-Frame Error\n"
+        "Q5 AP 87.0% → 91.9% (bi-EMA)\n"
         "CholecT50: 95.4% Online / 96.0% Offline\n"
         "CholecT45: 96.6% AP (21.9–45.0 FPS)",
         ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.33, zorder=5,
@@ -423,7 +415,7 @@ def build():
     # Card 3C: MAF / MAF-Lite Action & Triplet SOTA
     rbox(ax, rx + 0.006, c1c_y, rw - 0.012, c1_h, zorder=2)
     banner(ax, rx + 0.010, c1c_y + c1_h - 0.032, rw - 0.020, 0.026,
-           "MAF / Lite: Action & Triplet SOTA", dark=False, fs=6.15)
+           "MAF: Action & Triplet Recognition", dark=False, fs=6.15)
     place_real_img(ax, A["ch_curr"], rx + 0.012, c1c_y + 0.098, 0.092, 0.138, zorder=4)
     acts_demo = [("Coagulate (V)", 0.87), ("Triplet (IVT)", 0.81), ("1-f R50 (V)", 0.06)]
     for ti, (tn, tv) in enumerate(acts_demo):
@@ -435,7 +427,7 @@ def build():
     ax.text(
         rx + rw / 2, c1c_y + 0.049,
         "10 Action Verbs, IV/IT & 100 Triplets\n"
-        "Verb AP: 72.1% (T50) / 73.3% (T45)\n"
+        "Verb AP: 72.1% (T50) / 73.5% (T45)\n"
         "Triplet AP: 40.4% (T50) / 41.7% (T45)",
         ha="center", va="center", fontsize=5.5, color=PAL["ink"], linespacing=1.33, zorder=5,
     )
@@ -451,8 +443,11 @@ def build():
     ortho_arrow(ax, xR0, y_2a_mid, xR1, y_2a_mid, lw=2.0, ms=12.5)
     ortho_arrow(ax, xR0, y_2b_mid, xR1, y_2b_mid, lw=2.0, ms=12.5)
 
-    fig.savefig(OUT_PDF, bbox_inches="tight", pad_inches=0.025)
-    fig.savefig(OUT_PNG, bbox_inches="tight", pad_inches=0.025, dpi=240)
+    # Crop to the drawn content (columns end at y = 0.926); no in-figure title.
+    from matplotlib.transforms import Bbox
+    crop = Bbox.from_bounds(0.0, 0.0, fw, fh * 0.932)
+    fig.savefig(OUT_PDF, bbox_inches=crop)
+    fig.savefig(OUT_PNG, bbox_inches=crop, dpi=240)
     plt.close(fig)
     print(f"Wrote {OUT_PDF} and {OUT_PNG}")
 

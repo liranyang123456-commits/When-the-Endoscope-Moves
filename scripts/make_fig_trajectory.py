@@ -1,6 +1,8 @@
-"""Generate publication-grade multi-panel figure for StereoMIS continuous 5-s
-camera & ego-compensated instrument trajectory recovery and SimTraj-Bench
-continuous trajectory & 6-class surgical motion-pattern recognition.
+"""StereoMIS and SimTraj-Bench trajectory figure (Fig. 3), drawn at print size.
+
+Printed width is one IEEE column (3.5 in), so the font sizes below are printed sizes.
+(a) StereoMIS 5-s camera trajectory; (b) tissue-frame tool centroid trajectory;
+(c) 5-s trajectory skill by motion regime; (d) SimTraj-Bench L3 6-class motion accuracy.
 Outputs: paper/figs/fig_trajectory.pdf and paper/figs/fig_trajectory.png
 """
 from __future__ import annotations
@@ -10,8 +12,8 @@ from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
+import matplotlib.pyplot as plt
 import numpy as np
 
 
@@ -22,173 +24,117 @@ def main():
     sim_sum = json.loads((root / "results/simtraj/summary.json").read_text())
 
     plt.rcParams.update({
-        "font.family": "DejaVu Sans",
-        "font.size": 8.5,
-        "axes.titlesize": 9.5,
-        "axes.titleweight": "bold",
-        "axes.labelsize": 8.5,
-        "xtick.labelsize": 7.8,
-        "ytick.labelsize": 7.8,
-        "legend.fontsize": 7.5,
-        "axes.linewidth": 0.8,
-        "pdf.fonttype": 42,
+        "font.family": "DejaVu Sans", "font.size": 5.6,
+        "axes.titlesize": 6.0, "axes.titleweight": "bold", "axes.labelsize": 5.6,
+        "xtick.labelsize": 5.2, "ytick.labelsize": 5.2, "legend.fontsize": 5.0,
+        "axes.linewidth": 0.5, "xtick.major.width": 0.5, "ytick.major.width": 0.5,
+        "xtick.major.size": 2.0, "ytick.major.size": 2.0,
+        "pdf.fonttype": 42, "ps.fonttype": 42,
     })
+    fig = plt.figure(figsize=(3.5, 3.05))
+    gs = gridspec.GridSpec(2, 2, figure=fig, wspace=0.42, hspace=0.62,
+                           left=0.11, right=0.995, top=0.95, bottom=0.10)
 
-    fig = plt.figure(figsize=(11.4, 7.6), dpi=300)
-    gs = gridspec.GridSpec(2, 2, figure=fig, wspace=0.25, hspace=0.33)
+    C_GT, C_CH, C_1S, C_RAW, C_BLUE, C_PURP = "#111827", "#059669", "#DC2626", "#D97706", "#1D4ED8", "#6D28D9"
 
-    C_GT = "#111827"
-    C_CH = "#059669"   # emerald
-    C_1S = "#DC2626"   # crimson
-    C_RAW = "#D97706"  # amber
-    C_BLUE = "#1D4ED8"
-    C_PURP = "#6D28D9"
-
-    # ---- (a) StereoMIS 5-s Continuous Camera Trajectory (best clip) ----
+    # (a) camera trajectory
     ax = fig.add_subplot(gs[0, 0])
-    gt_c = sm_clip["cam_gt_xy"]
-    ch_c = sm_clip["cam_sp20_xy"]
-    s1_c = sm_clip["cam_sp1s_xy"]
-    ax.plot(gt_c[:, 0], gt_c[:, 1], color=C_GT, lw=2.2, label="GT 6-DoF kinematics", zorder=4)
-    ax.plot(ch_c[:, 0], ch_c[:, 1], color=C_CH, lw=1.9, ls="--", label="20-Hz chained homography", zorder=5)
-    ax.plot(s1_c[:, 0], s1_c[:, 1], color=C_1S, lw=1.6, ls=":", marker="o", ms=3.5, label="1-s direct homography", zorder=3)
-    ax.scatter([gt_c[0, 0]], [gt_c[0, 1]], s=55, c="#2563EB", marker="s", zorder=6, label="Start ($t=0$ s)")
-    ax.scatter([gt_c[-1, 0]], [gt_c[-1, 1]], s=65, c=C_GT, marker="*", zorder=6)
-    ax.scatter([ch_c[-1, 0]], [ch_c[-1, 1]], s=55, c=C_CH, marker="^", zorder=6)
+    gt_c, ch_c, s1_c = sm_clip["cam_gt_xy"], sm_clip["cam_sp20_xy"], sm_clip["cam_sp1s_xy"]
+    ax.plot(gt_c[:, 0], gt_c[:, 1], color=C_GT, lw=1.1, label="Kinematics (GT)")
+    ax.plot(ch_c[:, 0], ch_c[:, 1], color=C_CH, lw=1.0, ls="--", label="MAF-Track (20 Hz)")
+    ax.plot(s1_c[:, 0], s1_c[:, 1], color=C_1S, lw=0.8, ls=":", marker="o", ms=1.6, label="1-s direct")
+    ax.scatter([gt_c[0, 0]], [gt_c[0, 1]], s=10, c="#2563EB", marker="s", zorder=6)
     ax.invert_yaxis()
-    seq_name = str(sm_clip["seq"])
-    sf = int(sm_clip["start_frame"])
-    ax.set_title(f"(a) StereoMIS 5-s Camera Trajectory ({seq_name}, f{sf})")
-    ax.set_xlabel("Camera-projected $x$ displacement (px)")
-    ax.set_ylabel("Camera-projected $y$ displacement (px)")
-    ax.grid(True, ls=":", alpha=0.45)
-    ax.legend(loc="center left", frameon=True, facecolor="white", framealpha=0.92)
-    ax.text(
-        0.97, 0.05,
-        f"Identity ATE: {float(sm_clip['ate_id']):.1f} px\n20-Hz ATE: {float(sm_clip['ate_sp20']):.1f} px",
-        transform=ax.transAxes, ha="right", va="bottom", fontsize=7.6,
-        bbox=dict(boxstyle="round,pad=0.3", fc="#ECFDF5", ec=C_CH, lw=0.8),
-    )
+    ax.set_title("(a) Camera path, 5 s", pad=2)
+    ax.set_xlabel("x (px)", labelpad=1)
+    ax.set_ylabel("y (px)", labelpad=1)
+    ax.grid(True, ls=":", lw=0.4, alpha=0.5)
+    ax.legend(loc="upper left", frameon=False, handlelength=1.6, borderaxespad=0.1)
+    ax.set_ylim(215, -230)
+    ax.text(0.98, 0.04, f"ATE {float(sm_clip['ate_id']):.0f} → {float(sm_clip['ate_sp20']):.0f} px",
+            transform=ax.transAxes, ha="right", va="bottom", fontsize=5.0, color=C_CH)
 
-    # ---- (b) StereoMIS Ego-Compensated Surgical Instrument Trajectory ----
+    # (b) tool centroid in tissue frame
     ax = fig.add_subplot(gs[0, 1])
-    ig = sm_clip["inst_gt_xy"]
-    ic = sm_clip["inst_sp20_xy"]
-    ir = sm_clip["inst_raw_xy"]
-    # Offset all trajectories to start at (0, 0) for clear visual comparison
-    ig0 = ig - ig[0]
-    ic0 = ic - ic[0]
-    ir0 = ir - ir[0]
-    ax.plot(ig0[:, 0], ig0[:, 1], color=C_GT, lw=2.2, label="GT tissue-frame trajectory", zorder=4)
-    ax.plot(ic0[:, 0], ic0[:, 1], color=C_CH, lw=1.9, ls="--", label="Ego-compensated (20-Hz warp)", zorder=5)
-    ax.plot(ir0[:, 0], ir0[:, 1], color=C_RAW, lw=1.6, ls="-.", alpha=0.9, label="Raw camera-frame (uncomp.)", zorder=3)
-    ax.scatter([0], [0], s=55, c="#2563EB", marker="s", zorder=6)
-    ax.scatter([ig0[-1, 0]], [ig0[-1, 1]], s=65, c=C_GT, marker="*", zorder=6)
-    ax.scatter([ic0[-1, 0]], [ic0[-1, 1]], s=55, c=C_CH, marker="^", zorder=6)
+    ig, ic, ir = sm_clip["inst_gt_xy"], sm_clip["inst_sp20_xy"], sm_clip["inst_raw_xy"]
+    ig0, ic0, ir0 = ig - ig[0], ic - ic[0], ir - ir[0]
+    ax.plot(ig0[:, 0], ig0[:, 1], color=C_GT, lw=1.1, label="Tissue frame (GT)")
+    ax.plot(ic0[:, 0], ic0[:, 1], color=C_CH, lw=1.0, ls="--", label="MAF-Track")
+    ax.plot(ir0[:, 0], ir0[:, 1], color=C_RAW, lw=0.8, ls="-.", label="Camera frame")
     ax.invert_yaxis()
-    ax.set_title("(b) Ego-Compensated Instrument Centroid Trajectory (5 s)")
-    ax.set_xlabel("Relative tissue-frame $\\Delta x$ (px)")
-    ax.set_ylabel("Relative tissue-frame $\\Delta y$ (px)")
-    ax.grid(True, ls=":", alpha=0.45)
-    ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92)
-    ax.text(
-        0.97, 0.05,
-        f"Raw ATE: {float(sm_clip['inst_ate_raw']):.1f} px\nCompensated: {float(sm_clip['inst_ate_sp20']):.1f} px",
-        transform=ax.transAxes, ha="right", va="bottom", fontsize=7.6,
-        bbox=dict(boxstyle="round,pad=0.3", fc="#FEF3C7", ec=C_RAW, lw=0.8),
-    )
+    ax.set_title("(b) Tool centroid, 5 s", pad=2)
+    ax.set_xlabel("Δx (px)", labelpad=1)
+    ax.set_ylabel("Δy (px)", labelpad=1)
+    ax.grid(True, ls=":", lw=0.4, alpha=0.5)
+    ax.legend(loc="upper left", frameon=False, handlelength=1.6, borderaxespad=0.1, bbox_to_anchor=(0.0, 1.0))
+    ax.set_xlim(-250, 1350)
+    ax.set_ylim(330, -800)
+    ax.text(0.98, 0.04, f"ATE {float(sm_clip['inst_ate_raw']):.0f} → {float(sm_clip['inst_ate_sp20']):.0f} px",
+            transform=ax.transAxes, ha="right", va="bottom", fontsize=5.0, color=C_CH)
 
-    # ---- (c) StereoMIS 5-s Trajectory ATE & Skill Across Motion Regimes ----
+    # (c) skill by regime
     ax = fig.add_subplot(gs[1, 0])
-    groups = [
-        "Cam All\n(n=180)",
-        "Cam Moving\n(n=82)",
-        "Cam Fast\n(n=65)",
-        "Inst All\n(n=68)",
-        "Inst Moving\n(n=30)",
-        "Tip All\n(n=68)",
-    ]
-    s1_vals = [
-        sm_sum["camera_ate_all"]["sparse_1s"]["skill"],
-        sm_sum["camera_ate_by_speed"]["moving_ge30px"]["sparse_1s"]["skill"],
-        sm_sum["camera_ate_by_speed"]["fast_ge80px"]["sparse_1s"]["skill"],
-        sm_sum["instrument_traj_all"]["sparse_1s"]["skill"],
-        sm_sum["instrument_traj_by_speed"]["moving_ge30px"]["sparse_1s"]["skill"],
-        0.0,
-    ]
-    sp20_vals = [
-        sm_sum["camera_ate_all"]["sparse_20hz"]["skill"],
-        sm_sum["camera_ate_by_speed"]["moving_ge30px"]["sparse_20hz"]["skill"],
-        sm_sum["camera_ate_by_speed"]["fast_ge80px"]["sparse_20hz"]["skill"],
-        sm_sum["instrument_traj_all"]["sparse_20hz"]["skill"],
-        sm_sum["instrument_traj_by_speed"]["moving_ge30px"]["sparse_20hz"]["skill"],
-        sm_sum["instrument_traj_tip_all"]["sparse_20hz"]["skill"],
-    ]
-    fb20_vals = [
-        sm_sum["camera_ate_all"]["fb_20hz"]["skill"],
-        sm_sum["camera_ate_by_speed"]["moving_ge30px"]["fb_20hz"]["skill"],
-        sm_sum["camera_ate_by_speed"]["fast_ge80px"]["fb_20hz"]["skill"],
-        sm_sum["instrument_traj_all"]["fb_20hz"]["skill"],
-        sm_sum["instrument_traj_by_speed"]["moving_ge30px"]["fb_20hz"]["skill"],
-        np.nan,
-    ]
+    groups = ["Cam\nall", "Cam\nmov.", "Cam\nfast", "Tool\nall", "Tool\nmov.", "Tip\nall"]
+    s1 = [sm_sum["camera_ate_all"]["sparse_1s"]["skill"],
+          sm_sum["camera_ate_by_speed"]["moving_ge30px"]["sparse_1s"]["skill"],
+          sm_sum["camera_ate_by_speed"]["fast_ge80px"]["sparse_1s"]["skill"],
+          sm_sum["instrument_traj_all"]["sparse_1s"]["skill"],
+          sm_sum["instrument_traj_by_speed"]["moving_ge30px"]["sparse_1s"]["skill"]]
+    sp = [sm_sum["camera_ate_all"]["sparse_20hz"]["skill"],
+          sm_sum["camera_ate_by_speed"]["moving_ge30px"]["sparse_20hz"]["skill"],
+          sm_sum["camera_ate_by_speed"]["fast_ge80px"]["sparse_20hz"]["skill"],
+          sm_sum["instrument_traj_all"]["sparse_20hz"]["skill"],
+          sm_sum["instrument_traj_by_speed"]["moving_ge30px"]["sparse_20hz"]["skill"],
+          sm_sum["instrument_traj_tip_all"]["sparse_20hz"]["skill"]]
     x = np.arange(len(groups))
-    w = 0.26
-    b1 = ax.bar(x[:5] - w, s1_vals[:5], width=w, color=C_1S, alpha=0.85, label="1-s direct sparse")
-    b2 = ax.bar(x, sp20_vals, width=w, color=C_CH, alpha=0.92, label="20-Hz chained sparse")
-    b3 = ax.bar(x[:5] + w, fb20_vals[:5], width=w, color=C_BLUE, alpha=0.82, label="20-Hz chained Farneback")
-    ax.axhline(0.0, color="#374151", lw=0.9)
-    for rect, val in zip(b2, sp20_vals):
-        ax.text(rect.get_x() + rect.get_width() / 2, val + 0.025, f"{val:+.2f}",
-                ha="center", va="bottom", fontsize=7.0, fontweight="bold", color="#065F46")
-    for rect, val in zip(b1, s1_vals[:5]):
-        va = "top" if val < 0 else "bottom"
-        dy = -0.025 if val < 0 else 0.018
-        dx = -0.03 if val >= 0 else 0.0
-        ax.text(rect.get_x() + rect.get_width() / 2 + dx, val + dy, f"{val:+.2f}",
-                ha="center", va=va, fontsize=6.3, color="#991B1B")
+    w = 0.38
+    ax.bar(x[:5] - w / 2, s1, width=w, color=C_1S, alpha=0.85, label="1-s direct")
+    b2 = ax.bar(x + (np.r_[np.full(5, w / 2), 0.0]), sp, width=w, color=C_CH, label="MAF-Track")
+    ax.axhline(0, color="#374151", lw=0.5)
+    for rect, v in zip(b2, sp):
+        ax.text(rect.get_x() + rect.get_width() / 2, v + 0.02, f"{v:.2f}", ha="center", va="bottom",
+                fontsize=4.6, color="#065F46", rotation=90)
     ax.set_xticks(x)
-    ax.set_xticklabels(groups)
-    ax.set_ylim(-0.46, 0.85)
-    ax.set_ylabel("5-s Trajectory Skill ($1 - \\mathrm{ATE}/\\mathrm{ATE}_0$)")
-    ax.set_title("(c) StereoMIS 5-s Camera & Instrument Trajectory Skill")
-    ax.grid(True, axis="y", ls=":", alpha=0.45)
-    ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92)
+    ax.set_xticklabels(groups, fontsize=4.9)
+    ax.tick_params(axis="x", length=0, pad=1)
+    ax.set_ylim(-0.42, 1.12)
+    ax.set_ylabel("5-s skill (↑)", labelpad=1)
+    ax.set_title("(c) StereoMIS 5-s skill", pad=2)
+    ax.grid(True, axis="y", ls=":", lw=0.4, alpha=0.5)
+    ax.legend(loc="upper left", frameon=False, ncol=2, handlelength=1.0, columnspacing=0.6, borderaxespad=0.05)
 
-    # ---- (d) SimTraj-Bench: 6-Class Instrument Motion Pattern Recognition ----
+    # (d) SimTraj-Bench accuracy
     ax = fig.add_subplot(gs[1, 1])
-    policies = ["independent", "follows", "anti"]
-    pol_labels = ["Independent\nCamera", "Camera Follows\nTool", "Anti-Phase\nCamera"]
-    rec_f = sim_sum["motion_recognition_acc"]["follows"]
-    rec_i = sim_sum["motion_recognition_acc"]["independent"]
-    raw_acc = [0.5 * (rec_f["raw"][p] + rec_i["raw"][p]) * 100 for p in policies]
-    ch_acc = [0.5 * (rec_f["chained"][p] + rec_i["chained"][p]) * 100 for p in policies]
-    or_acc = [0.5 * (rec_f["oracle"][p] + rec_i["oracle"][p]) * 100 for p in policies]
-    x2 = np.arange(len(policies))
-    w2 = 0.25
-    r1 = ax.bar(x2 - w2, raw_acc, width=w2, color=C_RAW, alpha=0.88, label="Raw camera-frame traj.")
-    r2 = ax.bar(x2, ch_acc, width=w2, color=C_CH, alpha=0.92, label="Chained ego-compensated")
-    r3 = ax.bar(x2 + w2, or_acc, width=w2, color=C_PURP, alpha=0.80, label="Oracle GT compensation")
-    ax.axhline(100.0 / 6.0, color="#6B7280", ls="--", lw=0.9, label="6-class chance (16.7%)")
-    for bars, col in [(r1, "#92400E"), (r2, "#065F46"), (r3, "#4C1D95")]:
-        for rect in bars:
-            h = rect.get_height()
-            ax.text(rect.get_x() + rect.get_width() / 2, h + 1.4, f"{h:.1f}%",
-                    ha="center", va="bottom", fontsize=7.2, fontweight="bold", color=col)
+    pols = ["independent", "follows", "anti"]
+    rf, ri = sim_sum["motion_recognition_acc"]["follows"], sim_sum["motion_recognition_acc"]["independent"]
+    raw = [50 * (rf["raw"][p] + ri["raw"][p]) for p in pols]
+    ch = [50 * (rf["chained"][p] + ri["chained"][p]) for p in pols]
+    orc = [50 * (rf["oracle"][p] + ri["oracle"][p]) for p in pols]
+    x2 = np.arange(3)
+    w2 = 0.27
+    for off, vals, col, lab in [(-w2, raw, C_RAW, "Raw"), (0, ch, C_CH, "MAF-Track"), (w2, orc, C_PURP, "Oracle")]:
+        bars = ax.bar(x2 + off, vals, width=w2, color=col, label=lab)
+        for r in bars:
+            ax.text(r.get_x() + r.get_width() / 2, r.get_height() + 1.5, f"{r.get_height():.0f}",
+                    ha="center", va="bottom", fontsize=4.6)
+    ax.axhline(100 / 6, color="#6B7280", ls="--", lw=0.5)
+    
     ax.set_xticks(x2)
-    ax.set_xticklabels(pol_labels)
-    ax.set_ylim(0, 126)
-    ax.set_ylabel("6-Class Motion Pattern Accuracy (%)")
-    ax.set_title("(d) SimTraj-Bench Instrument Motion Recognition (L3)")
-    ax.grid(True, axis="y", ls=":", alpha=0.45)
-    ax.legend(loc="upper center", frameon=True, facecolor="white", framealpha=0.94, ncol=2)
+    ax.set_xticklabels(["Indep.", "Follows", "Anti"], fontsize=5.0)
+    ax.tick_params(axis="x", length=0, pad=1)
+    ax.set_ylim(0, 128)
+    ax.set_yticks([0, 25, 50, 75, 100])
+    ax.set_ylabel("6-class acc. (%)", labelpad=1)
+    ax.set_title("(d) SimTraj-Bench L3", pad=2)
+    ax.grid(True, axis="y", ls=":", lw=0.4, alpha=0.5)
+    ax.plot([], [], color="#6B7280", ls="--", lw=0.5, label="Chance")
+    ax.legend(loc="upper center", frameon=False, ncol=4, handlelength=1.0, columnspacing=0.5, borderaxespad=0.05, fontsize=4.8)
 
     out_pdf = root / "paper/figs/fig_trajectory.pdf"
-    out_png = root / "paper/figs/fig_trajectory.png"
-    fig.savefig(out_pdf, bbox_inches="tight")
-    fig.savefig(out_png, bbox_inches="tight", dpi=220)
+    fig.savefig(out_pdf)
+    fig.savefig(out_pdf.with_suffix(".png"), dpi=300)
     plt.close(fig)
-    print(f"Saved {out_pdf} and {out_png}")
+    print(f"Saved {out_pdf}")
 
 
 if __name__ == "__main__":

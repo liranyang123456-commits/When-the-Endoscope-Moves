@@ -98,14 +98,14 @@ A100-40GB GPU (Table~\ref{tab:neural_eff}). Simulator~v3 (SimTraj) L3 clips
 sequences (CC~BY-NC-SA~4.0) supply the physical kinematic flow validation and
 stationary organ-drift analysis (Fig.~\ref{fig:stereomis}). Motion quintiles
 Q1--Q5 are defined by per-frame median RAFT flow magnitude, with Q5
-corresponding to $>58.3$\,px/s. For space, main-paper Table~IX omits three
+corresponding to $>58.3$\,px/s. For space, main-paper Table~VIII omits three
 secondary CholecT50 5-fold rows (offline bi-EMA $+$ hCal): R50 $+$ ConvNeXt-T
 ($M{=}2$: 95.45\% $\mathrm{AP}_I$, 70.86\% $\mathrm{AP}_V$, 51.98\%
 $\mathrm{AP}_T$, 37.83\% $\mathrm{AP}_{IVT}$, 91.35\% Q5~$I$), R50 $+$ Swin-T
 ($M{=}2$: 95.40\%, 71.09\%, 49.57\%, 39.98\%, 90.75\% Q5~$I$), and
 entropy-weighted probability fusion on \texttt{M5} (0-param: 96.01\%
 $\mathrm{AP}_I$, 71.64\% $\mathrm{AP}_V$, 52.74\% $\mathrm{AP}_T$, 38.47\%
-$\mathrm{AP}_{IVT}$). See main-paper Table~IX and Fig.~\ref{fig:ablation} for
+$\mathrm{AP}_{IVT}$). See main-paper Table~VIII and Fig.~\ref{fig:ablation} for
 the full internal ablation suite.
 
 \begin{figure}[!t]
@@ -319,7 +319,7 @@ verdict is credible:
   \item \textbf{Leak-free validation tuning.} All EMA gains, simplex weights,
         and hierarchical-calibration parameters are tuned on inner validation
         folds only, never on the outer test fold
-        (Table~\ref{tab:neural_eff} and main-paper Table~IX).
+        (Table~\ref{tab:neural_eff} and main-paper Table~VIII).
   \item \textbf{Zero-motion baselines.} Every motion route is compared against a
         matched zero-motion / appearance-only control and a temporally shuffled
         control (Table~\ref{tab:temporal}).
@@ -529,7 +529,7 @@ Swin-T: causal EMA ($S_1$) vs.\ single frame & Instr.\ AP & $+2.53 \pm 0.70$ & 5
 \caption{Extended leak-free comparison of proposed \textbf{MAF / MAF-Lite / MAF-Full}
 variants against trained neural temporal and relational sequence decoders on
 identical 3-family streams across CholecT50 and CholecT45 (official 5-fold CV,
-video-wise AP mean $\pm$ sd in \%, $\uparrow$). Extends main-paper Table~X
+video-wise AP mean $\pm$ sd in \%, $\uparrow$). Extends main-paper Table~IX
 with per-fold standard deviations, $\mathrm{AP}_{IT}$, remaining variants
 (\texttt{M5} online/offline, \texttt{M5+R} offline, RTAD online), and A100-40GB
 batch-1 latency ($\downarrow$).}
@@ -579,7 +579,7 @@ R50 0.84\,ms (1{,}188.3\,FPS), CNX-T 1.06\,ms (947.5\,FPS), Swin-T 1.48\,ms (675
 \centering
 \includegraphics[width=0.62\textwidth]{fig_ablation.pdf}
 \caption{Internal ablation curves of MAF on CholecT50 (official 5-fold CV),
-complementing main-paper Table~IX. (a)~Equal-budget ($M{=}3$) homogeneous
+complementing main-paper Table~VIII. (a)~Equal-budget ($M{=}3$) homogeneous
 vs.\ heterogeneous fusion and 7-subset architecture ablation. (b)~Eight
 temporal filter families on high-motion Q5 stationary vs.\ transition frames,
 confirming that Hazard Boost $S_2^+$ lifts Q5 transitions to 81.9\% vs.\ 54.8\%
@@ -609,6 +609,39 @@ $\pm 1$\,sd across 5 folds).}
 \vspace{12pt}
 }]
 \makeatother
+
+\begin{table}[!t]
+\centering
+\caption{Two-Frame Estimator Skill ($\uparrow$) on Simulator~v3 Across Rigid Still Ratio $\alpha$ (Oracle Uses Blind Fallback; Pass Rate in Parentheses).}
+\label{tab:ident}
+\setlength{\tabcolsep}{2.5pt}
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+Regime & Estimator & 1.0 & 0.6 & 0.4 & 0.3 & 0.2 & 0\\
+\midrule
+\multirow{3}{*}{Exact} & Blind RANSAC & .76 & .65 & .50 & .40 & .26 & .18\\
+ & Oracle (RANSAC) & .76 (.91) & .63 (.78) & .49 (.56) & .38 (.38) & .25 (.18) & .18 (.00)\\
+ & StillNet & .45 & .52 & .49 & .51 & .48 & .48\\
+\midrule
+\multirow{3}{*}{1~px} & Blind RANSAC & .62 & .55 & .43 & .34 & .27 & .18\\
+ & Oracle (RANSAC) & .62 (.89) & .52 (.74) & .38 (.54) & .31 (.36) & .24 (.16) & .18 (.00)\\
+ & StillNet & .45 & .52 & .49 & .51 & .48 & .48\\
+\midrule
+\multirow{3}{*}{2~px} & Blind RANSAC & .40 & .37 & .33 & .27 & .27 & .18\\
+ & Oracle (RANSAC) & .39 (.87) & .31 (.69) & .24 (.43) & .22 (.26) & .23 (.11) & .18 (.00)\\
+ & StillNet & .45 & .52 & .49 & .51 & .48 & .48\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_architecture_aux.pdf}
+\caption{Video-rate stabilizer and diagnostic comparator architectures (main-paper Fig.~2 shows the 1-fps MAF pipeline). \textbf{(b1)}~\textbf{MAF-Track} ($\ge$20~Hz): eroded aperture, Shi--Tomasi corners, pyramidal LK, and chained 8-DOF RANSAC homographies. \textbf{(b2)}~StillNet U-Net with stillness-mask and warp-offset heads (E3, R2/R3). \textbf{(b3)}~Causal dilated TCN with a FiLM motion gate (R4), audited alongside Causal GRU, BiGRU, Bi-Transformer, MS-TCN, and RTAD.}
+\label{fig:arch_aux}
+\end{figure*}
 
 \noindent\textbf{Supplementary Video S1.} A narrated video demonstration of MAF-Track
 camera/tool trajectory stabilization and MAF-Online recognition under rapid

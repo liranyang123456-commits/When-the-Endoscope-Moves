@@ -79,39 +79,13 @@ Benchmark & Target and regime & Uncomp.~ATE $\downarrow$ & 1-s direct (Skill $\u
 
 \subsection{Spatial-Support Bounds (E3) and SimTraj-Bench Action Recovery (E4)}\label{sec:e3}\label{sec:e4}
 
-\emph{E3 (still-set conditioning and jitter on Simulator~v3).} To verify Condition~1 (Eq.~\eqref{eq:gm-bound}) where exact rigid masks $\Rset$ are known, we sweep $\alpha\in[0,1]$ (Table~\ref{tab:ident}; Supplementary Fig.~S4, Sec.~S-I), Blind RANSAC drops from 0.76 to 0.18 (pass rate $94\%\to66\%$), crossing StillNet (overall 0.487 vs.~0.467) near $\alpha\approx0.4$ inside CholecT50's $c_4$ IQR (0.31--0.58). Providing exact $\Rset$ collapses RANSAC pass rates ($91\%\to38\%/18\%/1\%$ at $\alpha=0.3/0.2/0.1$), trailing blind fallback (0.14 vs.~0.40 at $\alpha=0.3$) and confirming~\eqref{eq:gm-bound}. Adding 1--2~px tissue jitter cuts Blind RANSAC overall skill from 0.47 to 0.41/0.31 and blocks stillness segmentation (IoU 0.259 vs.~0.218 trivial); $0.5\times/2.0\times$ parallax preserves the $\alpha\approx0.4$ crossover.
-
-\begin{table}[!t]
-\centering
-\caption{Two-Frame Estimator Skill ($\uparrow$) on Simulator~v3 Across Rigid Still Ratio $\alpha$ (Oracle Uses Blind Fallback; Pass Rate in Parentheses).}
-\label{tab:ident}
-\setlength{\tabcolsep}{2.5pt}
-\scriptsize
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{llcccccc}
-\toprule
-Regime & Estimator & 1.0 & 0.6 & 0.4 & 0.3 & 0.2 & 0\\
-\midrule
-\multirow{3}{*}{Exact} & Blind RANSAC & .76 & .65 & .50 & .40 & .26 & .18\\
- & Oracle (RANSAC) & .76 (.91) & .63 (.78) & .49 (.56) & .38 (.38) & .25 (.18) & .18 (.00)\\
- & StillNet & .45 & .52 & .49 & .51 & .48 & .48\\
-\midrule
-\multirow{3}{*}{1~px} & Blind RANSAC & .62 & .55 & .43 & .34 & .27 & .18\\
- & Oracle (RANSAC) & .62 (.89) & .52 (.74) & .38 (.54) & .31 (.36) & .24 (.16) & .18 (.00)\\
- & StillNet & .45 & .52 & .49 & .51 & .48 & .48\\
-\midrule
-\multirow{3}{*}{2~px} & Blind RANSAC & .40 & .37 & .33 & .27 & .27 & .18\\
- & Oracle (RANSAC) & .39 (.87) & .31 (.69) & .24 (.43) & .22 (.26) & .23 (.11) & .18 (.00)\\
- & StillNet & .45 & .52 & .49 & .51 & .48 & .48\\
-\bottomrule
-\end{tabular}}
-\end{table}
+\emph{E3 (still-set conditioning and jitter on Simulator~v3).} To verify Condition~1 (Eq.~\eqref{eq:gm-bound}) where exact rigid masks $\Rset$ are known, we sweep $\alpha\in[0,1]$ (Supplementary Table~S10, Fig.~S4, Sec.~S-I): Blind RANSAC drops from 0.76 to 0.18 (pass rate $94\%\to66\%$), crossing StillNet (overall 0.487 vs.~0.467) near $\alpha\approx0.4$ inside CholecT50's $c_4$ IQR (0.31--0.58). Providing exact $\Rset$ collapses RANSAC pass rates ($91\%\to38\%/18\%/1\%$ at $\alpha=0.3/0.2/0.1$), trailing blind fallback (0.14 vs.~0.40 at $\alpha=0.3$) and confirming~\eqref{eq:gm-bound}. Adding 1--2~px tissue jitter cuts Blind RANSAC overall skill from 0.47 to 0.41/0.31 and blocks stillness segmentation (IoU 0.259 vs.~0.218 trivial); $0.5\times/2.0\times$ parallax preserves the $\alpha\approx0.4$ crossover.
 
 \emph{E4 (steering shortcuts and 20-f recognition).} To test mechanism M2 (camera-policy shortcut) and verify that MAF-Track restores downstream action cues, we evaluate Axis~A6 (Supplementary Table~S2, Fig.~S6), a linear probe on raw tool flow trained under \emph{follows} scores 0.263 in-distribution but collapses to 0.187 under \emph{anti} (chance 0.167), confirming M2; oracle subtraction stays at 0.281--0.286, while StillNet recovers only 34\% of the $+0.095$ oracle gain. On 20-f SimTraj-Bench clips (Table~\ref{tab:traj}, Fig.~\ref{fig:trajectory}d), \textbf{MAF-Track} cuts camera/tool ATE by 88.1--96.2\% (2.71/1.82/1.85~px at $L3$) and lifts 6-class accuracy by \textbf{$+$24.4 to $+$43.3~pp} (50.0--58.9\% raw to 83.3--94.4\%; policy-avg.~85.0--93.9\% vs.~91.1--97.8\% oracle).
 
 \subsection{High-Motion Recognition Loss (E5) and Blur Attribution (E6)}\label{sec:e5}\label{sec:e6}
 
-\emph{E5 (cross-architecture Q1$\to$Q5 clinical degradation).} To quantify how active camera motion harms clinical recognition across distinct architecture families (mechanism M1), we partition all 293{,}307 CholecT50 test-frame predictions across 15 ResNet-50 runs into 1-s RAFT motion quintiles Q1--Q5 (boundaries 12.3, 20.4, 32.5, 58.3~px; medians 8.5, 16.1, 25.7, 42.4, 89.5~px), single-frame recognition falls monotonically (Fig.~\ref{fig:motioninst}). Pooled ResNet-50 instrument AP drops \textbf{10.0~pp} from 0.893 (Q1) to 0.793 (Q5) (per-fold video-wise AP: 91.1\% to 80.7\%, $-10.4$~pp; ROC-AUC 0.972 to 0.939; tool-present-only AP: 0.900 to 0.818, $-8.3$~pp despite Q5 prevalence dip to 81.5\% vs.~91.6--95.9\%). Macro verb AP drops \textbf{7.2~pp} (59.0\% to 51.8\%; AUC 0.904 in Q3 to 0.882 in Q5, 35/50 videos, $p=6.5\times 10^{-4}$). ConvNeXt-T and Swin-T suffer the same pattern (Sec.~\ref{sec:e9}): pooled instrument AP drops \textbf{8.5~pp} (0.937 to 0.852; per-fold 93.9\% to 85.6\%) and \textbf{9.5~pp} (0.935 to 0.840; 93.8\% to 84.6\%), and verb AP drops \textbf{6.5~pp} on both (63.2\% to 56.7\% and 62.4\% to 55.9\%). Four confound controls isolate visual camera-motion failure on ResNet-50: (i)~Q5$<$Q1 AUC inside \textbf{47/50} videos ($-0.030$, permutation $p=5\times 10^{-5}$); (ii)~drop inside every intra-aperture sharpness tertile (0.977$\to$0.953, 0.972$\to$0.943, 0.958$\to$0.916; Fig.~\ref{fig:motioninst}c); (iii)~drop outside $\pm$1-s tool transitions (0.974$\to$0.950, 43/50, $p=5\times 10^{-5}$); and (iv)~global corner shift $d_{\mathrm{disp}}$ ($>$47.1~px worse in 48/50, $p=5\times 10^{-5}$) drives the drop while local residual flow changes AUC by $\le 0.010$. Slender-shafted tools suffer steepest losses (\texttt{scissors} Q1$\to$Q5: R50 .757$\to$.553, CNX .832$\to$.671, Swin .832$\to$.615; Supplementary Table~S7), and frozen CLIP drops 8.5~pp (0.448$\to$0.363).
+\emph{E5 (cross-architecture Q1$\to$Q5 clinical degradation).} To quantify how active camera motion harms clinical recognition across architecture families (mechanism M1), we partition all 293{,}307 CholecT50 test-frame predictions of 15 ResNet-50 runs into 1-s RAFT motion quintiles Q1--Q5 (boundaries 12.3, 20.4, 32.5, 58.3~px); single-frame recognition falls monotonically (Fig.~\ref{fig:motioninst}). Pooled ResNet-50 instrument AP drops \textbf{10.0~pp} from 0.893 (Q1) to 0.793 (Q5) (per-fold video-wise AP 91.1\% to 80.7\%; ROC-AUC 0.972 to 0.939; tool-present-only AP $-8.3$~pp despite the Q5 prevalence dip to 81.5\% vs.~91.6--95.9\%). Macro verb AP drops \textbf{7.2~pp} (59.0\% to 51.8\%; verb AUC falls from Q3 to Q5 in 35/50 videos, $p=6.5\times 10^{-4}$). ConvNeXt-T and Swin-T show the same pattern (Sec.~\ref{sec:e9}): pooled instrument AP drops \textbf{8.5~pp} (0.937 to 0.852) and \textbf{9.5~pp} (0.935 to 0.840), and verb AP drops \textbf{6.5~pp} on both. Four confound controls isolate visual camera-motion failure on ResNet-50: (i)~Q5$<$Q1 AUC inside \textbf{47/50} videos ($-0.030$, permutation $p=5\times 10^{-5}$); (ii)~drop inside every intra-aperture sharpness tertile (0.977$\to$0.953, 0.972$\to$0.943, 0.958$\to$0.916; Fig.~\ref{fig:motioninst}c); (iii)~drop outside $\pm$1-s tool transitions (0.974$\to$0.950, 43/50, $p=5\times 10^{-5}$); and (iv)~global corner shift $d_{\mathrm{disp}}$ ($>$47.1~px worse in 48/50, $p=5\times 10^{-5}$) drives the drop while local residual flow changes AUC by $\le 0.010$. Slender-shafted tools suffer steepest losses (\texttt{scissors} Q1$\to$Q5: R50 .757$\to$.553, CNX .832$\to$.671, Swin .832$\to$.615; Supplementary Table~S7), and frozen CLIP drops 8.5~pp (0.448$\to$0.363).
 
 \begin{figure}[!t]
 \centering
@@ -120,7 +94,7 @@ Regime & Estimator & 1.0 & 0.6 & 0.4 & 0.3 & 0.2 & 0\\
 \label{fig:motioninst}
 \end{figure}
 
-\emph{E6 (causal exposure-blur isolation).} To determine whether the E5 drop stems from 2-D exposure blur or 3-D perspective/rim cropping (M1), uniform synthetic linear blur ($L=3,6,12,24$~px at $448^2$) degrades ResNet-50 (seed~0) from 89.2\% to 87.1\%, 83.3\%, 75.3\%, and 59.1\%, and 25.2\% burst blur cuts corrupted-frame AP from 86.9\% to 73.3\% (12~px) and 57.0\% (24~px) (Supplementary Fig.~S7). Because synthetic bursts are independent of tool transitions, constant EMA ($S_1$) lifts burst AP to 85.6\%/79.5\% and oracle blur discounting adds only $-0.1$/$+1.2$~pp, acting as a positive control for~\eqref{eq:optgain}. On clinical CholecT50, however, Q5 frames retain 89.8\% median Q1 sharpness (a 1-px kernel drops sharpness to 67\%), implying a median blur equivalent of just 0.27~px and an integrated AP budget of \textbf{0.7~pp} (CI 0.5--1.1, bounds 0.66--1.11), or \textbf{$\sim$7\%} of the 10.0-pp Q5 drop. Retraining all 5 folds with 2--16~px blur augmentation (30\% of frames) lifts synthetic 12-px burst AP from 73.3\% to 85.4\% yet leaves real CholecT50 flat (89.09\% vs.~89.18\%, $p=0.82$; Q5 83.12\% vs.~83.91\%, 46/50 videos still drop, $p=5\times 10^{-5}$). Thus $\sim$93\% of clinical Q5 loss reflects 3-D perspective and rim cropping (M1).
+\emph{E6 (causal exposure-blur isolation).} To determine whether the E5 drop stems from 2-D exposure blur or 3-D perspective/rim cropping (M1), uniform synthetic linear blur ($L=3$--$24$~px at $448^2$) degrades ResNet-50 from 89.2\% to 59.1\%, and 25.2\% burst blur cuts corrupted-frame AP from 86.9\% to 73.3\% (12~px) and 57.0\% (24~px) (Supplementary Fig.~S7). Because synthetic bursts are independent of tool transitions, constant EMA ($S_1$) lifts burst AP to 85.6\%/79.5\% and oracle blur discounting adds only $-0.1$/$+1.2$~pp, a positive control for~\eqref{eq:optgain}. On clinical CholecT50, however, Q5 frames retain 89.8\% of median Q1 sharpness (a 1-px kernel drops it to 67\%), implying a median blur equivalent of 0.27~px and an integrated AP budget of \textbf{0.7~pp} (CI 0.5--1.1), i.e., \textbf{$\sim$7\%} of the 10.0-pp Q5 drop. Retraining all 5 folds with 2--16~px blur augmentation lifts synthetic 12-px burst AP from 73.3\% to 85.4\% yet leaves real CholecT50 flat (89.09\% vs.~89.18\%, $p=0.82$; Q5 AUC still drops in 46/50 videos, $p=5\times 10^{-5}$). Thus $\sim$93\% of clinical Q5 loss reflects 3-D perspective and rim cropping (M1).
 
 \subsection{Six-Route 1-fps Motion-Fusion Audit (E7)}\label{sec:e7}
 

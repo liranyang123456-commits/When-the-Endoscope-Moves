@@ -30,6 +30,7 @@ from fig_3d_primitives import (  # noqa: E402
 ROOT = HERE.parent
 OUT_PDF = ROOT / "paper/figs/fig_architecture.pdf"
 OUT_PNG = ROOT / "paper/figs/fig_architecture.png"
+OUT_AUX = ROOT / "paper/figs/fig_architecture_aux.pdf"
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
@@ -110,7 +111,7 @@ def add_b1_traj_inset(fig, rect, sm_clip):
 
 def build():
     A = load_assets()
-    fw, fh = 13.4, 6.40
+    fw, fh = 9.3, 4.442
     asp = fw / fh
     fig = plt.figure(figsize=(fw, fh), dpi=300)
     ax = fig.add_axes([0, 0, 1, 1])
@@ -124,7 +125,7 @@ def build():
     top_y, top_h = 0.412, 0.576
     rbox(ax, 0.008, top_y, 0.984, top_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.15, r=0.010, zorder=1)
     banner(ax, 0.008, top_y + top_h - 0.041, 0.984, 0.041,
-           "(a) Proposed MAF Architecture: Multi-Backbone Temporal Score Fusion & Hierarchical Triplet Calibration",
+           "Proposed MAF Architecture: Multi-Backbone Temporal Score Fusion & Hierarchical Triplet Calibration",
            dark=True, fs=7.4, zorder=4)
 
     cy = top_y + 0.012
@@ -146,11 +147,11 @@ def build():
     place_tilted_frame(ax, A["f_curr"], s0x + 0.044, cy + 0.268, 0.056, 0.182, shear_y=0.16, zorder=5)
     ax.text(s0x + s0w / 2, cy + 0.240, "RGB Sequence (1 fps)", ha="center", va="center",
             fontsize=5.7, color=PAL["ink"], zorder=6)
-    ax.text(s0x + s0w / 2, cy + 0.212, "448×448×3 | CholecT50/T45", ha="center", va="center",
+    ax.text(s0x + s0w / 2, cy + 0.212, "448² RGB | CholecT50/T45", ha="center", va="center",
             fontsize=5.25, color=PAL["slate"], zorder=6)
     rbox(ax, s0x + 0.007, cy + 0.010, s0w - 0.014, 0.184, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=0.8, ls="--", zorder=3)
     place_real_img(ax, A["f_flow"], s0x + 0.012, cy + 0.064, s0w - 0.024, 0.120, zorder=4)
-    ax.text(s0x + s0w / 2, cy + 0.034, "1-s RAFT Flow (Audit Only)\nZero Flow at Inference",
+    ax.text(s0x + s0w / 2, cy + 0.034, "RAFT flow: audit only\n(no flow at inference)",
             ha="center", va="center", fontsize=5.05, color=PAL["ink"], linespacing=1.25, zorder=5)
 
     # --- Stage 2: Classic 3D Heterogeneous Visual Encoders & 4-Task Heads ---
@@ -160,7 +161,7 @@ def build():
            "2. Heterogeneous Visual Encoders & 4-Task Heads", dark=False, fs=6.15)
 
     bb_rows = [
-        ("ResNet-50 (×3)", "Residual CNN | 23.8M | 2048-d", "resnet",   cy + 0.330),
+        ("ResNet-50 (×1–3)", "Residual CNN | 23.8M | 2048-d", "resnet",   cy + 0.330),
         ("ConvNeXt-Tiny",  "7×7 DWConv | 27.9M | 768-d",   "convnext", cy + 0.178),
         ("Swin-Tiny (ViT)","Shifted-Win | 27.6M | 768-d",  "swin",     cy + 0.026),
     ]
@@ -229,7 +230,7 @@ def build():
     rbox(ax, s3x + 0.007, cy + 0.110, s3w - 0.014, 0.088, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, zorder=3)
     ax.text(s3x + s3w / 2, cy + 0.178, "Online Causal EMA / Hazard Boost", ha="center", va="center",
             fontsize=5.45, fontweight="normal", color=PAL["ink"], zorder=5)
-    ax.text(s3x + s3w / 2, cy + 0.138, "Zero future lookahead (<0.01 ms)\nAvoids 5.32× Q5 transition-lag collapse",
+    ax.text(s3x + s3w / 2, cy + 0.138, "Zero future lookahead (<0.01 ms)\nNo lag collapse under 5.32× Q5 hazard",
             ha="center", va="center", fontsize=5.15, color=PAL["ink"], linespacing=1.28, zorder=5)
 
     rbox(ax, s3x + 0.007, cy + 0.014, s3w - 0.014, 0.086, fc=PAL["stage_bg"], ec=PAL["card_bd"], lw=0.8, zorder=3)
@@ -261,7 +262,7 @@ def build():
     ortho_arrow(ax, s4x + s4w / 2, cy + 0.242, s4x + s4w / 2, cy + 0.207, lw=1.6, ms=10.5)
 
     rbox(ax, s4x + 0.007, cy + 0.014, s4w - 0.014, 0.190, fc="white", ec=PAL["stage_bd"], lw=0.9, zorder=3)
-    banner(ax, s4x + 0.011, cy + 0.168, s4w - 0.022, 0.025, "6 Official Benchmarks", dark=False, fs=5.7)
+    banner(ax, s4x + 0.011, cy + 0.168, s4w - 0.022, 0.025, "6 Official Metrics", dark=False, fs=5.7)
     ax.text(
         s4x + s4w / 2, cy + 0.088,
         "6 Instruments ($\\mathrm{AP}_\\mathrm{I}$)\n"
@@ -324,7 +325,7 @@ def build():
     bx = b_xs[1]
     rbox(ax, bx, bot_y, cw, bot_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.1, r=0.010, zorder=1)
     banner(ax, bx, bot_y + bot_h - 0.037, cw, 0.037,
-           "(b2) StillNet 2-D U-Net Ego & Stillness Auditor (E3/R2/R3)", dark=True, fs=6.5)
+           "(b2) StillNet U-Net Ego & Stillness Auditor", dark=True, fs=6.5)
     rbox(ax, bx + 0.007, bot_y + 0.096, cw - 0.014, 0.240, zorder=2)
 
     place_tilted_frame(ax, A["sim_f"], bx + 0.014, bot_y + 0.148, 0.045, 0.152, shear_y=0.17, zorder=5)
@@ -353,7 +354,7 @@ def build():
 
     scurve_arrow(ax, bx + 0.222, bot_y + 0.236, bx + 0.246, bot_y + 0.258, lw=1.2, ms=8.2)
     place_real_img(ax, A["sim_m"], bx + 0.248, bot_y + 0.212, 0.055, 0.096, zorder=5)
-    ax.text(bx + 0.275, bot_y + 0.320, "Still Mask (1×240×320)", ha="center", va="center",
+    ax.text(bx + 0.275, bot_y + 0.320, "Still mask 240×320", ha="center", va="center",
             fontsize=4.75, color=PAL["ink"], zorder=6)
 
     # Clean non-overlapping curved path underneath U-Net from bottleneck E3(128) -> MLP
@@ -361,7 +362,7 @@ def build():
     for mi, mh in enumerate((0.044, 0.044, 0.030)):
         draw_cuboid(ax, bx + 0.242 + mi * 0.020, bot_y + 0.126, 0.011, mh,
                     dx=0.004, dy=0.006, fc=PAL["cub_head"] if mi < 2 else PAL["cub_3"], zorder=6)
-    ax.text(bx + 0.269, bot_y + 0.111, "MLP (128→128→8 Offsets)", ha="center", va="center",
+    ax.text(bx + 0.269, bot_y + 0.111, "MLP 128→128→8", ha="center", va="center",
             fontsize=4.75, color=PAL["ink"], zorder=6)
 
     rbox(ax, bx + 0.007, bot_y + 0.008, cw - 0.014, 0.080, zorder=2)
@@ -376,7 +377,7 @@ def build():
     bx = b_xs[2]
     rbox(ax, bx, bot_y, cw, bot_h, fc=PAL["stage_bg"], ec=PAL["stage_bd"], lw=1.1, r=0.010, zorder=1)
     banner(ax, bx, bot_y + bot_h - 0.037, cw, 0.037,
-           "(b3) Causal Dilated TCN + FiLM Auditor (R4 & Seq. Audit)", dark=True, fs=6.5)
+           "(b3) Causal Dilated TCN + FiLM Auditor", dark=True, fs=6.5)
     rbox(ax, bx + 0.007, bot_y + 0.096, cw - 0.014, 0.240, zorder=2)
 
     draw_cuboid(ax, bx + 0.020, bot_y + 0.238, 0.024, 0.056, dx=0.006, dy=0.008, fc=PAL["cub_2"], stripe=True, zorder=5)
@@ -434,8 +435,14 @@ def build():
     )
 
     OUT_PDF.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT_PDF, bbox_inches="tight", pad_inches=0.025)
-    fig.savefig(OUT_PNG, bbox_inches="tight", pad_inches=0.025, dpi=240)
+    # Main paper: the 1-fps MAF pipeline (top band, y = 0.412-0.988).
+    # Supplementary Fig. S11: MAF-Track and the two diagnostic comparators (bottom band).
+    from matplotlib.transforms import Bbox
+    top = Bbox.from_bounds(0.0, fh * 0.404, fw, fh * (0.994 - 0.404))
+    bot = Bbox.from_bounds(0.0, fh * 0.004, fw, fh * (0.402 - 0.004))
+    fig.savefig(OUT_PDF, bbox_inches=top)
+    fig.savefig(OUT_PNG, bbox_inches=top, dpi=240)
+    fig.savefig(OUT_AUX, bbox_inches=bot)
     plt.close(fig)
     print(f"Wrote {OUT_PDF} and {OUT_PNG}")
 

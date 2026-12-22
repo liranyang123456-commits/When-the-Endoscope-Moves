@@ -44,6 +44,7 @@ SUPP_FIGS = [
     "fig_sota.pdf",
     "fig_ablation.pdf",
     "fig_robustness.pdf",
+    "fig_architecture_aux.pdf",
 ]
 
 # Main-manuscript LaTeX source (self-contained once figures are co-located).
