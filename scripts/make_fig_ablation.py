@@ -4,7 +4,7 @@ Generates paper/figs/fig_ablation.pdf and .png from
 results/fusion_and_hazard/reviewer_ablation.json:
   (a) Equal-Budget (M=3) & 7-Subset Backbone Ablation (CholecT50 Offline AP)
   (b) Temporal Filter Family Comparison on Q5 Stationary vs. Q5 Transition Frames
-      (directly verifying Property 5: S2+ hazard-boost vs. S1 constant vs. S2- collapse)
+      (directly verifying Proposition 3: S2+ hazard-boost vs. S1 constant vs. S2- collapse)
   (c) Probability Calibration Reliability Audit (Brier Score & 15-Bin ECE on Q5)
   (d) Broad Hyperparameter Sensitivity Plateau over EMA / bi-EMA Gain a in [0.05, 1.0]
 """

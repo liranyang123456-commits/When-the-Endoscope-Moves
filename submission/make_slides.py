@@ -132,13 +132,13 @@ def render_slide_frame(
                     x = CONTENT_X
                     is_ours = row[0].startswith("Ours")
                     bg = ACC if r == 0 else (ACC_SOFT if is_ours else (WHITE if r % 2 == 1 else BG_SOFT))
-                    d.rectangle([x, y, x + sum(colw), y + 46], fill=bg, outline=BORDER, width=1)
+                    d.rectangle([x, y, x + sum(colw), y + 43], fill=bg, outline=BORDER, width=1)
                     for c, v in enumerate(row):
                         fc = BLUE if (is_ours and c >= 2) else INK
-                        draw_text_fit(d, (x + 10, y + 23), v, colw[c] - 18, 19, r == 0 or is_ours, fc, "lm", min_sz=12)
+                        draw_text_fit(d, (x + 10, y + 21), v, colw[c] - 18, 18, r == 0 or is_ours, fc, "lm", min_sz=12)
                         x += colw[c]
-                    y += 46
-                y += 24
+                    y += 43
+                y += 18
             sx = CONTENT_X + sum(colw) + 25
             sw = CW - sum(colw) - 25
             d.rounded_rectangle([sx, CONTENT_Y + 6, sx + sw, CONTENT_Y + CH - 14], radius=12, fill=BG_SOFT, outline=BORDER, width=2)
@@ -149,17 +149,17 @@ def render_slide_frame(
                 ("Online Causal Regime:", True, BLUE),
                 ("• 1st on ALL 6 metrics (T50 & T45)", False, INK),
                 ("• T50: +2.8 I, +5.1 V, +3.8 IVT", False, MUTED),
-                ("• T45: +4.8 I, +7.1 V, +6.1 IVT", False, MUTED),
+                ("• T45: +4.8 I, +7.1 V, +6.3 IVT", False, MUTED),
                 ("", False, INK),
                 ("Offline Whole-Video Regime:", True, BLUE),
                 ("• I: 96.0 / 96.6 (lead)", False, INK),
-                ("• V: 72.1 (lead) / 73.5 vs 73.8", False, INK),
+                ("• V: 72.1 (lead) / 73.5 vs 74.0", False, INK),
                 ("• T: 53.1 (53.8 logit) / 53.6", False, INK),
-                ("• Highs on IV (46.6) & IT (49.1)", False, INK),
+                ("• T50 IV 46.6; T45 IT 49.1 vs 49.6", False, INK),
                 ("", False, INK),
                 ("Offline Triplet (IVT, 5-fold):", True, BLUE),
                 ("• T50: 40.4 vs. 40.3 (SDSwin)", False, INK),
-                ("• T45: 41.7 vs. 42.6 (MoE-Ens)", False, MUTED),
+                ("• T45: 41.7 vs. 43.4 (CC-Ens+)", False, MUTED),
                 ("", False, INK),
                 ("*Chal. = Challenge split (non-comp.)", False, MUTED),
             ]
@@ -298,7 +298,7 @@ def build_pptx():
                 y = CONTENT_Y + 6
                 for hdr, rows in [(T50_HDR, T50), (T45_HDR, T45)]:
                     data = [hdr] + rows
-                    tbl = sl.shapes.add_table(len(data), len(hdr), px(CONTENT_X), px(y), px(sum(colw)), px(46 * len(data))).table
+                    tbl = sl.shapes.add_table(len(data), len(hdr), px(CONTENT_X), px(y), px(sum(colw)), px(43 * len(data))).table
                     for c, cw in enumerate(colw):
                         tbl.columns[c].width = px(cw)
                     for rr, row in enumerate(data):
@@ -314,7 +314,7 @@ def build_pptx():
                             p.font.size = Pt(10)
                             p.font.bold = rr == 0 or is_ours
                             p.font.color.rgb = RGBColor(*(BLUE if (is_ours and c >= 2) else INK))
-                    y += 46 * len(data) + 24
+                    y += 43 * len(data) + 18
                 sx = CONTENT_X + sum(colw) + 25
                 sw = CW - sum(colw) - 25
                 _add_rect(sl, sx, CONTENT_Y + 6, sw, CH - 20, BG_SOFT, BORDER)
@@ -322,8 +322,8 @@ def build_pptx():
                     sl, sx + 16, CONTENT_Y + 24, sw - 32, CH - 50,
                     "Key Takeaways\n\n"
                     "• Online: 1st on all 6 metrics (T50 & T45)\n"
-                    "• Offline: I 96.0/96.6, T50 V 72.1 (T45 73.5 vs 73.8), T 53.1 (53.8 logit)/53.6\n"
-                    "• T50 IVT: 40.4 vs 40.3 (SDSwin); T45: 41.7 vs 42.6 (MoE-Ens)",
+                    "• Offline: I 96.0/96.6, T50 V 72.1 (T45 73.5 vs 74.0), T 53.1 (53.8 logit)/53.6\n"
+                    "• T50 IVT: 40.4 vs 40.3 (SDSwin); T45: 41.7 vs 43.4 (CC-Ens+)",
                     12.5, False, INK, False,
                 )
             elif kind == "end":

@@ -102,7 +102,8 @@ Y.~Liu \emph{et~al.}, ``Surgical instrument-tissue characterization via
 
 \bibitem{surgtap2026}
 J.~Guo \emph{et~al.}, ``{SurgTAP-3D}: A large-scale cross-surgery video dataset
-  with contact-aware {3D} motion tracking,'' \emph{arXiv:2611.11697}, 2026.
+  with contact-aware {3D} motion tracking,'' \emph{arXiv:2611.11697}, 2026,
+  accepted to IEEE Trans. Robot. (T-RO).
 
 \bibitem{bai2025inffus}
 L.~Bai \emph{et~al.}, ``Multimodal graph representation learning for robust
@@ -177,6 +178,11 @@ Y.~Jeon \emph{et~al.}, ``{CurConMix}: A curriculum contrastive learning
   Int. Conf. Med. Image Comput. Comput.-Assist. Interv. (MICCAI)}, 2025, pp.
   149--158.
 
+\bibitem{curconmixplus2026}
+------, ``{CurConMix+}: A unified spatio-temporal framework for hierarchical
+  surgical workflow understanding,'' \emph{IEEE Trans. Med. Imag.}, pp. 1--1,
+  2026, early access; arXiv:2601.12312.
+
 \bibitem{difftriplet2024}
 D.~Liu, A.~Hu, M.~Shah, and C.~Xu, ``Surgical triplet recognition via diffusion
   model,'' \emph{arXiv:2406.13210}, 2024.
@@ -189,7 +195,7 @@ X.~Zou, D.~Yu, and G.~Zheng, ``Capturing action triplet correlations for
 \bibitem{moeco2026}
 Y.~Zhang \emph{et~al.}, ``Optimize surgical triplet recognition: A
   knowledge-driven mixture-of-experts solution,'' \emph{IEEE Trans. Med.
-  Imag.}, vol.~45, pp. 5636--5648, 2026.
+  Imag.}, vol.~45, no.~12, pp. 5636--5648, 2026.
 
 \bibitem{li2026trcorsurg}
 F.~Li, S.~Zou, W.~Si, Y.~Gao, S.~Li, and A.~Hao, ``{TRCoRSurg}:
@@ -230,7 +236,7 @@ F.~P. Stilz \emph{et~al.}, ``{Surge}: A surgical foundation model reveals
 \bibitem{surgvista2026}
 S.~Yang, F.~Zhou, L.~Mayer \emph{et~al.}, ``Large-scale self-supervised video
   foundation model for intelligent surgery,'' \emph{npj Digit. Med.}, vol.~9,
-  p. 220, 2026.
+  no.~1, p. 220, 2026.
 
 \bibitem{spirit2026}
 S.~Sharma \emph{et~al.}, ``{SPIRIT}: Spatio-temporal pairwise relational

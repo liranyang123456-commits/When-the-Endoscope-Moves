@@ -177,7 +177,7 @@ def gen_clip06(duration_s: float):
         ("Causal Median", 59.33, GRAY_LINE),
         ("Causal Boxcar", 71.25, GRAY_LINE),
         ("Constant Causal EMA (S1)", 76.65, BLUE_LIGHT),
-        ("Prop. 5 Hazard-Boost (S2+)", 81.86, BLUE),
+        ("Prop. 3 Hazard-Boost (S2+)", 81.86, BLUE),
         ("Single Frame (MAF 1-f)", 84.22, SLATE_DARK),
         ("Offline Zero-Phase bi-EMA", 84.03, BLUE),
     ]
@@ -221,9 +221,10 @@ def gen_clip06(duration_s: float):
         for i in range(5):
             d.text((xs[i], gy0 + gh + 20), f"Q{i+1}", font=get_font(16, True), fill=INK, anchor="mm")
         for i in range(q_max):
-            bh = int((hz[i] / 16.5) * gh * 0.85)
+            bh = int((hz[i] / 17.5) * gh * 0.80)
             d.rectangle([xs[i] - 24, gy0 + gh - bh, xs[i] + 24, gy0 + gh], fill=RED_BG, outline=RED, width=2)
-            d.text((xs[i], gy0 + gh - bh - 12), f"{hz[i]:.1f}%", font=get_font(14, True), fill=RED, anchor="mm")
+            lbl_y = gy0 + gh - bh + 18 if i == 4 else gy0 + gh - bh - 12
+            d.text((xs[i], lbl_y), f"{hz[i]:.1f}%", font=get_font(14, True), fill=RED, anchor="mm")
         for arr, col in [(a_r50, SLATE_DARK), (a_cnx, BLUE), (a_swn, BLUE_LIGHT)]:
             pts = [(xs[i], gy0 + gh - int(((arr[i] - 0.45) / 0.20) * gh)) for i in range(q_max)]
             if len(pts) >= 2:
@@ -232,7 +233,7 @@ def gen_clip06(duration_s: float):
                 d.ellipse([px - 5, py - 5, px + 5, py + 5], fill=col, outline=WHITE)
 
         p2_lines = [
-            "Property 5 Empirical Verification (97,766 pairs):",
+            "Proposition 3 Empirical Verification (97,766 pairs):",
             "• Rose bars: Tool-flip hazard surges 2.64% -> 14.07% (5.32x)",
             "• Curves: Optimal causal gain a*(m) RISES with motion:",
             "  - ResNet-50:  0.511 (Q1) -> 0.599 (Q5)",
@@ -243,7 +244,7 @@ def gen_clip06(duration_s: float):
             draw_text_fit(d, (622, 558 + li * 37), ln, 545, 16, li in (0, 2), INK if li < 3 else MUTED, "lm")
 
         # Panel 3: Q5 Transition AP across 7 filter regimes (strictly inside x=1200..1790)
-        draw_text_fit(d, (1220, 70), "3-backbone (MAF) Q5 (>58.3 px/s) Transition Frame AP:", 550, 17, True, INK, "lm")
+        draw_text_fit(d, (1220, 70), "3-family M5 Q5 (>58.3 px/s) Transition Frame AP:", 550, 17, True, INK, "lm")
         for fi, (flab, fval, fcol) in enumerate(filters):
             fy = 104 + fi * 78
             draw_text_fit(d, (1220, fy + 10), flab, 550, 16, True, INK, "lm")
@@ -251,7 +252,7 @@ def gen_clip06(duration_s: float):
             d.rectangle([1220, fy + 28, 1220 + max(8, bw), fy + 52], fill=fcol)
             d.text((1230 + max(8, bw), fy + 40), f"{fval:.2f}%", font=get_font(16, True), fill=fcol, anchor="lm")
         draw_badge(d, 1220, 674, "Hazard-Boost S2+ beats Motion-Disc. S2- by +27.02 AP", ACC_SOFT, BLUE, fixed_w=550, h=38, sz=15)
-        draw_badge(d, 1220, 722, "Offline bi-EMA hits 91.91% Q5 All & 96.10% Overall I-AP", ACC, INK, fixed_w=550, h=38, sz=15)
+        draw_badge(d, 1220, 722, "Offline bi-EMA (M5, no hCal): 91.91% Q5 All, 96.10% I-AP", ACC, INK, fixed_w=550, h=38, sz=15)
         writer.write(im)
     writer.close()
 
@@ -479,7 +480,7 @@ def gen_clip09(duration_s: float):
             d.text((295 + bw, ey + 11), f"{eval_:.2f}%", font=get_font(15, True), fill=ecol, anchor="lm")
 
         draw_text_fit(d, (28, 260), "Q5 High-Motion 10-Verb Calibration Error (15-bin ECE, -84%):", 840, 16, True, INK, "lm")
-        ece_rows = [("Swin-T (1-f)", 0.0312, RED), ("ResNet-50 (1-f)", 0.0298, GRAY_LINE), ("MAF Online EMA", 0.0055, BLUE_LIGHT), ("MAF Offline bi-EMA", 0.0051, BLUE)]
+        ece_rows = [("Swin-T (1-f)", 0.0312, RED), ("ResNet-50 (1-f)", 0.0298, GRAY_LINE), ("M5 Online EMA", 0.0055, BLUE_LIGHT), ("M5 Offline bi-EMA", 0.0051, BLUE)]
         for ci, (clab, cval, ccol) in enumerate(ece_rows):
             cx = 28 + ci * 212
             d.rounded_rectangle([cx, 288, cx + 198, 382], radius=8, fill=WHITE, outline=BORDER, width=2)
@@ -492,11 +493,11 @@ def gen_clip09(duration_s: float):
             ("Causal GRU (2-layer, On)", 94.1, 69.2, 34.24, GRAY_LINE),
             ("Bi-Transformer (Off)", 94.0, 69.0, 34.52, GRAY_LINE),
             ("RTAD Standalone (Off)", 94.0, 69.5, 35.32, SLATE_DARK),
-            ("Ours MAF On EMA+RTAD", 95.4, 71.3, 38.86, BLUE_LIGHT),
-            ("Ours MAF MS bi-EMA", 96.1, 72.1, 39.86, BLUE),
-            ("Ours CNX+Swin bi-EMA", 95.9, 71.8, 40.38, BLUE),
+            ("Ours M5+R On. EMA+RTAD", 95.4, 71.3, 38.86, BLUE_LIGHT),
+            ("Ours M5s MS bi-EMA", 96.0, 72.1, 39.86, BLUE),
+            ("Ours M2 CNX+Swin bi-EMA", 95.9, 71.8, 40.38, BLUE),
         ]
-        draw_text_fit(d, (922, 66), "Identical 3-backbone (MAF) Features — Bar = IVT AP (I / V / IVT %):", 848, 16, True, INK, "lm")
+        draw_text_fit(d, (922, 66), "Identical 3-family (M2=2-BB) Streams — Bar = IVT AP (I/V/IVT %):", 848, 16, True, INK, "lm")
         for di, (dlab, vi, vv, vivt, dcol) in enumerate(dec_rows):
             dy = 92 + di * 42
             draw_text_fit(d, (922, dy + 12), dlab, 232, 15, "Ours" in dlab, INK, "lm")
@@ -528,15 +529,16 @@ def gen_clip09(duration_s: float):
             ("ResNet-50 (23.8M, 7.83 ms)", 127.7, BLUE_LIGHT),
             ("Swin-Tiny (27.6M, 15.29 ms)", 65.4, SLATE_DARK),
             ("2-BB CNX+Swin Fusion (22.2 ms)", 45.0, BLUE),
-            ("MAF Full R50+CNX+Swin (30.1 ms)", 33.3, BLUE),
+            ("MAF M3 R50+CNX+Swin (30.1 ms)", 33.3, BLUE),
+            ("MAF-Full M5 3R+C+S (45.7 ms)", 21.9, BLUE),
         ]
         for li, (llab, lfps, lcol) in enumerate(fps_rows):
-            ly = 476 + li * 52
-            draw_text_fit(d, (925, ly + 13), llab, 315, 16, li >= 3, INK, "lm")
+            ly = 468 + li * 45
+            draw_text_fit(d, (925, ly + 12), llab, 315, 15, li >= 3, INK, "lm")
             bw = int((lfps / 155.0) * 355 * grow)
-            d.rectangle([1250, ly, 1250 + bw, ly + 26], fill=lcol)
-            d.text((1260 + bw, ly + 13), f"{lfps:.1f} FPS", font=get_font(16, True), fill=lcol, anchor="lm")
-        draw_badge(d, 925, 748, "Exceeds 25–30 Hz live surgical video rate (>675 FPS batched offline)", ACC_SOFT, BLUE, fixed_w=845, h=38, sz=15)
+            d.rectangle([1250, ly, 1250 + bw, ly + 24], fill=lcol)
+            d.text((1260 + bw, ly + 12), f"{lfps:.1f} FPS", font=get_font(15, True), fill=lcol, anchor="lm")
+        draw_badge(d, 925, 748, "bs1: M2 45.0 & M3 33.3 FPS (>30 Hz), M5 21.9 | batch-32: 198–394 fused (675–1188 single)", ACC_SOFT, BLUE, fixed_w=845, h=38, sz=14)
         writer.write(im)
     writer.close()
 

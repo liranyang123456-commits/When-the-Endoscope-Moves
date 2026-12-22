@@ -158,13 +158,13 @@ set $\Rset\cap L$, illustrating the Gauss--Markov spatial-support bound.}
 Symbol & Meaning & Symbol & Meaning\\
 \midrule
 $\Om\subset\mathbb{R}^2$, $R_{\Om}$ & Eroded endoscope aperture; radius bound of $\Om$ and stabilized domain & $y_t\in\{0,1\}$, $T$ & Ground-truth class label at frame $t$; frames per video\\
-$I_t, x, \tilde{x}$ & Frame $t$, pixel $(x_1,x_2)^\top$, homogeneous $(x_1,x_2,1)^\top$ & $M$, $\mathbf{w}\in\Delta^{M-1}$ & Number of fused backbones; simplex fusion weights\\
+$I_t, x, \tilde{x}$ & Frame $t$, pixel $(x_1,x_2)^\top$, homogeneous $(x_1,x_2,1)^\top$ & $M$, $\mathbf{w}\in\Delta^{M-1}, \Delta^2$ & No. of backbones; simplex weights ($\Delta^2$ for $(\omega_I,\omega_V,\omega_T)$)\\
 $\pi(\mathbf{z})$ & Projection $(z_1/z_3, z_2/z_3)^\top$, $z_3>0$ & $p_t^{(k)}, \ell_t^{(k)}, p_t^{(\mathbf{w})}$ & Backbone-$k$ probability, logit; fused probability\\
 $K, A, \mathbf{c}, f_{\max}$ & Intrinsics, $\mathrm{diag}(f_x,f_y)$, principal point, $\max(f_x,f_y)$ & $\eta_t^{(k)}, \Sigma(m), \rho_{kl}(m)$ & Backbone residual, residual second-moment matrix, correlation\\
 $(R,\mathbf{b})\in\mathrm{SE}(3)$ & Camera rotation and translation $\mathbf{b}=(b_1,b_2,b_3)^\top$ & $\sigma_k^2(m), \bar\sigma^2(m), \sigma^2_{\mathbf{w}}(m)$ & Backbone MSE, common MSE (symmetric case), fused MSE\\
 $Z, Z', Z_{\mathrm{pl}}$ & Depth at $t-1$, depth at $t$, reference-plane depth & $m_t, m_0$ & Median flow magnitude; discounting scale (baselines only)\\
 $\mathbf{n}, d_0, \Delta\rho(x)$ & Plane normal, plane distance (frame $t-1$), inverse-depth relief & $q_t, a, a_t$ & Filtered score; constant and time-varying EMA gain\\
-$H\in\mathcal{H}, \mathbf{h}\in\mathbb{R}^8$ & Plane-induced homography (up to scale), parameters with $H_{33}=1$ & $e_t, V_{t-1}(m)$ & Fused observation residual; prior filtered MSE\\
+$H\in\mathcal{H}, \mathbf{h}, \mathbf{h}^*, \hat{\mathbf{h}}\in\mathbb{R}^8$ & Plane-induced homography, params ($H_{33}=1$), true/est. & $e_t, V_{t-1}(m)$ & Fused observation residual; prior filtered MSE\\
 $F, F_{\mathrm{cam}}$ & Observed optical flow; camera-induced flow & $\delta^2(m), a_t^*(m)$ & Transition hazard $\Pr(y_t\neq y_{t-1}\mid m_t{=}m)$; optimal gain\\
 $W_H, S_{\mathrm{par}}$ & Homography warp $\pi(H\tilde{x})-x$; depth parallax & $\Delta a$, $m_{\mathrm{hi}}$ & Hazard-boost increment and motion threshold of $S_2^+$\\
 $S, \varepsilon, \sigma_\varepsilon^2$ & Non-planar scene flow, flow noise, per-axis noise variance & $q_t^{\mathrm{fwd}}, q_t^{\mathrm{bwd}}, q_t^{\mathrm{bi}}, h_s^{\mathrm{bi}}$ & Forward, backward, bidirectional EMA; bi-EMA impulse response\\
@@ -174,9 +174,9 @@ $N(H), \epsilon_{\mathrm{in}}, \mathcal{M}_{\mathrm{tis}}, H_{\mathcal{M}}$ & In
 $\mathrm{err}(\hat H)$ & Mean endpoint error of $W_{\hat H}$ against $W_H$ on $\Om\cap L$ & $S_{t,j}^{\mathrm{cons}}, S_{t,j}^{\mathrm{hcal}}, S_{t,j}^{\mathrm{RTAD}}, S_{t,j}^{\mathrm{blend}}$ & Factorized, calibrated, RTAD, and blended triplet scores\\
 $v_{\mathrm{cam}}, v_{\mathrm{tis}}, f_s, r_{\max}$ & Camera image speed, tissue drift speed, sampling rate, search radius & $\gamma, \zeta, g_0$ & Baseline exponent; prob./logit blend; direct-evidence exponent\\
 $\hat{H}_s, \hat{H}_{t\leftarrow 0}, \hat{H}_{0\leftarrow t}$ & Step-$s$ estimate, chained forward warp, inverse warp & $(\omega_I,\omega_V,\omega_T), \mu_j$ & Component exponents; unseen-class attenuation\\
-$\epsilon_s, \sigma_{\mathrm{step}}, \underline{\lambda}_0$ & Step residual, its RMS size, lower bound on third coordinate & $\beta_{\mathrm{rtad}}$ & RTAD blend weight\\
+$\epsilon_s, \sigma_{\mathrm{step}}, J_s, \underline{\lambda}_0$ & Step residual, RMS size, chain Jacobian, $z_3$ lower bound & $\beta_{\mathrm{rtad}}$ & RTAD blend weight\\
 $u_t^{\mathrm{cam}}, u_t^{\mathrm{tis}}, \hat{u}_t^{\mathrm{tis}}$ & Camera-frame, reference-plane tissue-frame, stabilized tool point & $(i,v), (i,r)$ & Instrument--verb and instrument--target pair indices\\
-$I_3, L_\pi, \mathcal{T}$ & $3{\times}3$ identity; Lipschitz const. of $\pi$; training frame set & $\mathbf{e}_k, \sigma_{\mathrm{sig}}, q_{t,j}^{\mathrm{IVT,log}}$ & Basis vector; sigmoid; filtered logit-fused triplet prob.\\
+$I_2, I_3, L_\pi, \mathcal{T}$ & $2{\times}2, 3{\times}3$ identities; Lipschitz const. of $\pi$; train set & $\mathbf{e}_k, \sigma_{\mathrm{sig}}, q_{t,j}^{\mathrm{IVT,log}}$ & Basis vector; sigmoid; filtered logit-fused triplet prob.\\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -560,11 +560,16 @@ RTAD (standalone graph decoder) & Offline & 94.00{\tiny$\pm$1.67} & 69.48{\tiny$
 \textbf{MAF-Full MS (\texttt{M5s})} & Offline & \textbf{96.05}{\tiny$\pm$1.44} & \textbf{72.12}{\tiny$\pm$2.30} & 47.37{\tiny$\pm$2.97} & 39.86{\tiny$\pm$3.51} & \textbf{96.59}{\tiny$\pm$1.10} & 73.28{\tiny$\pm$1.72} & 48.60{\tiny$\pm$3.18} & 41.03{\tiny$\pm$2.76}\\
 \textbf{MAF-Full Offline + RTAD (\texttt{M5+R})} & Offline & 96.00{\tiny$\pm$1.49} & 72.07{\tiny$\pm$2.20} & 47.42{\tiny$\pm$3.31} & 39.52{\tiny$\pm$4.01} & 96.55{\tiny$\pm$1.10} & \textbf{73.30}{\tiny$\pm$1.42} & 48.58{\tiny$\pm$3.32} & 40.77{\tiny$\pm$3.08}\\
 \textbf{MAF-Lite Offline (\texttt{M2})} & Offline & 95.88{\tiny$\pm$1.49} & 71.77{\tiny$\pm$1.27} & \textbf{47.84}{\tiny$\pm$3.16} & \textbf{40.38}{\tiny$\pm$3.57} & 96.42{\tiny$\pm$1.22} & 73.29{\tiny$\pm$1.28} & \textbf{49.06}{\tiny$\pm$3.00} & \textbf{41.73}{\tiny$\pm$2.54}\\
-\midrule
-\multicolumn{10}{l}{\emph{A100-40GB latency ($\downarrow$) \& FPS ($\uparrow$) at $448^2$ (\texttt{bf16}, batch 1):} ResNet-50: 23.78M, 7.83\,ms (127.7\,FPS); ConvNeXt-T: 27.92M, 6.93\,ms (144.4\,FPS); Swin-T: 27.62M, 15.29\,ms (65.4\,FPS);}\\
-\multicolumn{10}{l}{\textbf{MAF-Lite (\texttt{M2})}: 55.54M, \textbf{22.22\,ms} (\textbf{45.0\,FPS}); \textbf{MAF (\texttt{M3})}: 79.32M, 30.05\,ms (33.3\,FPS); \textbf{MAF-Full (\texttt{M5})}: 126.88M, 45.7\,ms (21.9\,FPS); EMA/hCal: $<0.01$\,ms.}\\
 \bottomrule
 \end{tabular}}
+
+\vspace{3pt}
+\parbox{\textwidth}{\footnotesize\raggedright
+\emph{A100-40GB latency ($\downarrow$) \& FPS ($\uparrow$) at $448^2$ (\texttt{bf16}, batch~1):}
+ResNet-50: 23.78M, 7.83\,ms (127.7\,FPS); ConvNeXt-T: 27.92M, 6.93\,ms (144.4\,FPS); Swin-T: 27.62M, 15.29\,ms (65.4\,FPS);
+\textbf{MAF-Lite (\texttt{M2})}: 55.54M, \textbf{22.22\,ms} (\textbf{45.0\,FPS}); \textbf{MAF (\texttt{M3})}: 79.32M, 30.05\,ms (33.3\,FPS); \textbf{MAF-Full (\texttt{M5})}: 126.88M, 45.7\,ms (21.9\,FPS); EMA/hCal: $<0.01$\,ms.
+\emph{Batch-32 offline throughput (per-frame sum):}
+R50 0.84\,ms (1{,}188.3\,FPS), CNX-T 1.06\,ms (947.5\,FPS), Swin-T 1.48\,ms (675.4\,FPS); summed fused streams: \texttt{M2} 2.54\,ms (393.7\,FPS), \texttt{M3} 3.38\,ms (295.9\,FPS), \texttt{M5} 5.06\,ms (197.6\,FPS).}
 \end{table*}
 
 % =============================================================================

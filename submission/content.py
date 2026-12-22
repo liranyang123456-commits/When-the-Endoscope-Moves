@@ -38,6 +38,7 @@ T45 = [
     ["Ours: MAF-Full Online + RTAD (M5)", "Online", "96.0", "72.4", "52.1", "46.5", "47.6", "39.9"],
     ["DiffTriplet-SDSwin (2024)", "Offline", "95.1", "71.1", "51.7", "46.2", "47.4", "40.2"],
     ["MoeCo-B / MoeCo-Ens (2026)", "Offline", "94.5/94.7", "72.9/72.5", "51.5/52.3", "48.4/47.8", "46.6/47.7", "41.7/42.6"],
+    ["CurConMix-Ens+ (TMI 2026)", "Offline", "94.1", "73.9", "52.0", "49.2", "49.6", "43.4"],
     ["Ours: MAF-Full MS bi-EMA + hCal (M5)", "Offline", "96.6", "73.3", "53.6", "47.1", "48.6", "41.0"],
     ["Ours: MAF-Lite bi-EMA + hCal (M2)", "Offline", "96.4", "73.3", "53.3", "47.5", "49.1", "41.7"],
 ]
@@ -202,7 +203,7 @@ SLIDES = [
         fixed_duration=3.0,
         title="Limitations, Conclusions & Open-Source Reproducibility",
         bullets=[
-            "Limitations: 1-fps clinical labels leave 25-Hz verb fusion untested; single-center CholecT; offline IVT trails MoE graphs",
+            "Limitations: 1-fps clinical labels leave 25-Hz verb fusion untested; single-center CholecT; offline IVT trails Swin-B/L ensembles",
             "Camera motion degrades all visual families by 8.5-10.0 I-AP & 6.5-7.2 V-AP; exposure blur explains only 7%",
             "Two-regime solution: 20-Hz warp chaining (-60.1% cam ATE, -38.5% tool ATE) + 1-fps multi-backbone score fusion",
             "Hazard-aware fusion sets new online SOTA on all 6 metrics on CholecT50 & CholecT45 (21.9-45.0 FPS)",

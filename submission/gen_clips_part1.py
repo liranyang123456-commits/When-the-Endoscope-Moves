@@ -380,7 +380,7 @@ def gen_clip03(duration_s: float):
         draw_badge(d, 25, 492, "StereoMIS P2_1: True camera ATE = 13.7 px", ACC_SOFT, BLUE, fixed_w=545, h=34)
         draw_badge(d, 25, 534, "Fitted warp ATE = 33.7 px (1-s) / 42.9 px (20-Hz)", RED_BG, RED, fixed_w=545, h=34)
         notes1 = [
-            "Property 3 (Dominant Coherent Motion):",
+            "Proposition 1 (Dominant Coherent Motion):",
             "• Living organs drift at 6.3–12.9 px/s (breathing/peristalsis)",
             "• When v_cam < v_tis, consensus locks onto moving tissue",
             "• Direct 1-s warps fail on 75.5% of CholecT50 (<50 px)",
@@ -393,7 +393,7 @@ def gen_clip03(duration_s: float):
         draw_badge(d, 615, 480, f"Still Ratio alpha = |R|/|Omega| = {a_val:.1f} (light blue = rigid R)", ACC_SOFT, BLUE, fixed_w=545, h=34)
         draw_badge(d, 615, 522, f"Blind RANSAC skill: {skill_jit1[ai]:.2f} (1-px jitter) | {skill_jit2[ai]:.2f} (2-px)", ACC_SOFT, SLATE_DARK, fixed_w=545, h=34)
         notes2 = [
-            "Property 2 (Spatial-Support Variance Bound):",
+            "Condition 1 (Spatial-Support Variance Bound):",
             "• Without a rigid still set R, H is algebraically non-unique",
             "• Estimation variance scales as kappa(J_R)^2 / (n_R Var_x(R))",
             "• Quasi-static 2-px tissue jitter cuts RANSAC skill .76 -> .40",

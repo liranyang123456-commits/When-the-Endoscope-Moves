@@ -41,8 +41,8 @@ PRIOR = {
         (38.3, "RiT"), (36.9, "RiT"), (33.8, "TDN"),
     ],
     ("CholecT45", "Offline"): [
-        (95.1, "DiffTriplet-SDSwin"), (73.8, "MT4MTL-KD"), (52.3, "MoeCo-Ens"),
-        (48.4, "MoeCo-B"), (47.7, "MoeCo-Ens"), (42.6, "MoeCo-Ens"),
+        (95.7, "TRCoRSurg"), (74.0, "TERL-Ens"), (52.9, "TERL-Ens"),
+        (49.2, "CurConMix-Ens+"), (49.6, "CurConMix-Ens+"), (43.4, "CurConMix-Ens+"),
     ],
 }
 

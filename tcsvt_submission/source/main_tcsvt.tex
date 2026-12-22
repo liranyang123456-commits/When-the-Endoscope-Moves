@@ -34,13 +34,13 @@
 \setlength{\aboverulesep}{0.6pt}
 \setlength{\belowrulesep}{0.6pt}
 \setlength{\cmidrulesep}{0.4pt}
-\setlength{\abovedisplayskip}{2.0pt plus 0.6pt minus 0.5pt}
-\setlength{\belowdisplayskip}{2.0pt plus 0.6pt minus 0.5pt}
+\setlength{\abovedisplayskip}{1.7pt plus 0.5pt minus 0.4pt}
+\setlength{\belowdisplayskip}{1.7pt plus 0.5pt minus 0.4pt}
 \setlength{\abovedisplayshortskip}{1.5pt plus 0.8pt}
 \setlength{\belowdisplayshortskip}{1.5pt plus 0.8pt}
 \setlength{\jot}{1.5pt}
 \makeatletter
-\def\IEEEbibitemsep{0pt}
+\def\IEEEbibitemsep{-0.5pt}
 \makeatother
 
 \renewcommand{\topfraction}{0.92}
@@ -78,7 +78,7 @@
 \maketitle
 
 \begin{abstract}
-Active endoscopic camera motion mixes 3-D ego-motion with instrument articulation and deformable organ drift, impairing surgical video analysis. Existing pipelines assume that a 1-fps background homography decouples camera motion and that down-weighting fast frames lowers temporal error. Both assumptions fail in clinical laparoscopy, revealing ego-motion decoupling boundaries governed by sampling rate, organ drift, and transition-hazard coupling. We derive 3-D parallax bounds, Gauss--Markov spatial-support limits, a velocity-dominance condition, and a corruption--transition hazard law explaining why motion discounting lags during tool exchanges. Guided by these boundaries, we propose Motion-Aware Fusion (MAF) with dual-regime temporal filtering. At video rate ($\ge$20~Hz), CPU-only MAF-Track chains gated homographies to cut 5-s StereoMIS camera and tool trajectory errors by 60.1\% and 31.3--38.5\% without deep flow, lifting 6-class simulated action accuracy from 50.0--58.9\% to 83.3--94.4\%. On CholecT50, 3-D viewpoint shifts rather than exposure blur (7\%) drive recognition loss, and six 1-fps warp-fusion routes fail. For 1-fps recognition, flow-free MAF combines CNN, ConvNeXt, and Transformer scores with hazard-aware filtering and hierarchical calibration. On official 5-fold splits, MAF-Lite (45.0~FPS), MAF (33.3~FPS), and MAF-Full (21.9~FPS) lead all six online metrics on CholecT50/T45, offline CholecT50 $I$/$V$/$IV$/$IVT$ (tying $T$ at 53.1\%; 53.8\% with logit pooling), and offline CholecT45 $I$/$T$/$IT$.
+Active endoscopic camera motion mixes 3-D ego-motion with instrument articulation and deformable organ drift, impairing surgical video analysis. Existing pipelines assume that a 1-fps background homography decouples camera motion and that down-weighting fast frames lowers temporal error. Both assumptions fail in clinical laparoscopy, revealing ego-motion decoupling boundaries governed by sampling rate, organ drift, and transition-hazard coupling. We derive 3-D parallax bounds, Gauss--Markov spatial-support limits, a velocity-dominance condition, and a corruption--transition hazard law explaining why motion discounting lags during tool exchanges. Guided by these boundaries, we propose Motion-Aware Fusion (MAF) with dual-regime temporal filtering. At video rate ($\ge$20~Hz), CPU-only MAF-Track chains gated homographies to cut 5-s StereoMIS camera and tool trajectory errors by 60.1\% and 31.3--38.5\% without deep flow, lifting 6-class simulated action accuracy from 50.0--58.9\% to 83.3--94.4\%. On CholecT50, 3-D viewpoint shifts rather than exposure blur (7\%) drive recognition loss, and six 1-fps warp-fusion routes fail. For 1-fps recognition, flow-free MAF combines CNN, ConvNeXt, and Transformer scores with hazard-aware filtering and hierarchical calibration. On official 5-fold splits, MAF-Lite (45.0~FPS), MAF (33.3~FPS), and MAF-Full (21.9~FPS) lead all six online metrics on CholecT50/T45, offline CholecT50 $I$/$V$/$IV$/$IVT$ (tying $T$ at 53.1\%; 53.8\% with logit pooling), and offline CholecT45 $I$/$T$ (beating single-model Swin-T/B baselines on $IT$/$IVT$ with Tiny encoders).
 \end{abstract}
 
 \begin{IEEEkeywords}

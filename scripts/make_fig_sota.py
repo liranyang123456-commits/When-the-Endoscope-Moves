@@ -5,7 +5,7 @@ Usage:
 
 Panels (3x2 publication-grade layout):
   (a) Cross-architecture instrument AP (%) across RAFT motion quintiles Q1..Q5.
-  (b) Empirical verification of Property 5: 5.32x surge in step transition hazard
+  (b) Empirical verification of Proposition 3: 5.32x surge in step transition hazard
       and monotonic rise in theoretical MSE-optimal causal gain a_t*(m).
   (c) Q5 (>58.3 px) stationary vs. transition breakdown showing 17.6-20.0 pt collapse
       of motion-discounted EMA (m0=30 px).
@@ -117,7 +117,7 @@ ax.legend(fontsize=6.3, loc="lower left", facecolor="white", framealpha=0.92, ed
 ax.set_title("(a) High-motion instrument AP degradation & M5 recovery", fontsize=8.6, fontweight="bold", loc="left")
 
 # =============================================================================
-# (b) Property 5 empirical verification: transition hazard & optimal gain a*
+# (b) Proposition 3 empirical verification: transition hazard & optimal gain a*
 # =============================================================================
 ax = fig.add_subplot(gs[0, 1])
 style_ax(ax, "y")
@@ -287,13 +287,14 @@ t45_methods = [
     ("RiT\n'23", 88.6, 64.0, 29.7, False),
     ("TDN\n'23", 91.2, 65.3, 33.8, False),
     ("MT4M\n'24", 93.9, 73.8, 38.9, False),
-    ("TERL\n'24", 93.5, 72.8, 38.9, False),
-    ("CurC\n'25", 90.9, 68.3, 39.1, False),
+    ("TERL\n'24", 94.5, 74.0, 40.4, False),
+    ("CurC\n'25", 91.7, 69.5, 40.7, False),
     ("DiffT\n'24", 95.1, 71.1, 40.2, False),
-    ("MoCoT\n'26", 93.8, 72.1, 40.5, False),
-    ("TRCoR\n'26", 0.0, 0.0, 40.9, False),
-    ("Zou\n'25", 0.0, 0.0, 41.5, False),
+    ("MEJO\n'25", 93.9, 72.9, 41.2, False),
+    ("TRCoR\n'26", 95.7, 73.6, 40.9, False),
+    ("Zou\n'25", 93.5, 71.6, 41.5, False),
     ("MoCoE\n'26", 94.7, 72.5, 42.6, False),
+    ("CC+E\n'26", 94.1, 73.9, 43.4, False),
     ("MAF*\nOn.", t45_rt["blend_online"]["i"]["mean"]*100, t45_rt["blend_online"]["v"]["mean"]*100, rab["subsets_cholect45"]["pair_cnx_swin__online"]["ivt"]["mean"]*100, True),
     ("MAF*\nOff.", rab["multiscale_bi_ema_hcal"]["cholect45"]["i"]["mean"]*100, rab["subsets_cholect45"]["hetero_M3_1each__offline"]["v"]["mean"]*100, rab["subsets_cholect45"]["pair_cnx_swin__offline"]["ivt"]["mean"]*100, True),
 ]
@@ -319,11 +320,11 @@ for idx_nr, m_nr in enumerate(t45_methods):
         ax.text(x6[idx_nr], 22.0, "n/r", ha="center", va="bottom", fontsize=4.3, color=C_GRAY, rotation=90)
 
 ax.set_xticks(x6)
-ax.set_xticklabels([m[0] for m in t45_methods], fontsize=5.15)
+ax.set_xticklabels([m[0] for m in t45_methods], fontsize=4.85)
 ax.set_ylim(20, 113)
 ax.set_ylabel("Official 5-fold video-wise AP (%)", fontsize=7.8)
 ax.legend(fontsize=6.4, loc="upper left", ncol=3, facecolor="white", framealpha=0.94, edgecolor=GRID)
-ax.set_title("(f) CholecT45 5-fold SOTA (*best MAF: M5s/M3/M5+R/M2)", fontsize=8.1, fontweight="bold", loc="left")
+ax.set_title("(f) CholecT45 5-fold SOTA (*best MAF: M5s/M3/M5+R/M2; CC+E=CurConMix-Ens+)", fontsize=7.6, fontweight="bold", loc="left")
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 fig.savefig(OUT, bbox_inches="tight")
