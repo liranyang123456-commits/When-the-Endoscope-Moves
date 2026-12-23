@@ -54,6 +54,9 @@ results/p2v5_raft/*
 !results/probes_v5/
 results/probes_v5/*
 !results/probes_v5/*.json
+!results/audit_v5/
+results/audit_v5/*
+!results/audit_v5/summary.json
 !results/m1_raft/
 results/m1_raft/*
 !results/m1_raft/probes_raft.json

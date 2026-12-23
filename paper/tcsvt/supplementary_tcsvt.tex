@@ -108,10 +108,11 @@ evenly spaced times; a few crops show passive objects at rest, such as gauze or 
 retrieval bag. The test backgrounds are 96 white-light crops from P1 and 96 crops
 from P3, of which 42 were recorded in fluorescence mode (nearly monochrome). Both
 subjects give the same ranking in Table~\ref{tab:ident} (exact still set, all
-$\alpha$; P1/P3): Blind RANSAC @BLIND@, still-set fit with blind fallback
-@ORACLE@, StillNet @STILL@. StillNet mainly fails to generalize: in the policy-shift pools its
-corner error rises from 16.2\,px on training backgrounds to 28.8\,px on held-out
-ones, whereas that of Blind RANSAC does not (13.2 and 11.1\,px; mean displacement
+$\alpha$; P1/P3): Blind RANSAC 0.571/0.546, still-set fit with blind fallback
+0.607/0.586, StillNet 0.366/0.319. The fluorescence crops are the hardest
+backgrounds for every estimator (Blind RANSAC 0.443, vs.~0.626 on the P3 white-light crops). StillNet mainly fails to generalize: in the policy-shift pools its
+corner error rises from 17.7\,px on training backgrounds to 26.7\,px on held-out
+ones, whereas that of Blind RANSAC does not (13.5 and 12.4\,px; mean displacement
 36.7 and 36.1\,px). Because textured planar backgrounds favor any homography tracker,
 we repeat SimTraj-Bench on low-texture procedural backgrounds. Chained camera
 ATE rises to 2.10/2.39/4.73\,px at $L1$/$L2$/$L3$ (direct 1-s fits:
@@ -125,15 +126,15 @@ StereoMIS porcine robotic sequences (CC~BY-NC-SA~4.0) supply the physical
 kinematic flow validation and stationary organ-drift analysis
 (Fig.~\ref{fig:stereomis}). Before any error is computed, we test whether the
 released kinematics describe the video, using image intensities only and no motion
-estimator: in each 30-s block with at least 20 such steps, warping by the
-kinematic homography must lower the photometric error of 0.1-s steps with 5--120\,px
-of camera motion. \texttt{P2\_6} fails in 7 of 10 blocks and is not among the ten
+estimator: in each 30-s block that contains at least 20 steps of 0.1\,s with 5--120\,px of
+camera motion, warping by the kinematic homography must lower the photometric error
+of those steps. \texttt{P2\_6} fails in 7 of 10 blocks and is not among the ten
 sequences used. In those ten, only the first 3{,}333 frames (90\,s) of
 \texttt{P2\_7} fail, because their kinematics contain bursts of camera motion that
 the video does not show; no StereoMIS result uses them. The 46 remaining blocks
 pass, with median error reductions of 25--73\%. Each StereoMIS homography error is the mean over 20 independent RANSAC draws,
 because a single draw shifts the mean 5-s camera ATE by 0.25\,px and the mean tool
-centroid ATE by 0.75\,px (SD); Across OpenCV~4.10.0, 4.12.0, and 5.1.0, the 20-draw mean 5-s MAF-Track errors agree to within 0.19\,px for camera ATE (32.27--32.46\,px; skill 0.664--0.666), 0.33\,px for camera FDE (50.94--51.28\,px), 0.16\,px for tool centroid ATE (17.33--17.50\,px), and 0.08\,px for distal-tip ATE (14.71--14.79\,px); median single-window differences versus 5.1.0 are 0.08--0.15\,px (max 10.65\,px ATE, 25.52\,px FDE, 7.32\,px tool). For 1-s sparse chaining, skill agrees to within 0.001 (fast $\ge$30\,px: 0.776--0.777; moving $\ge$2\,px: 0.658--0.659). The ungated dense Farneback baseline diverges on one darkened transition (\texttt{P2\_0@2522}: 152.1\,px in 5.1.0 vs.\ 1{,}187.6\,px in 4.10/4.12); excluding that pair, its chained skill matches across all three versions to four decimals (0.7718 fast, 0.6668 moving). Motion quintiles
+centroid ATE by 0.75\,px (SD). Across OpenCV~4.10.0, 4.12.0, and 5.1.0, the 20-draw mean 5-s MAF-Track errors agree to within 0.19\,px for camera ATE (32.27--32.46\,px; skill 0.664--0.666), 0.33\,px for camera FDE (50.94--51.28\,px), 0.16\,px for tool centroid ATE (17.33--17.50\,px), and 0.08\,px for distal-tip ATE (14.71--14.79\,px); median single-window differences versus 5.1.0 are 0.08--0.15\,px (max 10.65\,px ATE, 25.52\,px FDE, 7.32\,px tool). For 1-s sparse chaining, skill agrees to within 0.001 (fast $\ge$30\,px: 0.776--0.777; moving $\ge$2\,px: 0.658--0.659). The ungated dense Farneback baseline diverges on one darkened transition (\texttt{P2\_0@2522}: 152.1\,px in 5.1.0 vs.\ 1{,}187.6\,px in 4.10/4.12); excluding that pair, its chained skill matches across all three versions to four decimals (0.7718 fast, 0.6668 moving). Motion quintiles
 Q1--Q5 are defined by per-frame median RAFT flow magnitude, with Q5
 corresponding to $>58.3$\,px/s. For space, main-paper Table~VIII omits three
 secondary CholecT50 5-fold rows (offline bi-EMA $+$ hCal): R50 $+$ ConvNeXt-T
@@ -246,16 +247,16 @@ network).}
 Trained on & Compensation (ego error $\downarrow$) & Indep.\ $\uparrow$ & Follows $\uparrow$ & Anti $\uparrow$\\
 \midrule
 \multirow{4}{*}{Follows}
- & Raw flow & 0.240{\scriptsize$\pm$.003} & \textbf{0.266}{\scriptsize$\pm$.002} & 0.195{\scriptsize$\pm$.003}\\
- & StillNet (34.9\,px) & 0.229{\scriptsize$\pm$.002} & 0.249{\scriptsize$\pm$.002} & 0.198{\scriptsize$\pm$.001}\\
- & Blind RANSAC (16.2\,px) & 0.260{\scriptsize$\pm$.002} & 0.256{\scriptsize$\pm$.001} & 0.259{\scriptsize$\pm$.001}\\
- & True warp (0\,px) & \textbf{0.265}{\scriptsize$\pm$.003} & 0.260{\scriptsize$\pm$.004} & \textbf{0.275}{\scriptsize$\pm$.005}\\
+ & Raw flow & 0.251{\scriptsize$\pm$.002} & 0.265{\scriptsize$\pm$.001} & 0.206{\scriptsize$\pm$.002}\\
+ & StillNet (32.9\,px) & 0.245{\scriptsize$\pm$.002} & 0.263{\scriptsize$\pm$.003} & 0.203{\scriptsize$\pm$.001}\\
+ & Blind RANSAC (18.0\,px) & 0.252{\scriptsize$\pm$.003} & 0.263{\scriptsize$\pm$.002} & 0.257{\scriptsize$\pm$.004}\\
+ & True warp (0\,px) & 0.287{\scriptsize$\pm$.001} & 0.264{\scriptsize$\pm$.001} & 0.284{\scriptsize$\pm$.006}\\
 \midrule
 \multirow{4}{*}{Indep.}
- & Raw flow & 0.248{\scriptsize$\pm$.004} & 0.239{\scriptsize$\pm$.003} & 0.255{\scriptsize$\pm$.003}\\
- & StillNet (28.8\,px) & 0.229{\scriptsize$\pm$.000} & 0.230{\scriptsize$\pm$.002} & 0.224{\scriptsize$\pm$.002}\\
- & Blind RANSAC (11.1\,px) & 0.250{\scriptsize$\pm$.003} & 0.244{\scriptsize$\pm$.003} & 0.273{\scriptsize$\pm$.003}\\
- & True warp (0\,px) & \textbf{0.266}{\scriptsize$\pm$.002} & \textbf{0.261}{\scriptsize$\pm$.002} & \textbf{0.290}{\scriptsize$\pm$.001}\\
+ & Raw flow & 0.258{\scriptsize$\pm$.001} & 0.246{\scriptsize$\pm$.002} & 0.267{\scriptsize$\pm$.002}\\
+ & StillNet (26.7\,px) & 0.244{\scriptsize$\pm$.002} & 0.240{\scriptsize$\pm$.003} & 0.245{\scriptsize$\pm$.004}\\
+ & Blind RANSAC (12.4\,px) & 0.261{\scriptsize$\pm$.003} & 0.247{\scriptsize$\pm$.002} & 0.278{\scriptsize$\pm$.003}\\
+ & True warp (0\,px) & 0.290{\scriptsize$\pm$.003} & 0.263{\scriptsize$\pm$.004} & 0.297{\scriptsize$\pm$.004}\\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -413,9 +414,9 @@ R5$'$ & Fixed-aperture ego pretraining (err.\ 0.24) & 0.796 & 0.493 & 0.144 & $-
 R5$''$ & Stronger ego pretraining (err.\ 0.17) & 0.690 & 0.435 & 0.124 & $-0.118$ [$\pm.025$], ${<}.001$, 0/5\\
 R6 & Synthetic camera-motion augmentation & 0.779 & 0.493 & 0.137 & $-0.028$ [$\pm.024$], .029, 0/5\\
 \midrule
-\multicolumn{6}{l}{\emph{StillNet U-Net architecture recognizer (1 seed per fold)}}\\
-Control & Random initialization (baseline) & \textbf{0.565} & \textbf{0.354} & 0.078 & \multicolumn{1}{c}{--}\\
-R3 & Simulator ego-decoupling initialization & 0.559 & 0.348 & \textbf{0.080} & $-0.005$ [$\pm.011$], .25, 1/5\\
+\multicolumn{6}{l}{\emph{StillNet U-Net architecture recognizer (3 seeds per fold)}}\\
+Control & Random initialization (baseline) & 0.554 & 0.348 & 0.077 & \multicolumn{1}{c}{--}\\
+R3 & Simulator ego-decoupling initialization & \textbf{0.556} & \textbf{0.350} & \textbf{0.079} & $+$0.002 [$\pm$.009], .52, 2/5\\
 \midrule
 \multicolumn{6}{l}{\emph{Test-time stress test under injected 2-D planar camera shift, 0\,px $\to$ 16\,px (fixed eroded aperture)}}\\
 Control & Unaugmented ResNet-18 pair & \multicolumn{4}{r}{0.721 $\to$ 0.713 ($\Delta = -0.009$)}\\
@@ -436,22 +437,22 @@ Decoupling routes R4 and R2 are compared directly against matched controls.}
 \toprule
 Feature representation & Instr.\ AP $\uparrow$ & Verb AP $\uparrow$ & Triplet AP $\uparrow$\\
 \midrule
-CLIP frame embedding (2{,}112-d)~\cite{radford2021} & 0.4140 & 0.2748 & 0.0571\\
-Pooled RAFT flow, $6\times 6$ grid descriptor (84-d) & 0.2654 & 0.1689 & 0.0272\\
-CLIP $+$ grid flow descriptor (84-d) & 0.4191 & 0.2765 & 0.0577\\
-CLIP $+$ pooled flow descriptor (16-d) & 0.4178 & 0.2775 & 0.0576\\
+CLIP frame embedding (2{,}112-d)~\cite{radford2021} & 0.4136 & 0.2743 & 0.0571\\
+Pooled RAFT flow, $6\times 6$ grid descriptor (84-d) & 0.2652 & 0.1689 & 0.0271\\
+CLIP $+$ grid flow descriptor (84-d) & 0.4190 & 0.2780 & 0.0577\\
+CLIP $+$ pooled flow descriptor (16-d) & 0.4181 & 0.2781 & 0.0576\\
 \midrule
 \multicolumn{4}{l}{\emph{Route R4: structured flow after 1-s camera compensation}}\\
-\quad CLIP $+$ pooled flow, blind RANSAC warp removed & 0.4159 & 0.2750 & 0.0576\\
-\quad CLIP $+$ grid flow, blind RANSAC warp removed & 0.4152 & 0.2756 & 0.0571\\
-\quad CLIP $+$ pooled flow, warp removed $\ge$50\,px & 0.4151 & 0.2747 & 0.0572\\
-\quad CLIP $+$ grid flow rel.\ to dominant homography & 0.4187 & 0.2769 & 0.0576\\
+\quad CLIP $+$ pooled flow, blind RANSAC warp removed & 0.4150 & 0.2759 & 0.0574\\
+\quad CLIP $+$ grid flow, blind RANSAC warp removed & 0.4149 & 0.2755 & 0.0572\\
+\quad CLIP $+$ pooled flow, warp removed $\ge$50\,px & 0.4156 & 0.2743 & 0.0572\\
+\quad CLIP $+$ grid flow rel.\ to dominant homography & 0.4183 & 0.2775 & 0.0576\\
 \midrule
 \multicolumn{4}{l}{\emph{Route R2: simulator-trained decoupling encoder features}}\\
-\quad CLIP $+$ simulator-trained encoder (128-d) & 0.4330 & 0.2848 & 0.0611\\
-\quad CLIP $+$ random-weights encoder, identical arch.\ (ctrl) & 0.4392 & 0.2875 & 0.0608\\
-\quad Simulator-trained encoder alone (128-d) & 0.3496 & 0.2242 & 0.0463\\
-\quad Random-weights encoder alone (128-d, ctrl) & 0.3629 & 0.2289 & 0.0469\\
+\quad CLIP $+$ simulator-trained encoder (128-d) & 0.4316 & 0.2837 & 0.0611\\
+\quad CLIP $+$ random-weights encoder, identical arch.\ (ctrl) & 0.4398 & 0.2881 & 0.0608\\
+\quad Simulator-trained encoder alone (128-d) & 0.3450 & 0.2206 & 0.0460\\
+\quad Random-weights encoder alone (128-d, ctrl) & 0.3611 & 0.2299 & 0.0464\\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -683,22 +684,22 @@ values come from the same interior-aperture test and are therefore below the cle
 Tissue & Estimator & 1.0 & 0.8 & 0.6 & 0.4 & 0.3 & 0.2 & 0.1 & 0\\
 \midrule
 \multirow{4}{*}{Exact}
- & Blind RANSAC & .80 & .82 & .79 & .62 & .55 & .46 & .41 & .36\\
- & Oracle (RANSAC) & .81 & .85 & .85 & .71 & .63 & .50 & .41 & .36\\
- & \quad pass rate & .96 & .97 & .96 & .88 & .80 & .54 & .05 & .00\\
- & StillNet & .29 & .26 & .30 & .30 & .29 & .29 & .30 & .26\\
+ & Blind RANSAC & .72 & .72 & .74 & .63 & .51 & .43 & .39 & .33\\
+ & Oracle (RANSAC) & .74 & .74 & .79 & .72 & .59 & .46 & .39 & .33\\
+ & \quad pass rate & .94 & .92 & .92 & .87 & .74 & .47 & .08 & .00\\
+ & StillNet & .33 & .32 & .36 & .38 & .34 & .36 & .35 & .30\\
 \midrule
 \multirow{4}{*}{1~px}
- & Blind RANSAC & .72 & .76 & .71 & .57 & .48 & .45 & .40 & .36\\
- & Oracle (RANSAC) & .73 & .78 & .75 & .63 & .51 & .44 & .39 & .36\\
- & \quad pass rate & .96 & .97 & .95 & .87 & .78 & .50 & .03 & .00\\
- & StillNet & .29 & .26 & .30 & .30 & .29 & .29 & .30 & .26\\
+ & Blind RANSAC & .65 & .66 & .67 & .56 & .48 & .39 & .39 & .33\\
+ & Oracle (RANSAC) & .67 & .67 & .69 & .60 & .50 & .38 & .39 & .33\\
+ & \quad pass rate & .94 & .92 & .92 & .84 & .71 & .46 & .07 & .00\\
+ & StillNet & .33 & .32 & .36 & .38 & .34 & .36 & .35 & .30\\
 \midrule
 \multirow{4}{*}{2~px}
- & Blind RANSAC & .55 & .59 & .52 & .46 & .39 & .41 & .38 & .36\\
- & Oracle (RANSAC) & .56 & .58 & .53 & .42 & .33 & .37 & .38 & .36\\
- & \quad pass rate & .95 & .95 & .89 & .77 & .60 & .27 & .01 & .00\\
- & StillNet & .29 & .27 & .30 & .30 & .29 & .29 & .30 & .26\\
+ & Blind RANSAC & .50 & .50 & .48 & .44 & .38 & .37 & .36 & .33\\
+ & Oracle (RANSAC) & .49 & .52 & .49 & .38 & .33 & .32 & .36 & .33\\
+ & \quad pass rate & .93 & .89 & .84 & .73 & .55 & .30 & .02 & .00\\
+ & StillNet & .33 & .32 & .36 & .38 & .34 & .36 & .35 & .30\\
 \bottomrule
 \end{tabular}
 \end{minipage}

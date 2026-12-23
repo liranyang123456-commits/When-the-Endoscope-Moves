@@ -236,8 +236,10 @@ def main() -> int:
     share = {v: 100 * (acc(v, "anti") - acc("raw", "anti")) / g for v in ("comp_ransac", "comp_pred")}
     says("M2 recovery RANSAC", f"Blind RANSAC recovers {share['comp_ransac']:.0f}\\% of this $+${g:.3f} gain")
     pt = pol["pools"]["anti/test"]
-    says("M2 recovery StillNet", f"whose {pt['ego_err_pred_px']:.1f}-px residual error is close to no compensation ({pt['true_disp']:.1f}~px), only {share['comp_pred']:.0f}\\%")
-    says("Table VI R1", f"RANSAC/StillNet keep {share['comp_ransac']:.0f}/{share['comp_pred']:.0f}\\% of true-warp gain")
+    sg = lambda x: f"{x:.0f}" if x >= 0 else f"$-${-x:.0f}"
+    says("M2 recovery StillNet", f"whose {pt['ego_err_pred_px']:.1f}-px residual error is close to no compensation ({pt['true_disp']:.1f}~px), "
+         + (f"only {sg(share['comp_pred'])}\\%" if share["comp_pred"] >= 0.5 else f"recovers none of it ({sg(share['comp_pred'])}\\%)"))
+    says("Table VI R1", f"RANSAC/StillNet keep {share['comp_ransac']:.0f}/{sg(share['comp_pred'])}\\% of true-warp gain")
     itr, ite = pol["pools"]["independent/train"], pol["pools"]["independent/test"]
     says("S-I StillNet generalization", f"rises from {itr['ego_err_pred_px']:.1f}\\,px on training backgrounds to {ite['ego_err_pred_px']:.1f}\\,px on held-out", SUPP)
     says("S-I RANSAC generalization", f"({itr['ego_err_ransac_px']:.1f} and {ite['ego_err_ransac_px']:.1f}\\,px; mean displacement {itr['true_disp']:.1f} and {ite['true_disp']:.1f}\\,px)", SUPP)
@@ -257,6 +259,32 @@ def main() -> int:
     want = [[fmt(e3[t]["by_alpha"][a]["est"][k][f]) for a in ("1", "0.8", "0.6", "0.4", "0.3", "0.2", "0.1", "0")]
             for t in ("", "_j1", "_j2") for k, f in ((B, "skill"), (O, "skill"), (OI, "ok_rate"), (L, "skill"))]
     check("Table S10 cells", rows_ == want, "" if rows_ == want else f"tex={rows_} json={want}")
+
+    # ---------------------------------------------------------------- R2 / R4 linear probes (Table S-probes, Table VI)
+    pr = load("probes_v5/probes_raft.json")["table"]
+    pm = lambda k, t="inst": pr[k][t]["mean"]
+    i = SUPP.index("\\label{tab:probes}")
+    body = SUPP[i:SUPP.index("\\bottomrule", i)]
+    for k in ("clip", "flow84", "clip+flow84", "clip+raw16", "clip+comp_dense16", "clip+flow84comp", "clip+gated16",
+              "clip+flow84rel", "clip+unet128", "clip+rand128", "unet128", "rand128"):
+        cell = " & ".join(f"{pm(k, t):.4f}" for t in ("inst", "verb", "trip"))
+        check(f"Table S-probes {k}", cell in body, cell)
+    says("Table VI R2", f"{pm('clip+unet128'):.4f} vs.~{pm('clip+rand128'):.4f} random ctrl")
+    fw = sum(a > b for a, b in zip(pr["clip+unet128"]["inst"]["folds"], pr["clip+rand128"]["inst"]["folds"]))
+    says("Table VI R2 folds", f"({fw}/5 folds;")
+    r4 = max(abs(pm(a, t) - pm(b, t)) for a, b in (("clip+comp_dense16", "clip+raw16"), ("clip+gated16", "clip+raw16"),
+             ("clip+flow84comp", "clip+flow84"), ("clip+flow84rel", "clip+flow84"), ("clip+comp_dense16", "clip"),
+             ("clip+gated16", "clip"), ("clip+flow84comp", "clip"), ("clip+flow84rel", "clip")) for t in ("inst", "verb", "trip"))
+    check("Table VI R4 |delta| <= 0.005", r4 <= 0.005, f"{r4:.4f}")
+
+    # ---------------------------------------------------------------- R3 U-Net init (3 seeds x 5 folds per arm)
+    ua = load("audit_v5/summary.json")["unet"]
+    ri = ua["tasks"]["sel/inst"]
+    check("R3 has 3 seeds per arm and fold", all(len(x) == 3 for x in ua["selected_epochs"].values()))
+    pv = lambda p: f"{p:.2f}".lstrip("0") if p >= 0.01 else "{<}.01"
+    sg = lambda x: f"{x:+.3f}".replace("+", "$+$").replace("-", "$-$")
+    says("Table VI R3", f"{ri['route_mean']:.3f} vs.~{ri['ctrl_mean']:.3f} ({sg(ri['gap_mean'])}, $p={pv(ri['gap_p'])}$, {ri['folds_route_better']}/5)")
+    check("R3 fails the acceptance criterion", not (ri["gap_p"] < 0.05 and ri["folds_route_better"] >= 4 and ri["gap_mean"] > 0))
 
     # ---------------------------------------------------------------- E4 SimTraj-Bench
     st = load("simtraj/summary.json")

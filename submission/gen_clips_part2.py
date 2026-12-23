@@ -172,8 +172,8 @@ def gen_clip06(duration_s: float):
     r1_share = {v: 100.0 * (r1[v] - r1["raw"]) / (r1["comp_oracle"] - r1["raw"]) for v in ("comp_pred", "comp_ransac")}
     routes = [
         ("R1: Warp-sub. flow (OOF)", -0.41, "vs. raw flow"),
-        ("R2: StillNet enc. + CLIP", -0.62, "vs. random"),
-        ("R3: Simulator ego-init", -0.50, "p=0.25"),
+        ("R2: StillNet enc. + CLIP", -0.82, "vs. random"),
+        ("R3: Simulator ego-init", +0.24, "p=0.52"),
         ("R4: Flow in causal TCN", +0.01, "p=0.86"),
         ("R4: FiLM motion gate", -0.10, "p=0.02"),
         ("R5: Ego-pretrain (.35)", -0.30, "p=0.52"),

@@ -31,7 +31,7 @@ CholecT50 \& CholecT45~\cite{rendezvous2022,nwoye2022splits} &
 \midrule
 StereoMIS~\cite{hayoz2023stereomis} &
 In-vivo porcine da~Vinci~Xi stereo video with 6-DoF kinematics, stereo disparity depth, and binary tool masks (every 2nd frame) &
-11 sequences, 3 subjects (26--60~fps, $1280\times 1024$); 10 synced seqs: 3{,}156 multi-spacing pairs, 789 20-Hz chains, 180 5-s windows (68 with tools) &
+11 sequences, 3 subjects (26--60~fps, $1280\times 1024$); 10 synced seqs: 3{,}096 multi-spacing pairs, 774 20-Hz chains, 180 5-s windows (63 with tools) &
 Kinematic flow validation, stationary organ drift, and \textbf{MAF-Track} 20-Hz camera/tool trajectory stabilization (E2)\\
 \midrule
 Simulator~v3 \& SimTraj-Bench (Ours) &
@@ -44,7 +44,7 @@ Spatial-support \& jitter bounds (E3); steering-policy shortcut (M2), 20-f \text
 
 \emph{CholecT50/T45:} On the official 5-fold split~\cite{nwoye2022splits} (35 train, 5 val, 10 test videos/fold), all 100{,}801 pairs (excluding 12 resolution jumps in \texttt{VID78--80}) are resized to 480-px height and aperture-masked ($\Om$), yielding 97{,}766 valid pairs without RANSAC rejection. RAFT-large (12 iters, $320\times240$ rescaled to 480-px) gives median flow $m_t$, static share ($<2$~px), coherent share $c_\tau$ ($\tau\in\{2,4,6\}$~px), residual median, and corner shift $d_{\mathrm{disp}}$.
 
-\emph{StereoMIS:} Sweeping integer clock offsets $|\delta|\le 30$ frames aligns da~Vinci~Xi kinematics to RGB frames, retaining 10 synchronized sequences (480-px height). Semi-global stereo matching yields physical camera flow $F_{\mathrm{cam}}$ on tissue pixels across $\Delta t\in\{1/20,1/6,0.5,1\}$~s (3{,}156 pairs, $\ge 500$ depth pixels), 789 20-Hz 1-s chains, and 180 non-overlapping 5-s windows (68 with $\ge$20 tool samples). Nominal 20-Hz chains use the nearest integer frame step (17.6--20.0~Hz).
+\emph{StereoMIS:} Sweeping integer clock offsets $|\delta|\le 30$ frames aligns da~Vinci~Xi kinematics to RGB frames, retaining 10 synchronized sequences (480-px height); a uniform photometric check also drops the first 90~s of \texttt{P2\_7}, whose kinematics do not describe the video (Supplementary Sec.~S-I). Semi-global stereo matching yields physical camera flow $F_{\mathrm{cam}}$ on tissue pixels across $\Delta t\in\{1/20,1/6,0.5,1\}$~s (3{,}096 pairs, $\ge 500$ depth pixels), 774 20-Hz 1-s chains, and 180 non-overlapping 5-s windows (63 with $\ge$20 tool samples). Nominal 20-Hz chains use the nearest integer frame step (17.6--20.0~Hz), and every homography error is the mean over 20 independent RANSAC draws.
 
 \emph{Simulator~v3 and SimTraj-Bench:} StereoMIS tissue backgrounds (training: subject P2; testing: P1, P3) pair with articulated tools (6 classes: \texttt{sweep}, \texttt{grasp-cycle}, \texttt{pull}, \texttt{dissect-oscillate}, \texttt{insert}, \texttt{withdraw}), tissue deformation on $(1-\alpha)$ pixels ($\{0.5,1.0\}\times$ camera), and lognormal 4-DOF similarity camera warps ($\sigma=0.45$; $L1$--$L4$ calibrated to CholecT50 tool-present p25/50/75/90: 13.8, 24.6, 45.8, 81.1~px at 480-px height). Six axes vary level, pattern, $\alpha\in[0,1]$, deformation, $\Rset$ layout, and steering (\emph{independent}, \emph{follows}, \emph{anti}). Estimators: Identity, Blind/Oracle/Predicted RANSAC, and StillNet (U-Net, 3k steps). SimTraj-Bench renders 20-f clips (4 simulated frames/s, 240-px height) with median steps of 2.3/4.2/7.8~px ($L1$--$L3$): 300 trajectory clips per level, and 180/90 train/test clips per policy at $L2$ and $L3$ over 5 independent draws (Supplementary Fig.~S1).
 
