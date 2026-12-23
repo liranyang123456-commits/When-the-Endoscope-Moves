@@ -59,7 +59,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-sys.path.insert(0, "/data/egomotion/code/src")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from egomotion.ego_estimator import apply_h  # noqa: E402
 from egomotion.labels import load_labels  # noqa: E402
 from egomotion.stillnet import StillNet  # noqa: E402
@@ -576,7 +576,8 @@ def stage_run(root, mirror, rn18, p1ck, calib_path, out, model, folds, seeds, ep
         for k in ("prev", "cur", "video", "frame", "Yv", "Yi", "Yt"):
             items[k] = items[k][::step]
     frames = np.load(mirror / "frames240.npy", mmap_mode="r")
-    big = np.load(mirror / "frames384.npy", mmap_mode="r")
+    # wide views serve the injected-motion routes only; the UNet route (R3) does not use them
+    big = None if model == "unet" else np.load(mirror / "frames384.npy", mmap_mode="r")
     norm = model.startswith("rn18")
     tag = os.environ.get("AUDIT_TAG", "")       # separate run files for parallel processes
     run_file = out / f"runs_{model}{tag}.json"

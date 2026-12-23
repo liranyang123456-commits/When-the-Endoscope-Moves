@@ -59,6 +59,12 @@ def wrap_text(d: ImageDraw.ImageDraw, text: str, f, maxw: int) -> list[str]:
     return out + ([cur] if cur else [])
 
 
+def table_row_height() -> int:
+    """Row height (px) so that both benchmark tables fit the content area."""
+    n_rows = len(T50) + len(T45) + 2
+    return min(43, (CH - 6 - 18 - 14) // n_rows)
+
+
 def render_slide_frame(
     idx: int,
     s: dict,
@@ -127,17 +133,18 @@ def render_slide_frame(
         elif kind == "table":
             colw = [380, 100, 128, 128, 128, 128, 128, 130]
             y = CONTENT_Y + 6
+            rh = table_row_height()
             for hdr, rows in [(T50_HDR, T50), (T45_HDR, T45)]:
                 for r, row in enumerate([hdr] + rows):
                     x = CONTENT_X
                     is_ours = row[0].startswith("Ours")
                     bg = ACC if r == 0 else (ACC_SOFT if is_ours else (WHITE if r % 2 == 1 else BG_SOFT))
-                    d.rectangle([x, y, x + sum(colw), y + 43], fill=bg, outline=BORDER, width=1)
+                    d.rectangle([x, y, x + sum(colw), y + rh], fill=bg, outline=BORDER, width=1)
                     for c, v in enumerate(row):
                         fc = BLUE if (is_ours and c >= 2) else INK
-                        draw_text_fit(d, (x + 10, y + 21), v, colw[c] - 18, 18, r == 0 or is_ours, fc, "lm", min_sz=12)
+                        draw_text_fit(d, (x + 10, y + rh // 2), v, colw[c] - 18, 18, r == 0 or is_ours, fc, "lm", min_sz=12)
                         x += colw[c]
-                    y += 43
+                    y += rh
                 y += 18
             sx = CONTENT_X + sum(colw) + 25
             sw = CW - sum(colw) - 25
@@ -146,28 +153,30 @@ def render_slide_frame(
             d.rectangle([sx + 2, CONTENT_Y + 46, sx + sw - 2, CONTENT_Y + 56], fill=ACC)
             draw_text_fit(d, (sx + sw // 2, CONTENT_Y + 31), "Key Benchmark Takeaways", sw - 24, 21, True, INK, "mm")
             takeaways = [
-                ("Online Causal Regime:", True, BLUE),
-                ("• 1st on ALL 6 metrics (T50 & T45)", False, INK),
-                ("• T50: +2.8 I, +5.1 V, +3.8 IVT", False, MUTED),
-                ("• T45: +4.8 I, +7.1 V, +6.3 IVT", False, MUTED),
+                ("Online (causal) regime:", True, BLUE),
+                ("• I: 95.4 vs 95.3 / 96.0 vs 95.7", False, INK),
+                ("   on par with the best tabulated", False, MUTED),
+                ("• T50: leads V; trails T, IV, IT, IVT", False, INK),
+                ("• T45: leads T, IV, IT; trails V, IVT", False, INK),
                 ("", False, INK),
-                ("Offline Whole-Video Regime:", True, BLUE),
-                ("• I: 96.0 / 96.6 (lead)", False, INK),
-                ("• V: 72.1 (lead) / 73.5 vs 74.0", False, INK),
-                ("• T: 53.1 (53.8 logit) / 53.6", False, INK),
-                ("• T50 IV 46.6; T45 IT 49.1 vs 49.6", False, INK),
+                ("Offline (whole-video) regime:", True, BLUE),
+                ("• I: 96.0 / 96.6, highest tabulated", False, INK),
+                ("• T50: trails IT by 0.4", False, INK),
+                ("• T45: trails V, IV, IT, IVT by 0.5-1.7", False, INK),
                 ("", False, INK),
-                ("Offline Triplet (IVT, 5-fold):", True, BLUE),
-                ("• T50: 40.4 vs. 40.3 (SDSwin)", False, INK),
-                ("• T45: 41.7 vs. 43.4 (CC-Ens+)", False, MUTED),
+                ("Offline triplet AP (IVT):", True, BLUE),
+                ("• T50: 40.4 vs 40.3 (SDSwin)", False, INK),
+                ("• T45: 41.7 vs 43.4 (CC-Ens+)", False, INK),
                 ("", False, INK),
+                ("Two 2026 preprints with higher triplet", False, MUTED),
+                ("AP are not ranked here (see paper).", False, MUTED),
                 ("*Chal. = Challenge split (non-comp.)", False, MUTED),
             ]
             ty = CONTENT_Y + 86
             for ln, bld, col in takeaways:
                 if ln:
                     draw_text_fit(d, (sx + 20, ty), ln, sw - 40, 19 if bld else 18, bld, col, "lm")
-                ty += 42 if ln else 18
+                ty += 40 if ln else 16
 
         elif kind == "end":
             d.rounded_rectangle([CONTENT_X, CONTENT_Y + 10, CONTENT_X + CW, CONTENT_Y + CH - 14], radius=14, fill=BG_SOFT, outline=BORDER, width=2)
@@ -296,9 +305,10 @@ def build_pptx():
             elif kind == "table":
                 colw = [380, 100, 128, 128, 128, 128, 128, 130]
                 y = CONTENT_Y + 6
+                rh = table_row_height()
                 for hdr, rows in [(T50_HDR, T50), (T45_HDR, T45)]:
                     data = [hdr] + rows
-                    tbl = sl.shapes.add_table(len(data), len(hdr), px(CONTENT_X), px(y), px(sum(colw)), px(43 * len(data))).table
+                    tbl = sl.shapes.add_table(len(data), len(hdr), px(CONTENT_X), px(y), px(sum(colw)), px(rh * len(data))).table
                     for c, cw in enumerate(colw):
                         tbl.columns[c].width = px(cw)
                     for rr, row in enumerate(data):
@@ -314,16 +324,17 @@ def build_pptx():
                             p.font.size = Pt(10)
                             p.font.bold = rr == 0 or is_ours
                             p.font.color.rgb = RGBColor(*(BLUE if (is_ours and c >= 2) else INK))
-                    y += 43 * len(data) + 18
+                    y += rh * len(data) + 18
                 sx = CONTENT_X + sum(colw) + 25
                 sw = CW - sum(colw) - 25
                 _add_rect(sl, sx, CONTENT_Y + 6, sw, CH - 20, BG_SOFT, BORDER)
                 _add_tb(
                     sl, sx + 16, CONTENT_Y + 24, sw - 32, CH - 50,
                     "Key Takeaways\n\n"
-                    "• Online: 1st on all 6 metrics (T50 & T45)\n"
-                    "• Offline: I 96.0/96.6, T50 V 72.1 (T45 73.5 vs 74.0), T 53.1 (53.8 logit)/53.6\n"
-                    "• T50 IVT: 40.4 vs 40.3 (SDSwin); T45: 41.7 vs 43.4 (CC-Ens+)",
+                    "• Online I: 95.4 vs 95.3 (T50), 96.0 vs 95.7 (T45): on par with the best tabulated\n"
+                    "• Online, other metrics: T50 leads V only; T45 leads T, IV, IT\n"
+                    "• Offline I: 96.0 / 96.6, highest tabulated\n"
+                    "• Offline IVT: T50 40.4 vs 40.3 (SDSwin); T45 41.7 vs 43.4 (CC-Ens+)",
                     12.5, False, INK, False,
                 )
             elif kind == "end":

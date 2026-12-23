@@ -1,0 +1,100 @@
+{
+  "n_frames": 20,
+  "patterns": [
+    "sweep",
+    "grasp_cycle",
+    "pull",
+    "dissect_oscillate",
+    "insert",
+    "withdraw"
+  ],
+  "trajectory_by_level": {
+    "L1": {
+      "n_clips": 60,
+      "step_ok_rate": 1.0,
+      "cam_ate_id_px": 16.98700647854717,
+      "cam_ate_1s_px": 0.593053626889365,
+      "cam_ate_chained_px": 2.021719764074288,
+      "cam_skill_1s": 0.9650878082822697,
+      "cam_skill_chained": 0.8809843413771867,
+      "inst_ate_raw_px": 14.198276230421929,
+      "inst_ate_1s_px": 0.4298101195692547,
+      "inst_ate_chained_px": 1.775261623857294,
+      "inst_skill_1s": 0.9697280069359179,
+      "inst_skill_chained": 0.8749663976776609,
+      "tip_ate_raw_px": 14.302073167815621,
+      "tip_ate_chained_px": 1.5317466547434408,
+      "tip_skill_chained": 0.8929003762761908
+    },
+    "L2": {
+      "n_clips": 60,
+      "step_ok_rate": 0.9982456140350877,
+      "cam_ate_id_px": 32.417610939460815,
+      "cam_ate_1s_px": 0.9027840836835787,
+      "cam_ate_chained_px": 2.1686105423322983,
+      "cam_skill_1s": 0.972151430734069,
+      "cam_skill_chained": 0.9331039370426731,
+      "inst_ate_raw_px": 27.12367614968905,
+      "inst_ate_1s_px": 0.7383264105606443,
+      "inst_ate_chained_px": 1.771947940956042,
+      "inst_skill_1s": 0.9727792646363274,
+      "inst_skill_chained": 0.9346715418965672,
+      "tip_ate_raw_px": 27.235250616897662,
+      "tip_ate_chained_px": 1.5957609597818299,
+      "tip_skill_chained": 0.9414082513053225
+    },
+    "L3": {
+      "n_clips": 60,
+      "step_ok_rate": 0.9956140350877193,
+      "cam_ate_id_px": 56.33410996900825,
+      "cam_ate_1s_px": 6.855209610988671,
+      "cam_ate_chained_px": 2.709711341402408,
+      "cam_skill_1s": 0.878311566211661,
+      "cam_skill_chained": 0.9518992783787099,
+      "inst_ate_raw_px": 47.76497792586903,
+      "inst_ate_1s_px": 5.512309469052692,
+      "inst_ate_chained_px": 1.8224688353481624,
+      "inst_skill_1s": 0.8845951634771451,
+      "inst_skill_chained": 0.961845081595628,
+      "tip_ate_raw_px": 47.971693505170286,
+      "tip_ate_chained_px": 1.852844428046714,
+      "tip_skill_chained": 0.9613762972981761
+    }
+  },
+  "motion_recognition_acc": {
+    "follows": {
+      "raw": {
+        "independent": 0.5444,
+        "follows": 0.5778,
+        "anti": 0.5333
+      },
+      "chained": {
+        "independent": 0.9333,
+        "follows": 0.8667,
+        "anti": 0.9
+      },
+      "oracle": {
+        "independent": 0.9667,
+        "follows": 0.9111,
+        "anti": 0.9778
+      }
+    },
+    "independent": {
+      "raw": {
+        "independent": 0.5111,
+        "follows": 0.5889,
+        "anti": 0.5
+      },
+      "chained": {
+        "independent": 0.9444,
+        "follows": 0.8333,
+        "anti": 0.9111
+      },
+      "oracle": {
+        "independent": 0.9667,
+        "follows": 0.9111,
+        "anti": 0.9778
+      }
+    }
+  }
+}

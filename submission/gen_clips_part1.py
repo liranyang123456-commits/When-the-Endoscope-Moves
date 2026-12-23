@@ -1,6 +1,7 @@
 """Generate dynamic sequence clips 01-04 with unified light-academic palette and zero box/text overlaps."""
 from __future__ import annotations
 
+import csv
 import json
 import sys
 from pathlib import Path
@@ -27,6 +28,15 @@ from egomotion.ego_estimator import aperture_mask, estimate_ego_motion
 from stereomis_trajectory import apply_H_pts, gt_camera_homography, mask_centroid_and_tip
 
 
+SIM_TEX = ROOT / "data/sim_textures/toolfree"      # StereoMIS tissue backgrounds (P1, P3: held-out subjects)
+
+
+def held_out_textures() -> list[np.ndarray]:
+    files = sorted(p for p in SIM_TEX.glob("*.png") if p.name.startswith(("P1_", "P3_")))
+    assert files, f"no backgrounds in {SIM_TEX}; run scripts/build_sim_textures.py"
+    return [cv2.resize(cv2.imread(str(p)), (320, 240)) for p in files]
+
+
 def load_stereomis_window(seq_name: str, start_frame: int, dur_s: float = 5.0):
     deltas = json.loads((ROOT / "results/stereomis/gt1s_aligned/deltas.json").read_text())
     dl = int(deltas[seq_name])
@@ -50,9 +60,9 @@ def load_stereomis_window(seq_name: str, start_frame: int, dur_s: float = 5.0):
 
     mp4 = list(vdir.glob("*.mp4"))[0]
     cap = cv2.VideoCapture(str(mp4))
-    cap.set(cv2.CAP_PROP_POS_FRAMES, pts_20[0])
+    # Decode from frame 0: seeking in these videos can land >100 frames off, away from the masks and poses.
     fmap_rgb, fmap_gray = {}, {}
-    cur = pts_20[0]
+    cur = 0
     want = set(pts_20)
     while cur <= pts_20[-1]:
         if cur in want:
@@ -83,7 +93,7 @@ def load_stereomis_window(seq_name: str, start_frame: int, dur_s: float = 5.0):
                 break
         if mp is not None:
             mraw = cv2.imread(str(mp), cv2.IMREAD_GRAYSCALE)
-            inst = cv2.resize((mraw < 128).astype(np.uint8), (g.W480, g.H480), interpolation=cv2.INTER_NEAREST)
+            inst = cv2.resize((mraw == 0).astype(np.uint8), (g.W480, g.H480), interpolation=cv2.INTER_NEAREST)
             _, _, tip = mask_centroid_and_tip(mp, g.H480, g.W480)
             if tip is not None:
                 last_tip, last_mask = tip, inst
@@ -233,20 +243,33 @@ def _draw_xy_plot(d: ImageDraw.ImageDraw, box: tuple[int, int, int, int], series
 def gen_clip02(duration_s: float):
     """Clip 02: Three live StereoMIS sequences (P2_2, P2_0, P2_1) comparing raw vs 20-Hz stabilized video & trajectories."""
     n_out = max(90, int(round(duration_s * FPS)))
-    specs = [
-        ("P2_2", 448, 237.3, 25.7, "-89.2%"),
-        ("P2_0", 7609, 156.9, 17.9, "-88.6%"),
-        ("P2_1", 6971, 391.1, 81.3, "-79.2%"),
-    ]
+    tdir = ROOT / "results/stereomis/trajectory"
+    win = {(r["seq"], int(r["start_frame"])): r for r in csv.DictReader(open(tdir / "windows_5s.csv", encoding="utf-8"))}
+    summ = json.loads((tdir / "summary.json").read_text())
     loaded = []
-    for seq, f0, raw_ate, st_ate, gain_txt in specs:
+    for seq, f0 in (("P2_2", 448), ("P2_0", 7609), ("P2_1", 6971)):
+        raw_ate, st_ate = (float(win[seq, f0][k]) for k in ("inst_ate_raw_tip", "inst_ate_sp20_tip"))
+        gain_txt = f"{100 * (st_ate / raw_ate - 1):+.1f}%"
         wd = load_stereomis_window(seq, f0, 5.0)
+        # Tissue-anchored view: scale the canvas so the whole camera path fits, and accumulate the registered frames.
+        cw, ch = 535, 428
+        corners = np.array([[0, 0], [g.W480, 0], [g.W480, g.H480], [0, g.H480]], np.float64)
+        invs = [np.linalg.inv(H) / np.linalg.inv(H)[2, 2] for H in wd["H_20"][:len(wd["rgbs"])]]
+        quads = [apply_H_pts(Hinv, corners) for Hinv in invs]
+        lo, hi = np.concatenate(quads).min(0), np.concatenate(quads).max(0)
+        s = min((cw - 8) / (hi[0] - lo[0]), (ch - 8) / (hi[1] - lo[1]))
+        off = np.array([cw, ch]) / 2 - s * (lo + hi) / 2
+        T = np.array([[s, 0, off[0]], [0, s, off[1]], [0, 0, 1.0]])
         stab_rgbs, stab_tips = [], []
-        for i in range(len(wd["rgbs"])):
-            Hinv = np.linalg.inv(wd["H_20"][i])
-            Hinv /= Hinv[2, 2]
-            stab_rgbs.append(cv2.warpPerspective(wd["rgbs"][i], Hinv, (g.W480, g.H480), borderValue=(240, 245, 250)))
-            stab_tips.append(apply_H_pts(Hinv, wd["tips"][i:i + 1])[0])
+        canvas = np.full((ch, cw, 3), (240, 245, 250), np.uint8)
+        for i, Hinv in enumerate(invs):
+            frame = cv2.warpPerspective(wd["rgbs"][i], T @ Hinv, (cw, ch), flags=cv2.INTER_AREA)
+            valid = cv2.warpPerspective(np.full((g.H480, g.W480), 255, np.uint8), T @ Hinv, (cw, ch), flags=cv2.INTER_NEAREST) > 0
+            canvas[valid] = frame[valid]
+            view = canvas.copy()
+            cv2.polylines(view, [np.round(apply_H_pts(T, quads[i])).astype(np.int32)], True, (62, 116, 174), 2, cv2.LINE_AA)
+            stab_rgbs.append(view)
+            stab_tips.append(apply_H_pts(T @ Hinv, wd["tips"][i:i + 1])[0])
         wd["stab_rgbs"] = stab_rgbs
         wd["stab_tips"] = np.stack(stab_tips)
         wd["raw_ate"] = raw_ate
@@ -266,8 +289,8 @@ def gen_clip02(duration_s: float):
 
         im = Image.new("RGB", (CW, CH), WHITE)
         d = ImageDraw.Draw(im)
-        draw_card(d, (10, 10, 565, 535), f"Raw Endoscope & Tip Path (StereoMIS {wd['seq']})")
-        draw_card(d, (590, 10, 565, 535), f"20-Hz Stabilized Tissue Frame (StereoMIS {wd['seq']})")
+        draw_card(d, (10, 10, 565, 535), f"Raw Endoscope & Tip Path ({wd['seq']}, fast window)")
+        draw_card(d, (590, 10, 565, 535), f"Tissue-Anchored View, Chained 20 Hz ({wd['seq']})")
         draw_card(d, (1170, 10, 620, 800), f"Live 5-s Trajectory vs. da Vinci Kinematics ({wd['seq']})")
 
         raw_v = wd["rgbs"][k].copy()
@@ -279,14 +302,13 @@ def gen_clip02(duration_s: float):
 
         st_v = wd["stab_rgbs"][k].copy()
         st_t = wd["stab_tips"]
-        for j in range(1, k + 1):
-            p1 = (int(np.clip(st_t[j - 1, 0], 0, 599)), int(np.clip(st_t[j - 1, 1], 0, 479)))
-            p2 = (int(np.clip(st_t[j, 0], 0, 599)), int(np.clip(st_t[j, 1], 0, 479)))
-            cv2.line(st_v, p1, p2, (62, 116, 174), 3, cv2.LINE_AA)
-        cv2.circle(st_v, (int(np.clip(st_t[k, 0], 0, 599)), int(np.clip(st_t[k, 1], 0, 479))), 7, (62, 116, 174), -1, cv2.LINE_AA)
+        track = np.round(st_t[:k + 1]).astype(np.int32)
+        for col, th in (((255, 255, 255), 5), ((62, 116, 174), 2)):  # white casing keeps the path visible on tissue
+            cv2.polylines(st_v, [track], False, col, th, cv2.LINE_AA)
+        cv2.circle(st_v, tuple(int(v) for v in track[-1]), 6, (62, 116, 174), -1, cv2.LINE_AA)
 
         im.paste(Image.fromarray(cv2.resize(raw_v, (535, 428))), (25, 58))
-        im.paste(Image.fromarray(cv2.resize(st_v, (535, 428))), (605, 58))
+        im.paste(Image.fromarray(st_v), (605, 58))
         draw_badge(d, 25, 498, f"Raw tip ATE: {wd['raw_ate']:.1f} px | t = {k*0.05:.2f}s", RED_BG, RED, fixed_w=535, h=34)
         draw_badge(d, 605, 498, f"20-Hz Stabilized tip ATE: {wd['st_ate']:.1f} px ({wd['gain_txt']})", ACC_SOFT, BLUE, fixed_w=535, h=34)
 
@@ -307,11 +329,13 @@ def gen_clip02(duration_s: float):
             lx = 620 + li * 172
             d.rectangle([lx, 610, lx + 16, 622], fill=lcol)
             d.text((lx + 22, 616), llab, font=get_font(14, True), fill=INK, anchor="lm")
-        bars = [
-            ("5-s Camera ATE (all 180 windows)", 104.4, 103.2, 41.6, "-60.1% (skill 0.601)"),
-            ("5-s Camera ATE (fast >=80 px)", 271.6, 264.2, 85.2, "-68.6% (skill 0.686)"),
-            ("Moving Instrument Centroid ATE", 167.3, 216.3, 102.9, "-38.5% (1-s hurts)"),
-        ]
+        tool = summ["instrument_traj_by_speed"]["moving_ge30px"]
+        bars = []
+        for lbl, r in ((f"5-s Camera ATE (all {summ['n_windows']} windows)", summ["camera_ate_all"]),
+                       ("5-s Camera ATE (fast >=80 px)", summ["camera_ate_by_speed"]["fast_ge80px"]),
+                       (f"Tool Centroid ATE ({tool['n']} moving windows)", tool)):
+            v0, v1, v20 = r["baseline_err_px"], r["sparse_1s"]["err_px"], r["sparse_20hz"]["err_px"]
+            bars.append((lbl, v0, v1, v20, f"{100 * (v20 / v0 - 1):.1f}%, 1-s: {v1:.1f}"))
         for bi, (lbl, v_raw, v_1s, v_20, note) in enumerate(bars):
             by = 636 + bi * 55
             draw_text_fit(d, (26, by + 20), lbl, 310, 17, True, INK, "lm")
@@ -328,6 +352,8 @@ def gen_clip03(duration_s: float):
     """Clip 03: Low-Speed Organ-Drift Boundary (StereoMIS calm clip) + Simulator v3 Spatial-Support Sweep (E2-E3)."""
     n_out = max(75, int(round(duration_s * FPS)))
     wdata = load_stereomis_window("P2_1", 3056, dur_s=5.0)
+    with open(ROOT / "results/stereomis/trajectory/windows_5s.csv", encoding="utf-8") as fh:
+        calm = next(r for r in csv.DictReader(fh) if r["seq"] == "P2_1" and r["start_frame"] == "3056")
     rgbs, grays = wdata["rgbs"], wdata["grays"]
     N = len(rgbs) - 1
     fb_cfg = dict(pyr_scale=0.5, levels=3, winsize=21, iterations=3, poly_n=5, poly_sigma=1.2, flags=0)
@@ -343,8 +369,7 @@ def gen_clip03(duration_s: float):
                 cv2.arrowedLine(fr, p1, p2, (220, 234, 247), 2, cv2.LINE_AA, tipLength=0.35)
         drift_vis.append(fr)
 
-    tex_p = sorted((ROOT / "data/smoke/data/VID02").glob("*.png"))[0]
-    tex = cv2.resize(cv2.imread(str(tex_p)), (320, 240))
+    tex = held_out_textures()[0]
     alphas = [1.0, 0.6, 0.4, 0.3, 0.2, 0.0]
     sim_frames_by_a = {}
     for a in alphas:
@@ -358,10 +383,15 @@ def gen_clip03(duration_s: float):
             vis_list.append(ov)
         sim_frames_by_a[a] = vis_list
 
-    skill_exact = [0.76, 0.65, 0.50, 0.40, 0.26, 0.18]
-    skill_jit1 = [0.62, 0.55, 0.43, 0.34, 0.27, 0.18]
-    skill_jit2 = [0.40, 0.37, 0.33, 0.27, 0.27, 0.18]
-    skill_unet = [0.45, 0.52, 0.49, 0.51, 0.48, 0.48]
+    # Skill by still ratio from the identifiability study (rejected fits fall back to the identity warp).
+    by_a = {t: json.loads((ROOT / f"results/p1v5/p1v2_analysis{t}.json").read_text())["by_alpha"] for t in ("", "_j1", "_j2")}
+
+    def curve(tag: str, est: str) -> list[float]:
+        return [by_a[tag][f"{a:g}"]["est"][est]["skill"] for a in alphas]
+
+    skill_exact, skill_jit1, skill_jit2 = (curve(t, "oracle R -> identity") for t in ("", "_j1", "_j2"))
+    skill_blind, skill_net = curve("", "blind RANSAC"), curve("", "learned ego")
+    y_top = max(0.85, max(map(max, (skill_exact, skill_jit1, skill_jit2, skill_blind, skill_net))) + 0.05)
 
     writer = MP4Writer("clip03_organ_drift_boundary", poster_idx=min(90, n_out // 2))
     for f_idx in range(n_out):
@@ -377,13 +407,13 @@ def gen_clip03(duration_s: float):
         draw_card(d, (1190, 10, 600, 800), "3. Identifiability Collapse Across Still Ratio alpha")
 
         im.paste(Image.fromarray(cv2.resize(drift_vis[k], (545, 420))), (25, 60))
-        draw_badge(d, 25, 492, "StereoMIS P2_1: True camera ATE = 13.7 px", ACC_SOFT, BLUE, fixed_w=545, h=34)
-        draw_badge(d, 25, 534, "Fitted warp ATE = 33.7 px (1-s) / 42.9 px (20-Hz)", RED_BG, RED, fixed_w=545, h=34)
+        draw_badge(d, 25, 492, f"StereoMIS P2_1: True camera ATE = {float(calm['cam_ate_id']):.1f} px", ACC_SOFT, BLUE, fixed_w=545, h=34)
+        draw_badge(d, 25, 534, f"Fitted warp ATE = {float(calm['cam_ate_sp1s']):.1f} px (1-s) / {float(calm['cam_ate_sp20']):.1f} px (20-Hz)", RED_BG, RED, fixed_w=545, h=34)
         notes1 = [
             "Proposition 1 (Dominant Coherent Motion):",
-            "• Living organs drift at 6.3–12.9 px/s (breathing/peristalsis)",
+            "• Living organs drift at 6.3–13.2 px/s (breathing/peristalsis)",
             "• When v_cam < v_tis, consensus locks onto moving tissue",
-            "• Direct 1-s warps fail on 75.5% of CholecT50 (<50 px)",
+            "• Direct 1-s warps fail on 75.4% of CholecT50 (<50 px)",
             "• Positive skill requires camera speed > organ drift",
         ]
         for ni, ln in enumerate(notes1):
@@ -391,13 +421,13 @@ def gen_clip03(duration_s: float):
 
         im.paste(Image.fromarray(cv2.resize(sf, (545, 408))), (615, 60))
         draw_badge(d, 615, 480, f"Still Ratio alpha = |R|/|Omega| = {a_val:.1f} (light blue = rigid R)", ACC_SOFT, BLUE, fixed_w=545, h=34)
-        draw_badge(d, 615, 522, f"Blind RANSAC skill: {skill_jit1[ai]:.2f} (1-px jitter) | {skill_jit2[ai]:.2f} (2-px)", ACC_SOFT, SLATE_DARK, fixed_w=545, h=34)
+        draw_badge(d, 615, 522, f"Skill on the true still set: {skill_exact[ai]:.2f} rigid | {skill_jit1[ai]:.2f} (1 px) | {skill_jit2[ai]:.2f} (2 px)", ACC_SOFT, SLATE_DARK, fixed_w=545, h=34)
         notes2 = [
             "Condition 1 (Spatial-Support Variance Bound):",
             "• Without a rigid still set R, H is algebraically non-unique",
             "• Estimation variance scales as kappa(J_R)^2 / (n_R Var_x(R))",
-            "• Quasi-static 2-px tissue jitter cuts RANSAC skill .76 -> .40",
-            "• Foreground parallax (0.5x–2.0x) leaves hierarchy intact",
+            f"• At alpha = 1, 2-px tissue motion cuts skill {skill_exact[0]:.2f} -> {skill_jit2[0]:.2f}",
+            "• Rejected fits count as the identity warp (skill 0)",
         ]
         for ni, ln in enumerate(notes2):
             draw_text_fit(d, (618, 586 + ni * 38), ln, 540, 17 if ni > 0 else 18, ni == 0, INK if ni == 0 else MUTED, "lm")
@@ -405,7 +435,7 @@ def gen_clip03(duration_s: float):
         gx0, gy0, gw, gh = 1252, 86, 512, 460
         d.rectangle([gx0, gy0, gx0 + gw, gy0 + gh], fill=WHITE, outline=BORDER, width=2)
         for yv in [0.0, 0.2, 0.4, 0.6, 0.8]:
-            yy = gy0 + gh - int(yv / 0.85 * gh)
+            yy = gy0 + gh - int(yv / y_top * gh)
             d.line([gx0, yy, gx0 + gw, yy], fill=GRID, width=1)
             d.text((gx0 - 10, yy), f"{yv:.1f}", font=get_font(15), fill=MUTED, anchor="rm")
         xs = [gx0 + 28 + int(i / 5.0 * (gw - 56)) for i in range(6)]
@@ -414,12 +444,13 @@ def gen_clip03(duration_s: float):
         d.text((gx0 + gw // 2, gy0 + gh + 48), "Rigid background still ratio alpha", font=get_font(17, True), fill=INK, anchor="mm")
 
         for arr, col, lab, ly in [
-            (skill_exact, BLUE, "RANSAC (exact rigid R)", 640),
-            (skill_jit1, BLUE_LIGHT, "RANSAC (1-px tissue jitter)", 680),
-            (skill_jit2, RED, "RANSAC (2-px tissue jitter)", 720),
-            (skill_unet, GRAY_LINE, "Learned UNet regressor", 760),
+            (skill_exact, BLUE, "RANSAC on true still set (rigid)", 632),
+            (skill_jit1, BLUE_LIGHT, "RANSAC on true still set (1-px motion)", 666),
+            (skill_jit2, RED, "RANSAC on true still set (2-px motion)", 700),
+            (skill_blind, SLATE_DARK, "RANSAC on all tracks", 734),
+            (skill_net, GRAY_LINE, "Learned regression", 768),
         ]:
-            pts = [(xs[i], gy0 + gh - int(arr[i] / 0.85 * gh)) for i in range(ai + 1)]
+            pts = [(xs[i], gy0 + gh - int(arr[i] / y_top * gh)) for i in range(ai + 1)]
             if len(pts) >= 2:
                 d.line(pts, fill=col, width=4)
             for px, py in pts:
@@ -435,11 +466,12 @@ def gen_clip04(duration_s: float):
     n_out = max(75, int(round(duration_s * FPS)))
     pats = ["sweep", "grasp_cycle", "pull", "dissect_oscillate", "insert", "withdraw"]
     titles = ["Sweep", "Grasp-Cycle", "Pull", "Dissect-Oscillate", "Insert", "Withdraw"]
-    tex_files = sorted((ROOT / "data/smoke/data").rglob("*.png"))[::40]
+    textures = held_out_textures()
+    bench = json.loads((ROOT / "results/simtraj/summary.json").read_text())
 
     clips_data = []
     for idx, pat in enumerate(pats):
-        tex = cv2.resize(cv2.imread(str(tex_files[idx % len(tex_files)])), (320, 240))
+        tex = textures[(idx * 5) % len(textures)]
         cfg = SS.SceneConfig(seed=300 + idx * 13, n_frames=20, ego_level=3, static_ratio=0.75, deform="breathing", deform_mag=3.0, instruments=[pat], cam_policy="follows")
         cl = SS.render_clip(cfg, tex)
         frames = [cv2.cvtColor(f, cv2.COLOR_BGR2RGB) for f in cl["frames"]]
@@ -491,20 +523,18 @@ def gen_clip04(duration_s: float):
             cv2.circle(fr, tuple(np.clip(raw_t[t], 0, [319, 239]).astype(int)), 5, (192, 116, 116), -1)
             cv2.circle(fr, tuple(np.clip(ch_vis[t], 0, [319, 239]).astype(int)), 5, (62, 116, 174), -1)
             im.paste(Image.fromarray(cv2.resize(fr, (356, 267))), (bx + 12, by + 50))
-            draw_badge(d, bx + 12, by + 332, "Rose: Raw tip | Blue: 20-Hz Stab. | Slate: GT", ACC_SOFT, INK, fixed_w=356, h=34, sz=14)
+            draw_badge(d, bx + 12, by + 332, "Rose: Raw tip | Blue: Chained | Slate: GT", ACC_SOFT, INK, fixed_w=356, h=34, sz=14)
 
         draw_card(d, (1190, 10, 600, 800), "6-Class Motion Recognition Accuracy (E4)")
-        draw_text_fit(d, (1212, 74), "Trained under 'follows' camera policy (chance = 16.7%):", 556, 17, True, INK, "lm")
-        pols = [
-            ("Independent Camera Test", 54.4, 93.3, 96.7),
-            ("Follows-Tool Camera Test", 57.8, 86.7, 91.1),
-            ("Anti-Tool Camera Test", 53.3, 90.0, 97.8),
-        ]
+        draw_text_fit(d, (1212, 74), "L3 camera, trained under 'follows' policy (chance = 16.7%):", 556, 17, True, INK, "lm")
+        acc3 = bench["motion_recognition"]["L3"]["accuracy"]["follows"]
+        pols = [(lab, *(100.0 * acc3[k][te]["mean"] for k in ("raw", "chained", "oracle"))) for lab, te in [
+            ("Independent Camera Test", "independent"), ("Follows-Tool Camera Test", "follows"), ("Anti-Tool Camera Test", "anti")]]
         grow = min(1.0, (f_idx + 1) / (0.32 * n_out))
         for pi, (plab, vr, vc, vo) in enumerate(pols):
             py = 112 + pi * 150
             draw_text_fit(d, (1215, py + 8), plab, 550, 18, True, INK, "lm")
-            for si, (slab, val, col) in enumerate([("Raw camera-frame", vr, RED), ("20-Hz Chained (Ours)", vc, BLUE), ("Oracle true warp", vo, SLATE_DARK)]):
+            for si, (slab, val, col) in enumerate([("Raw camera-frame", vr, RED), ("Chained (Ours)", vc, BLUE), ("Oracle true warp", vo, SLATE_DARK)]):
                 sy = py + 32 + si * 34
                 draw_text_fit(d, (1218, sy + 11), slab, 178, 15, si == 1, INK if si == 1 else MUTED, "lm")
                 bw = int((val / 100.0) * 285 * grow)
@@ -512,12 +542,15 @@ def gen_clip04(duration_s: float):
                 d.text((1418 + bw, sy + 11), f"{val:.1f}%", font=get_font(15, True), fill=col, anchor="lm")
 
         d.rounded_rectangle([1212, 578, 1768, 790], radius=8, fill=ACC_SOFT, outline=BORDER, width=2)
+        l3 = bench["trajectory_by_level"]["L3"]
+        every = {k: [100.0 * v["mean"] for lv in bench["motion_recognition"].values() for tr in lv["accuracy"].values()
+                     for v in tr[k].values()] for k in ("raw", "chained")}
         summary_lines = [
-            "SimTraj-Bench L3 Fast Camera Summary:",
-            "• Camera ATE: 56.3 -> 6.86 (1-s) -> 2.71 px (20-Hz)",
-            "• Tool Tip ATE: 48.0 -> 1.85 px (20-Hz, skill 0.96)",
-            "• Overall 6-class accuracy across all policies:",
-            "  50.0%–58.9% (Raw)  ->  83.3%–94.4% (20-Hz Chained)",
+            "SimTraj-Bench L3 (fast camera), 20-frame clips:",
+            f"• Camera ATE: {l3['cam_ate_id_px']:.1f} -> {l3['cam_ate_1s_px']:.2f} (1-s) -> {l3['cam_ate_chained_px']:.2f} px (chained)",
+            f"• Tool tip ATE: {l3['tip_ate_raw_px']:.1f} -> {l3['tip_ate_chained_px']:.2f} px (chained)",
+            "• Six-class accuracy, L2-L3 and all camera policies:",
+            f"  {min(every['raw']):.1f}%–{max(every['raw']):.1f}% (raw)  ->  {min(every['chained']):.1f}%–{max(every['chained']):.1f}% (chained)",
         ]
         for si, ln in enumerate(summary_lines):
             draw_text_fit(d, (1228, 608 + si * 37), ln, 524, 17 if si == 0 else 16, si in (0, 4), BLUE if si == 4 else INK, "lm")
@@ -526,12 +559,17 @@ def gen_clip04(duration_s: float):
 
 
 def main():
+    """Render every clip of this file, or only those named on the command line (e.g. clip02 clip04)."""
     manifest = json.loads((HERE / "build/manifest.json").read_text(encoding="utf-8"))
     durs = {s["clip"]: float(s["duration"]) + 0.5 for s in manifest["slides"] if s.get("clip")}
-    gen_clip01(durs.get("clip01_problem_entanglement", 34.0))
-    gen_clip02(durs.get("clip02_20hz_vs_1s_stabilization", 42.0))
-    gen_clip03(durs.get("clip03_organ_drift_boundary", 38.0))
-    gen_clip04(durs.get("clip04_simtraj_6patterns", 38.0))
+    for gen, clip, default in (
+        (gen_clip01, "clip01_problem_entanglement", 34.0),
+        (gen_clip02, "clip02_20hz_vs_1s_stabilization", 42.0),
+        (gen_clip03, "clip03_organ_drift_boundary", 38.0),
+        (gen_clip04, "clip04_simtraj_6patterns", 38.0),
+    ):
+        if len(sys.argv) < 2 or clip.split("_")[0] in sys.argv[1:]:
+            gen(durs.get(clip, default))
 
 
 if __name__ == "__main__":

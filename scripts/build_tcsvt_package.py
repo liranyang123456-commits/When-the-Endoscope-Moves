@@ -29,7 +29,6 @@ MAIN_FIGS = [
     "fig_qualitative.pdf",
     "fig_sota_gap.pdf",
     "fig_trajectory.pdf",
-    "fig_action_gallery.pdf",
 ]
 
 # Figures referenced exclusively by the supplementary material.
@@ -45,6 +44,7 @@ SUPP_FIGS = [
     "fig_ablation.pdf",
     "fig_robustness.pdf",
     "fig_architecture_aux.pdf",
+    "fig_action_gallery.pdf",
 ]
 
 # Main-manuscript LaTeX source (self-contained once figures are co-located).

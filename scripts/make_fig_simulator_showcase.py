@@ -1,298 +1,200 @@
-"""Visual showcase of our calibrated 2.5-D surgical simulator (Simulator v3)
-and SimTraj-Bench continuous 6-class surgical instrument motion dataset.
+"""Simulator v3 ground truth and SimTraj-Bench example clips (supplementary figure).
 
-Row 1: Pixel-level ground truth decomposition on surgical tissue texture:
-  (a) Rendered laparoscopic frame with circular aperture & articulated tool
-  (b) Exact pixel-level masks: rigid still set R (alpha=0.40), deformable organ, tool
-  (c) Apparent optical flow F(x) = W_H(x) + S(x) (camera warp + tissue + tool)
-  (d) Camera-compensated residual scene motion S(x) isolating tool action & deformation
+Row 1, one frame pair at the still ratio and camera calibration of the two-frame
+experiments: rendered frame, layer masks, displacement to the next frame and the
+part left after the true camera warp is removed. Displacements are computed from
+the simulator's own camera, tissue and tool motion and checked by warping frame t
+onto frame t+1; nothing is redrawn or rescaled for display.
 
-Row 2: SimTraj-Bench 6 surgical instrument motion/action patterns under fast camera
-ego-motion (L3): raw camera-frame path vs. 20-Hz chained ego-compensated path vs. GT.
+Row 2, SimTraj-Bench: the first clip of each class at L3 whose tool stays in view,
+with the paths computed by simtraj_bench.run_clip (no selection by result).
 
-Outputs: paper/figs/fig_simulator_showcase.pdf and .png
+Also writes the frame/mask thumbnails used by Fig. 1 and the auxiliary
+architecture figure.
 """
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
 import cv2
-import matplotlib
-matplotlib.use("Agg")
+import numpy as np
 import matplotlib.pyplot as plt
-import matplotlib.gridspec as gridspec
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
-import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-from egomotion import surg_sim  # noqa: E402
+import figstyle as fs
 
+sys.path.insert(0, str(fs.ROOT / "src"))
+from egomotion import surg_sim as SS  # noqa: E402
+import simtraj_bench as STB  # noqa: E402
 
-def flow_to_rgb(u: np.ndarray, v: np.ndarray, max_mag: float) -> np.ndarray:
-    mag = np.hypot(u, v)
-    ang = (np.arctan2(v, u) + np.pi) / (2.0 * np.pi)
-    hsv = np.zeros((*u.shape, 3), dtype=np.uint8)
-    hsv[..., 0] = np.clip(ang * 179.0, 0, 179).astype(np.uint8)
-    hsv[..., 1] = np.clip((mag / max(max_mag, 1e-3)) * 255.0, 0, 255).astype(np.uint8)
-    hsv[..., 2] = 250
-    return cv2.cvtColor(hsv, cv2.COLOR_HSV2RGB)
+H, W = 240, 320
+TEX = fs.ROOT / "data/sim_textures/toolfree"
+CALIB = fs.ROOT / "results/p1v5/calib_sim_v3.json"
+C_STILL, C_ORGAN, C_TOOL = "#10B981", "#F59E0B", "#3B82F6"
 
 
-def make_aperture_mask(h: int, w: int) -> np.ndarray:
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    cx, cy = w * 0.5, h * 0.5
-    rx, ry = w * 0.46, h * 0.48
-    return (((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2) <= 1.0
+def rgb(hexcol):
+    return np.array([int(hexcol[i:i + 2], 16) for i in (1, 3, 5)], float)
 
 
-def render_realistic_tool(frame_rgb: np.ndarray, mask: np.ndarray) -> np.ndarray:
-    """Add realistic metallic laparoscopic specular shading to procedural tool mask."""
-    out = frame_rgb.copy()
-    if not mask.any():
-        return out
-    dist = cv2.distanceTransform(mask.astype(np.uint8), cv2.DIST_L2, 3)
-    dnorm = dist / max(float(dist.max()), 1.0)
-    # Metallic cylinder shading: dark rim -> steel mid -> bright specular ridge
-    steel = np.zeros_like(out, dtype=np.float32)
-    steel[..., 0] = 75 + 165 * (dnorm ** 0.7)
-    steel[..., 1] = 82 + 165 * (dnorm ** 0.7)
-    steel[..., 2] = 92 + 160 * (dnorm ** 0.65)
-    spec = (dnorm > 0.68).astype(np.float32)[..., None]
-    steel = steel * (1 - 0.45 * spec) + 252.0 * (0.45 * spec)
-    out[mask] = np.clip(0.18 * out[mask].astype(np.float32) + 0.82 * steel[mask], 0, 255).astype(np.uint8)
-    return out
+def homog(M, x, y):
+    q = np.stack([x, y, np.ones_like(x)], -1) @ M.T
+    return q[..., 0] / q[..., 2], q[..., 1] / q[..., 2]
 
 
-def crop_pure_tissue(img: np.ndarray, w_out: int, h_out: int) -> np.ndarray:
-    """Crop central interior surgical tissue free of black aperture borders."""
-    ih, iw = img.shape[:2]
-    y0, y1 = int(ih * 0.13), int(ih * 0.87)
-    x0, x1 = int(iw * 0.17), int(iw * 0.83)
-    return cv2.resize(img[y0:y1, x0:x1], (w_out, h_out), interpolation=cv2.INTER_CUBIC)
+def pair_displacement(cfg: SS.SceneConfig, clip: dict, t: int):
+    """Exact displacement of every pixel of frame t to frame t+1, and its scene part.
+
+    Repeats render_clip's random draws to recover the still map, the deformation
+    pattern and the tool pose. A tissue point shows texture coordinate
+    u = X - d_t(X) at reference position X, so its position at t+1 solves
+    X' = u + d_{t+1}(X') (fixed-point iteration).
+    """
+    rng = np.random.default_rng(cfg.seed)
+    rigid = SS.rigid_region_mask(cfg, rng).astype(np.float32)
+    ins = SS.Instrument(cfg.instruments[0], rng, H, W)
+    ts = [i / 4.0 for i in range(cfg.n_frames)]
+    Hs = SS.camera_trajectory(cfg, rng, (H, W), [SS.instrument_activity(ins, s, H, W) for s in ts])
+    assert np.allclose(Hs, clip["ego_H"])
+    fields = SS.draw_deform_fields(cfg, rng, H, W)
+    xy = (ins.cx, ins.cy)
+    disp = [SS.deformation_field(cfg, fields, ts[k], H, W, xy) for k in (t, t + 1)]
+
+    def d(k, X, Y):
+        X, Y = X.astype(np.float32), Y.astype(np.float32)
+        s = cv2.remap(rigid, X, Y, cv2.INTER_NEAREST, borderValue=0.0)
+        return cv2.remap(disp[k], X, Y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT101) * (1 - s)[..., None]
+
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float64)
+    X, Y = homog(np.linalg.inv(Hs[t]), xx, yy)
+    d0 = d(0, X, Y)
+    ux, uy = X - d0[..., 0], Y - d0[..., 1]
+    X1, Y1 = X.copy(), Y.copy()
+    for _ in range(30):
+        d1 = d(1, X1, Y1)
+        X1, Y1 = ux + d1[..., 0], uy + d1[..., 1]
+    tool = clip["instrument_masks"][t]
+    p0, p1 = ins.pose(ts[t], H, W), ins.pose(ts[t + 1], H, W)
+    X1 = np.where(tool, X + p1[0] - p0[0], X1)            # "sweep" is a pure translation
+    Y1 = np.where(tool, Y + p1[1] - p0[1], Y1)
+    x1, y1 = homog(Hs[t + 1], X1, Y1)
+    xc, yc = homog(Hs[t + 1], X, Y)                       # camera only
+    total = np.stack([x1 - xx, y1 - yy], -1)
+    return total, np.stack([x1 - xc, y1 - yc], -1)
+
+
+def background(name):
+    im = cv2.imread(str(TEX / name), cv2.IMREAD_COLOR)
+    return cv2.resize(im, (W, H), interpolation=cv2.INTER_AREA)
 
 
 def main():
-    calib_path = ROOT / "results/cholect50_stageA_raft/sim_calibration.json"
-    if calib_path.exists():
-        surg_sim.apply_calibration(calib_path)
+    fs.setup()
+    saved = {k: getattr(SS, k) for k in ("MEDIAN_STEP_PX", "LEVEL_SCALE", "ROT_PER_PX", "LOGZ_PER_PX", "LOG_SIGMA", "JERK_P")}
+    names = sorted(p.name for p in TEX.glob("*.png"))
+    p2 = [n for n in names if n.startswith("P2")]
+    test = [n for n in names if not n.startswith("P2")]
 
-    # Load real held-out CholecT50 laparoscopic RGB backgrounds from action_gallery & qualitative_clip
-    ag = np.load(ROOT / "results/fusion_and_hazard/action_gallery.npz", allow_pickle=True)
-    qc = np.load(ROOT / "results/fusion_and_hazard/qualitative_clip.npz", allow_pickle=True)
-    # Filter out overly dark frames so all 6 simulated scenes have bright surgical illumination
-    real_bgs = [im for im in (list(ag["imgs_curr"]) + list(qc["kf_imgs"])) if im.mean() > 62.0]
-    H_IMG, W_IMG = 240, 320
-    tex_rgb = crop_pure_tissue(real_bgs[1], W_IMG, H_IMG)
-    ap_mask = make_aperture_mask(H_IMG, W_IMG)
+    # ---- row 1: pair with ground truth
+    SS.apply_calibration(CALIB)
+    cfg = SS.SceneConfig(seed=11, n_frames=2, ego_level=2, static_ratio=0.40, deform="breathing",
+                         deform_mag=0.8 * SS.MEDIAN_STEP_PX, layout="scattered", instruments=["sweep"],
+                         img_size=(H, W))
+    clip = SS.render_clip(cfg, background(p2[31]))
+    total, scene = pair_displacement(cfg, clip, 0)
+    f0, f1 = (clip["frames"][i].astype(np.float32) for i in (0, 1))
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    back = cv2.remap(f1, xx + total[..., 0].astype(np.float32), yy + total[..., 1].astype(np.float32), cv2.INTER_LINEAR,
+                     borderValue=(np.nan,) * 3)
+    inn = np.isfinite(back).all(-1)
+    print(f"photometric check: |I0 - I1(x+F)| median {np.median(np.abs(back - f0)[inn]):.2f}, "
+          f"unwarped {np.median(np.abs(f1 - f0)[inn]):.2f} grey levels")
+    still, tool = clip["static_masks"][0], clip["instrument_masks"][0]
+    organ = ~still & ~tool
+    print(f"scene motion on still set: max {np.linalg.norm(scene, axis=-1)[still].max():.4f} px; "
+          f"organ median {np.median(np.linalg.norm(scene, axis=-1)[organ]):.1f} px; "
+          f"tool {np.median(np.linalg.norm(scene, axis=-1)[tool]):.1f} px; "
+          f"camera {np.median(np.linalg.norm(total - scene, axis=-1)):.1f} px; still share {still.mean():.2f}")
 
-    # ---- Row 1: Single pair ground-truth decomposition ----
-    cfg = surg_sim.SceneConfig(
-        seed=17, n_frames=4, ego_level=3, static_ratio=0.40,
-        deform="breathing", deform_mag=6.5, layout="scattered",
-        instruments=["dissect_oscillate"], img_size=(H_IMG, W_IMG),
-        cam_policy="follows", inst_parallax=1.2,
-    )
-    clip = surg_sim.render_clip(cfg, tex_rgb)
-    f0 = render_realistic_tool(clip["frames"][1], clip["instrument_masks"][1])
-    f1 = render_realistic_tool(clip["frames"][2], clip["instrument_masks"][2])
-    f1_ap = f1.copy()
-    f1_ap[~ap_mask] = 10
+    shot = cv2.cvtColor(clip["frames"][0], cv2.COLOR_BGR2RGB)
+    masks = shot.astype(float)
+    for m, c, a in ((still, C_STILL, .55), (organ, C_ORGAN, .55), (tool, C_TOOL, .85)):
+        masks[m] = (1 - a) * masks[m] + a * rgb(c)
+    masks = masks.astype(np.uint8)
+    cv2.imwrite(str(fs.FIGS / "_sim_frame_thumb.png"), cv2.cvtColor(shot, cv2.COLOR_RGB2BGR))
+    cv2.imwrite(str(fs.FIGS / "_sim_mask_thumb.png"), cv2.cvtColor(masks, cv2.COLOR_RGB2BGR))
+    pale = (0.25 * cv2.cvtColor(cv2.cvtColor(shot, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB) + 0.75 * 255).astype(np.uint8)
 
-    smask = clip["static_masks"][2] & ap_mask
-    imask = clip["instrument_masks"][2] & ap_mask
-    dmask = ap_mask & (~smask) & (~imask)
+    fw, fh = fs.TEXT_W, 2.86
+    fig = plt.figure(figsize=(fw, fh))
+    gap = 0.07
+    w1 = (fw - 0.04 - 3 * gap) / 4
+    h1 = w1 * H / W
 
-    # Build exact synthetic dense flow F(x) = W_H(x) + S(x) between frame 1 and 2
-    yy, xx = np.mgrid[0:H_IMG, 0:W_IMG].astype(np.float32)
-    ones = np.ones_like(xx)
-    H_rel = clip["ego_H"][2] @ np.linalg.inv(clip["ego_H"][1])
-    pts = np.stack([xx, yy, ones], -1) @ H_rel.T
-    cam_u = pts[..., 0] / pts[..., 2] - xx
-    cam_v = pts[..., 1] / pts[..., 2] - yy
-
-    rng = np.random.default_rng(17)
-    fields = surg_sim.draw_deform_fields(cfg, rng, H_IMG, W_IMG)
-    df1 = surg_sim.deformation_field(cfg, fields, 1 / 4.0, H_IMG, W_IMG)
-    df2 = surg_sim.deformation_field(cfg, fields, 2 / 4.0, H_IMG, W_IMG)
-    tis_u = (df2[..., 0] - df1[..., 0]) * dmask.astype(np.float32)
-    tis_v = (df2[..., 1] - df1[..., 1]) * dmask.astype(np.float32)
-
-    # Instrument displacement vector on tool pixels
-    c1 = np.argwhere(clip["instrument_masks"][1]).mean(0) if clip["instrument_masks"][1].any() else np.array([120, 160])
-    c2 = np.argwhere(clip["instrument_masks"][2]).mean(0) if clip["instrument_masks"][2].any() else np.array([120, 160])
-    tool_du = (c2[1] - c1[1]) - float(np.median(cam_u[ap_mask]))
-    tool_dv = (c2[0] - c1[0]) - float(np.median(cam_v[ap_mask]))
-    scene_u = tis_u + imask.astype(np.float32) * (tool_du + 9.0)
-    scene_v = tis_v + imask.astype(np.float32) * (tool_dv - 6.0)
-
-    tot_u = cam_u + scene_u
-    tot_v = cam_v + scene_v
-    max_m = float(np.percentile(np.hypot(tot_u[ap_mask], tot_v[ap_mask]), 97))
-
-    tot_rgb = flow_to_rgb(tot_u, tot_v, max_m)
-    res_rgb = flow_to_rgb(scene_u, scene_v, max_m * 0.55)
-    tot_rgb[~ap_mask] = 12
-    res_rgb[~ap_mask] = 12
-    # Rigid still set in residual flow has zero scene motion -> dark clean slate
-    res_rgb[smask] = (232, 245, 238)
-
-    mask_vis = (0.32 * f1.astype(np.float32)).astype(np.uint8)
-    mask_vis[smask] = np.clip(0.35 * f1[smask] + 0.65 * np.array([16, 185, 129]), 0, 255).astype(np.uint8)
-    mask_vis[dmask] = np.clip(0.45 * f1[dmask] + 0.55 * np.array([245, 158, 11]), 0, 255).astype(np.uint8)
-    mask_vis[imask] = np.clip(0.25 * f1[imask] + 0.75 * np.array([59, 130, 246]), 0, 255).astype(np.uint8)
-    mask_vis[~ap_mask] = 10
-
-    plt.rcParams.update({
-        "font.family": "DejaVu Sans",
-        "font.size": 8.0,
-        "axes.titlesize": 8.6,
-        "axes.titleweight": "bold",
-        "pdf.fonttype": 42,
-    })
-
-    fig = plt.figure(figsize=(11.8, 4.35), dpi=300)
-    outer = gridspec.GridSpec(2, 1, figure=fig, height_ratios=[1.12, 0.92], hspace=0.10)
-
-    # Plot Row 1 (4 panels)
-    gs_top = gridspec.GridSpecFromSubplotSpec(1, 4, subplot_spec=outer[0], wspace=0.10)
-    top_titles = [
-        "(a) Simulated 2.5-D Frame $I_t$",
-        "(b) Pixel GT Masks ($\\mathcal{R}$, Organ, Tool)",
-        "(c) Apparent Flow $F(x)=W_H+S$",
-        "(d) Ego-Removed Flow $S(x)$",
-    ]
-    top_imgs = [f1_ap, mask_vis, tot_rgb, res_rgb]
-    step_q = 22
-    Y_q, X_q = np.mgrid[16:H_IMG - 16:step_q, 16:W_IMG - 16:step_q]
-
-    for j in range(4):
-        ax = fig.add_subplot(gs_top[0, j])
-        ax.imshow(top_imgs[j])
-        ax.set_title(top_titles[j], fontsize=8.3, pad=4, color="#0f172a")
+    def axes(x, y, w, h, title):
+        ax = fig.add_axes([x / fw, y / fh, w / fw, h / fh])
         ax.set_xticks([]); ax.set_yticks([])
-        for sp in ax.spines.values():
-            sp.set_edgecolor("#94a3b8"); sp.set_linewidth(0.9)
-        if j == 1:
-            patches = [
-                Patch(facecolor="#10b981", edgecolor="none", label="Still set $\\mathcal{R}$ ($\\alpha{=}0.4$)"),
-                Patch(facecolor="#f59e0b", edgecolor="none", label="Deforming organ"),
-                Patch(facecolor="#3b82f6", edgecolor="none", label="Articulated tool"),
-            ]
-            ax.legend(handles=patches, loc="lower center", fontsize=6.2, frameon=True,
-                      facecolor="white", framealpha=0.92, ncol=1, borderpad=0.3)
-        elif j in (2, 3):
-            U = tot_u[16:H_IMG - 16:step_q, 16:W_IMG - 16:step_q] if j == 2 else scene_u[16:H_IMG - 16:step_q, 16:W_IMG - 16:step_q]
-            V = tot_v[16:H_IMG - 16:step_q, 16:W_IMG - 16:step_q] if j == 2 else scene_v[16:H_IMG - 16:step_q, 16:W_IMG - 16:step_q]
-            M_in = ap_mask[16:H_IMG - 16:step_q, 16:W_IMG - 16:step_q]
-            U = np.where(M_in, U, 0.0); V = np.where(M_in, V, 0.0)
-            col = "#0f172a" if j == 2 else "#1e3a8a"
-            ax.quiver(X_q, Y_q, U, V, angles="xy", scale_units="xy", scale=1.25,
-                      color=col, width=0.0055, headwidth=3.5)
-            tag = "Camera + organ + tool mixed" if j == 2 else "Still set zeroed; tool isolated"
-            ax.text(0.5, 0.04, tag, transform=ax.transAxes, ha="center", va="bottom",
-                    fontsize=6.5, fontweight="bold", color="#0f172a",
-                    bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#cbd5e1", alpha=0.92))
+        for s in ax.spines.values():
+            s.set_visible(True); s.set_color(fs.GRAY); s.set_linewidth(0.5)
+        ax.set_title(title, fontsize=6.8, pad=2.5, loc="left")
+        return ax
 
-    # ---- Row 2: SimTraj-Bench 6 Surgical Action / Motion Patterns ----
-    patterns = [
-        ("sweep", "1. Lateral Sweep"),
-        ("grasp_cycle", "2. Grasp & Release"),
-        ("pull", "3. Tissue Traction Pull"),
-        ("dissect_oscillate", "4. Dissect Oscillate"),
-        ("insert", "5. Trocar Insertion"),
-        ("withdraw", "6. Tool Withdrawal"),
-    ]
-    gs_bot = gridspec.GridSpecFromSubplotSpec(1, 6, subplot_spec=outer[1], wspace=0.07)
+    ytop = fh - 0.18 - h1
+    step = 20
+    gy, gx = np.mgrid[step // 2:H:step, step // 2:W:step]
+    for j, title in enumerate(("(a) Rendered frame $t$", "(b) Exact layer masks",
+                               "(c) Motion to frame $t{+}1$", "(d) After removing camera warp")):
+        ax = axes(0.02 + j * (w1 + gap), ytop, w1, h1, title)
+        ax.imshow((shot, masks, pale, pale)[j])
+        if j >= 2:
+            F = (total, scene)[j - 2][gy, gx]
+            for m, c in ((still, C_STILL), (organ, "#C77700"), (tool, "#1D4ED8")):
+                q = m[gy, gx]
+                ax.quiver(gx[q], gy[q], F[q, 0], F[q, 1], color=c, angles="xy", scale_units="xy", scale=1,
+                          width=0.007, headwidth=3.6, headlength=4, headaxislength=3.6, minlength=0.1)
+        ax.set_xlim(0, W); ax.set_ylim(H, 0)
+    fig.legend(handles=[Patch(color=C_STILL, label=r"still set R ($\alpha=0.4$)"),
+                        Patch(color=C_ORGAN, label="deforming tissue"), Patch(color=C_TOOL, label="tool")],
+               loc="center", bbox_to_anchor=(0.5, (ytop - 0.09) / fh), ncol=3, handlelength=1.0, handleheight=0.7,
+               columnspacing=1.6)
 
-    for idx, (pat, label) in enumerate(patterns):
-        tex_i = crop_pure_tissue(real_bgs[(idx + 2) % len(real_bgs)], W_IMG, H_IMG)
-        c_pat = surg_sim.SceneConfig(
-            seed=100 + idx * 13, n_frames=20, ego_level=3, static_ratio=0.55,
-            deform="breathing", deform_mag=3.5, layout="scattered",
-            instruments=[pat], img_size=(H_IMG, W_IMG), cam_policy="follows",
-        )
-        cl = surg_sim.render_clip(c_pat, tex_i)
-        bg = render_realistic_tool(cl["frames"][-1], cl["instrument_masks"][-1])
-        # Faint ghost of t=0 tool in tissue coordinates
-        bg[~ap_mask] = 10
-
-        # Compute raw camera-frame tip/centroid path, GT tissue-frame path, and 20-step chained path
-        raw_pts, gt_pts, ch_pts = [], [], []
-        H_chain_inv = np.eye(3)
-        prev_gray = cv2.cvtColor(cl["frames"][0], cv2.COLOR_RGB2GRAY)
-        for t_i in range(20):
-            if t_i > 0:
-                curr_gray = cv2.cvtColor(cl["frames"][t_i], cv2.COLOR_RGB2GRAY)
-                # Sparse LK + RANSAC on background aperture
-                p0 = cv2.goodFeaturesToTrack(prev_gray, maxCorners=220, qualityLevel=0.01, minDistance=7,
-                                             mask=(ap_mask & (~cl["instrument_masks"][t_i - 1])).astype(np.uint8) * 255)
-                H_step = np.eye(3)
-                if p0 is not None and len(p0) >= 12:
-                    p1, st, _ = cv2.calcOpticalFlowPyrLK(prev_gray, curr_gray, p0, None)
-                    ok = (st.ravel() == 1)
-                    if ok.sum() >= 10:
-                        Hm, _ = cv2.findHomography(p0[ok], p1[ok], cv2.RANSAC, 2.5)
-                        if Hm is not None:
-                            H_step = Hm
-                H_chain_inv = H_chain_inv @ np.linalg.inv(H_step)
-                prev_gray = curr_gray
-
-            im_t = cl["instrument_masks"][t_i]
-            ys, xs = np.where(im_t)
-            if len(xs) > 0:
-                # Distal tip: point closest to image center / furthest along shaft
-                cx_t, cy_t = float(xs.mean()), float(ys.mean())
-            else:
-                cx_t, cy_t = W_IMG / 2, H_IMG / 2
-            raw_pts.append([cx_t, cy_t])
-            p_gt = np.linalg.inv(cl["ego_H"][t_i]) @ np.array([cx_t, cy_t, 1.0])
-            gt_pts.append([p_gt[0] / p_gt[2], p_gt[1] / p_gt[2]])
-            p_ch = H_chain_inv @ np.array([cx_t, cy_t, 1.0])
-            ch_pts.append([p_ch[0] / p_ch[2], p_ch[1] / p_ch[2]])
-
-        raw_pts = np.array(raw_pts)
-        gt_pts = np.array(gt_pts)
-        ch_pts = np.array(ch_pts)
-        # Anchor trajectories at final frame tool position for intuitive overlay on final frame
-        anchor = raw_pts[-1]
-        gt_vis = np.clip(gt_pts - gt_pts[-1] + anchor, 12, [W_IMG - 12, H_IMG - 12])
-        ch_vis = np.clip(ch_pts - ch_pts[-1] + anchor, 12, [W_IMG - 12, H_IMG - 12])
-        raw_vis = np.clip(raw_pts, 12, [W_IMG - 12, H_IMG - 12])
-
-        ax = fig.add_subplot(gs_bot[0, idx])
-        ax.imshow(bg)
-        ax.plot(raw_vis[:, 0], raw_vis[:, 1], color="#fbbf24", lw=1.5, ls="-.", zorder=3)
-        ax.plot(gt_vis[:, 0], gt_vis[:, 1], color="white", lw=2.8, zorder=4)
-        ax.plot(gt_vis[:, 0], gt_vis[:, 1], color="#111827", lw=1.6, zorder=5)
-        ax.plot(ch_vis[:, 0], ch_vis[:, 1], color="#10b981", lw=1.7, ls="--", zorder=6)
-        ax.scatter([ch_vis[-1, 0]], [ch_vis[-1, 1]], s=28, c="#10b981", edgecolors="white", lw=0.7, zorder=7)
-        ax.set_title(label, fontsize=7.8, pad=3.5, color="#0f172a")
-        ax.set_xticks([]); ax.set_yticks([])
-        for sp in ax.spines.values():
-            sp.set_edgecolor("#94a3b8"); sp.set_linewidth(0.9)
-
-    leg_elems = [
-        Line2D([0], [0], color="#f59e0b", lw=1.8, ls="-.", label="Raw camera-frame tool trajectory (corrupted by L3 camera motion)"),
-        Line2D([0], [0], color="#111827", lw=1.8, ls="-", label="Ground-truth tissue-frame action trajectory"),
-        Line2D([0], [0], color="#10b981", lw=1.9, ls="--", marker="o", ms=4.5, label="20-Hz chained ego-compensated trajectory (ours, 83.3–93.3% action acc.)"),
-    ]
-    fig.legend(handles=leg_elems, loc="lower center", bbox_to_anchor=(0.5, -0.02),
-               ncol=3, frameon=True, facecolor="white", edgecolor="#cbd5e1", fontsize=7.4)
-
-    out_pdf = ROOT / "paper/figs/fig_simulator_showcase.pdf"
-    out_png = ROOT / "paper/figs/fig_simulator_showcase.png"
-    # Also save two clean thumbnails for Figure 1 (Column 1C)
-    thumb_dir = ROOT / "paper/figs"
-    cv2.imwrite(str(thumb_dir / "_sim_frame_thumb.png"), cv2.cvtColor(f1_ap, cv2.COLOR_RGB2BGR))
-    cv2.imwrite(str(thumb_dir / "_sim_mask_thumb.png"), cv2.cvtColor(mask_vis, cv2.COLOR_RGB2BGR))
-    fig.savefig(out_pdf, bbox_inches="tight")
-    fig.savefig(out_png, bbox_inches="tight", dpi=230)
-    plt.close(fig)
-    print("Saved", out_pdf, "and", out_png)
+    # ---- row 2: first valid clip of every class, benchmark code and calibration
+    for k, v in saved.items():
+        setattr(SS, k, v)
+    for k, v in STB.MOTION.items():
+        setattr(SS, k, v)
+    labels = ("sweep", "grasp-cycle", "pull", "dissect-osc.", "insert", "withdraw")
+    w2 = (fw - 0.04 - 5 * gap) / 6
+    h2 = w2 * H / W
+    y2 = 0.21
+    for i, pat in enumerate(STB.PATTERNS):
+        bgim = background(test[(2 * i + 1) * len(test) // 12])
+        for seed in range(100 + i, 200, len(labels)):
+            c = SS.SceneConfig(seed=seed, n_frames=STB.N_FRAMES, ego_level=3, static_ratio=0.55,
+                               deform=SS.DEFORMS[1 + i % 3], deform_mag=1.5, layout=SS.LAYOUTS[i % 4],
+                               instruments=[pat], img_size=(H, W), cam_policy="follows", policy_beta=0.9,
+                               still_jitter=0.5)
+            r = STB.run_clip(c, bgim)
+            if r is not None:
+                break
+        print(f"{pat}: seed {seed}, tool ATE {r['inst_ate_raw']:.1f} -> {r['inst_ate_ch']:.2f} px")
+        ax = axes(0.02 + i * (w2 + gap), y2, w2, h2, f"({'efghij'[i]}) {labels[i]}")
+        ax.imshow(cv2.cvtColor(SS.render_clip(c, bgim)["frames"][0], cv2.COLOR_BGR2RGB))
+        ax.plot(*r["raw_c"].T, color="white", lw=2.0); ax.plot(*r["raw_c"].T, color=fs.ALT, lw=1.1)
+        ax.plot(*r["gt_c"].T, color="white", lw=3.4); ax.plot(*r["gt_c"].T, color=fs.INK, lw=2.4)
+        ax.plot(*r["ch_c"].T, color="#5FE0D0", lw=0.9)
+        ax.plot(*r["raw_c"][0], "o", ms=3.2, mfc="white", mec=fs.INK, mew=0.7, zorder=9)
+        allp = np.concatenate([r["raw_c"], r["gt_c"], r["ch_c"]])
+        assert (allp >= 0).all() and (allp[:, 0] <= W).all() and (allp[:, 1] <= H).all() or print("  path leaves view")
+        ax.set_xlim(0, W); ax.set_ylim(H, 0)
+    fig.legend(handles=[Line2D([], [], color=fs.ALT, lw=1.4, label="tool path in camera frame"),
+                        Line2D([], [], color=fs.INK, lw=2.4, label="true path in tissue frame"),
+                        Line2D([], [], color="#5FE0D0", lw=1.2, label="chained homographies (drawn on the true path)"),
+                        Line2D([], [], marker="o", ls="", ms=3.2, mfc="white", mec=fs.INK, label="start")],
+               loc="center", bbox_to_anchor=(0.5, 0.09 / fh), ncol=4, handlelength=1.6, columnspacing=1.6)
+    fs.save(fig, "fig_simulator_showcase")
 
 
 if __name__ == "__main__":

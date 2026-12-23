@@ -13,7 +13,8 @@ Fixes vs v1 (train_stillness.py):
   * the stillness mask GT is warped in the correct direction
 
 Usage (run stages in this order):
-  python p1v2.py grid  <cholect50_root> <out_dir> <calib.json>
+  python p1v2.py grid  <cholect50_root> <out_dir> <calib.json> [jitter] [tag]
+      <cholect50_root> may also be a flat StereoMIS texture folder (build_sim_textures.py)
   python p1v2.py train <cholect50_root> <out_dir> <calib.json> <variant> <seed> [steps]
   python p1v2.py eval  <cholect50_root> <out_dir> <calib.json> <variants> <seeds>
       variant in {full, guided, ego, still};  e.g. variants=full,guided,ego,still seeds=0,1,2
@@ -22,7 +23,9 @@ Outputs: <out>/grid.npz, <out>/ckpt/<variant>_s<seed>.pt,
 """
 from __future__ import annotations
 
+import functools
 import json
+import os
 import sys
 import time
 from multiprocessing import Pool
@@ -33,7 +36,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/data/egomotion/code/src")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import egomotion.surg_sim as SS  # noqa: E402
 from egomotion import stillnet  # noqa: E402
 from egomotion.stillnet import (StillNet, SimPairDataset, render_pair, random_config,  # noqa: E402
@@ -47,14 +50,25 @@ RATIOS = (0.5, 1.0)            # deformation amplitude / camera step
 NSEED = 4
 PATTERNS = stillnet.PATTERNS
 HIMG, WIMG = stillnet.HIMG, stillnet.WIMG
-BS, NW, STEPS_PER_EPOCH = 48, 12, 500
+BS, NW, STEPS_PER_EPOCH = 48, int(os.environ.get("P1_WORKERS", "12")), 500
+MICRO = int(os.environ.get("P1_MICRO", "1"))    # gradient accumulation; exact for GroupNorm networks
+
+
+def _grid_init(state, jitter, specs):
+    global SPECS, JITTER
+    stillnet.set_worker_state(state)
+    JITTER, SPECS = jitter, specs
+
+
+def _loader_init(state, _worker_id):
+    stillnet.set_worker_state(state)
 
 
 # ----------------------------------------------------------------------------- grid
 JITTER = 0.0                # residual jitter (px) of the rigid tissue for the grid being built
 
 
-PARALLAX = float(__import__("os").environ.get("P1_PARALLAX", "1.0"))
+PARALLAX = float(os.environ.get("P1_PARALLAX", "1.0"))
 
 
 def _grid_one(i: int):
@@ -78,7 +92,7 @@ def stage_grid(root: Path, out: Path, calib: Path, jitter: float = 0.0, tag: str
              for r in range(len(RATIOS)) for d in range(3) for lay in range(4) for s in range(NSEED)]
     print(f"grid: {len(SPECS)} pairs, {n} held-out textures", flush=True)
     t0 = time.time()
-    with Pool(32) as pool:
+    with Pool(NW, initializer=_grid_init, initargs=(stillnet.worker_state(), JITTER, SPECS)) as pool:
         parts = pool.map(_grid_one, range(len(SPECS)), chunksize=8)
     A = np.stack([p[0] for p in parts]); B = np.stack([p[1] for p in parts])
     TRK = np.stack([p[2] for p in parts]); OFF = np.stack([p[3] for p in parts])
@@ -111,23 +125,29 @@ def stage_train(root: Path, out: Path, calib: Path, variant: str, seed: int, ste
     for ep in range(n_ep):
         ds.epoch = ep
         dl = torch.utils.data.DataLoader(ds, batch_size=BS, shuffle=True, num_workers=NW,
-                                         drop_last=True, pin_memory=True)
+                                         drop_last=True, pin_memory=True,
+                                         worker_init_fn=functools.partial(_loader_init, stillnet.worker_state()))
         for x, still, off, disp in dl:
             x, still, off = x.to(DEV, non_blocking=True), still.to(DEV, non_blocking=True), \
                 off.to(DEV, non_blocking=True)
-            m, p = net(x)
-            loss = torch.zeros((), device=DEV)
-            parts = {}
-            if use_still:
-                w = 1 + 2 * still[:, None]
-                parts["mask"] = (F.binary_cross_entropy(m[:, None], still[:, None],
-                                                        reduction="none") * w).mean()
-                loss = loss + parts["mask"]
-            if use_ego:
-                parts["ego"] = F.l1_loss(p, off)
-                loss = loss + 5 * parts["ego"]
             opt.zero_grad(set_to_none=True)
-            loss.backward()
+            parts, preds = {}, []
+            for xc, sc, oc in zip(x.chunk(MICRO), still.chunk(MICRO), off.chunk(MICRO)):
+                f = len(xc) / len(x)
+                m, p = net(xc)
+                loss = torch.zeros((), device=DEV)
+                if use_still:
+                    w = 1 + 2 * sc[:, None]
+                    lm = (F.binary_cross_entropy(m[:, None], sc[:, None], reduction="none") * w).mean()
+                    parts["mask"] = parts.get("mask", 0) + f * lm.detach()
+                    loss = loss + lm
+                if use_ego:
+                    le = F.l1_loss(p, oc)
+                    parts["ego"] = parts.get("ego", 0) + f * le.detach()
+                    loss = loss + 5 * le
+                (f * loss).backward()
+                preds.append(p.detach())
+            p = torch.cat(preds)
             opt.step()
             step += 1
             if step % 200 == 0:
@@ -145,7 +165,9 @@ def stage_train(root: Path, out: Path, calib: Path, variant: str, seed: int, ste
     vds = SimPairDataset(1536, 777 + seed)
     errs, ious = [], []
     with torch.no_grad():
-        for x, still, off, disp in torch.utils.data.DataLoader(vds, batch_size=64, num_workers=8):
+        for x, still, off, disp in torch.utils.data.DataLoader(
+                vds, batch_size=32, num_workers=min(8, NW),
+                worker_init_fn=functools.partial(_loader_init, stillnet.worker_state())):
             m, p = net(x.to(DEV))
             errs.append(np.stack([ego_err_px(p.cpu().numpy(), off.numpy()), disp.numpy()], 1))
             if use_still:

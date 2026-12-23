@@ -4,15 +4,15 @@
 
 \subsection{Corruption--Transition Hazard Trade-Off Verification (E8)}\label{sec:e8}
 
-Having observed that constant causal EMA ($S_1$) beats trained 127-frame TCNs in E7, we test whether motion-discounted smoothing ($S_2^-$, Eq.~\eqref{eq:mema}) helps or hurts during fast motion on CholecT50. Across all 25 official single-backbone runs (15 ResNet-50, 5 ConvNeXt-T, 5 Swin-T), constant $S_1$ (no optical flow) lifts ResNet-50 instrument AP by $+3.49$~pp (95\%~CI $\pm 0.37$; $89.00\to92.49\%$, 5/5 folds, $t=26.04, p=1.29\times10^{-5}$; 47/50 videos, $p=5.0\times10^{-5}$), with Q5 gains of $+5.4$~pp ($+2.1$ in Q1), restoring slender tools in Q5 near Q1 ROC-AUC (\texttt{scissors} $.907\to.969$ vs.~$.962$). ConvNeXt-T rises $+2.37$~pp (95\%~CI $\pm 0.41$; $94.73\%$, $p=8.47\times10^{-5}$) and Swin-T $+2.53$~pp (95\%~CI $\pm 0.70$; $94.34\%$, $p=5.66\times10^{-4}$).
+We test whether motion-discounted smoothing ($S_2^-$, Eq.~\eqref{eq:mema}) helps or hurts during fast motion on CholecT50. Across all 25 official single-backbone runs (15 ResNet-50, 5 ConvNeXt-T, 5 Swin-T), constant $S_1$ (no optical flow) lifts ResNet-50 instrument AP by $+3.49$~pp (95\%~CI $\pm 0.37$; $89.00\to92.49\%$, 5/5 folds, $t=26.04, p=1.29\times10^{-5}$; 47/50 videos, $p=5.0\times10^{-5}$), with Q5 gains of $+5.4$~pp ($+2.1$ in Q1), restoring slender tools in Q5 near Q1 ROC-AUC (\texttt{scissors} $.907\to.969$ vs.~$.962$). ConvNeXt-T rises $+2.37$~pp (95\%~CI $\pm 0.41$; $94.73\%$, $p=8.47\times10^{-5}$) and Swin-T $+2.53$~pp (95\%~CI $\pm 0.70$; $94.34\%$, $p=5.66\times10^{-4}$).
 
-Motion-discounted $S_2^-$ instead trails $S_1$ ($-0.14$~pp on R50, 1/5 folds, $p=0.045$; $-0.12$ on Swin-T, $p=3.0\times10^{-4}$; $+0.02$ on CNX-T, $p=0.72$), pushing validation-tuned $m_0$ to 90--200~px, which disables discounting. Table~\ref{tab:prop3} explains why via Proposition~3: from Q1 to Q5 the any-instrument flip probability rises \textbf{$5.32\times$} and the transition hazard $\delta^2(m)$ \textbf{$5.54\times$}, whereas single-frame squared error $\sigma^2(m)$ rises only \textbf{$1.48\times$--$1.64\times$}, so the optimal causal gain $a_t^*(m)$ of~\eqref{eq:optgain} increases monotonically with motion for all three families. Forcing $m_0=30$~px moves $a_t$ opposite to $a_t^*(m)$, collapsing Q5 transition AP by 17.6--20.0~pp across single backbones ($-21.8$~pp on the fused \texttt{M5} stream below) and degrading stationary Q5 frames by locking stale pre-burst states (Supplementary Fig.~S8c).
+Motion-discounted $S_2^-$ instead trails $S_1$ ($-0.14$~pp on R50, 1/5 folds, $p=0.045$; $-0.12$ on Swin-T, $p=3.0\times10^{-4}$; $+0.02$ on CNX-T, $p=0.72$), pushing validation-tuned $m_0$ to 90--200~px, which disables discounting. Table~\ref{tab:prop3} explains why via Proposition~3: from Q1 to Q5 the any-instrument flip probability rises \textbf{$5.32\times$} and the transition hazard $\delta^2(m)$ \textbf{$5.54\times$}, whereas single-frame squared error $\sigma^2(m)$ rises only \textbf{$1.48\times$--$1.64\times$}, so the optimal causal gain $a_t^*(m)$ of~\eqref{eq:optgain} increases monotonically with motion for all three families. Forcing $m_0=30$~px moves $a_t$ opposite to $a_t^*(m)$, collapsing Q5 transition AP by 17.6--20.0~pp across single backbones ($-21.8$~pp on the fused \texttt{M5} stream below) and locking stale pre-burst states on stationary Q5 frames (Fig.~S8c).
 
 \begin{table*}[!t]
 \centering
 \caption{Empirical Hazard--Noise Trade-Off Across RAFT Motion Quintiles Q1--Q5 on CholecT50 (Eq.~\eqref{eq:optgain}). Transition Hazard $\delta^2(m)$ Rises $5.54\times$ vs.~$1.48\times$--$1.64\times$ for $\sigma^2(m)$, Driving Optimal Causal Gain $a_t^*(m)$ Upward.}
 \label{tab:prop3}
-\renewcommand{\arraystretch}{0.76}
+\renewcommand{\arraystretch}{0.85}
 \setlength{\tabcolsep}{3.0pt}
 \scriptsize
 \resizebox{\textwidth}{!}{%
@@ -33,17 +33,17 @@ Q5/Q1 & $10.6\times$ & $5.32\times$ & $5.54\times$ & $1.48\times$ & $1.44\times$
 \end{tabular}}
 \end{table*}
 
-\subsection{Heterogeneous MAF Fusion, Ablations, and SOTA Comparison (E9)}\label{sec:e9}
+\subsection{Heterogeneous MAF Fusion, Ablations, and SOTA (E9)}\label{sec:e9}
 
-\emph{Cross-architecture drop and diversity.} Having verified that constant gain avoids transition lag on single backbones, we test whether stronger encoders eliminate the Q1$\to$Q5 drop or whether multi-family fusion is required. Upgrading from ResNet-50 (89.00\% I) to ConvNeXt-T (92.36\%) or Swin-T (91.81\%) leaves the Q1$\to$Q5 drop intact (8.5 and 9.5~pp pooled I; Sec.~\ref{sec:e5}). Yet pairwise residual correlations stay moderate ($\rho_{kl}=0.78$--$0.82$), leaving \textbf{43.6\%} of frame-class errors unique to one family (Supplementary Fig.~S5) and satisfying Proposition~2 (Eq.~\eqref{eq:ens-var}). Under an equal 3-model budget, heterogeneous \textbf{MAF (\texttt{M3})} beats 3-seed ResNet-50 on 5/5 folds by $+1.41$~pp online ($p=0.0083$), $+1.30$~pp offline ($p=0.0303$), and $+4.37$~pp online verb AP ($p=0.0064$). Tests of \texttt{M5} against ConvNeXt-T+EMA, Swin-T+EMA, and its own online mode agree in sign ($+0.48$ to $+0.87$~pp; video-level $p\le0.021$), although fold-level tests are not significant ($p=0.058$--$0.085$; Supplementary Table~S8).
+\emph{Cross-architecture drop and diversity.} We test whether stronger encoders eliminate the Q1$\to$Q5 drop or whether multi-family fusion is required. Upgrading from ResNet-50 (89.00\% I) to ConvNeXt-T (92.36\%) or Swin-T (91.81\%) leaves the Q1$\to$Q5 drop intact (8.5 and 9.5~pp pooled I; Sec.~\ref{sec:e5}). Yet pairwise residual correlations stay moderate ($\rho_{kl}=0.78$--$0.82$), leaving \textbf{43.6\%} of frame-class errors unique to one family (Supplementary Fig.~S5) and satisfying Proposition~2 (Eq.~\eqref{eq:ens-var}). Under an equal 3-model budget, heterogeneous \textbf{MAF (\texttt{M3})} beats 3-seed ResNet-50 on 5/5 folds by $+1.41$~pp online ($p=0.0083$), $+1.30$~pp offline ($p=0.0303$), and $+4.37$~pp online verb AP ($p=0.0064$). Tests of \texttt{M5} against ConvNeXt-T+EMA, Swin-T+EMA, and its own online mode agree in sign ($+0.48$ to $+0.87$~pp; video-level $p\le0.021$), although fold-level tests are not significant ($p=0.058$--$0.085$; Supplementary Table~S8).
 
-\emph{Temporal filters, neural decoders, calibration, and speed.} Table~\ref{tab:ablation_main} reports the internal ablations and Table~\ref{tab:neural_main} the decoder comparison; per-fold details appear in Supplementary Table~S9 and Fig.~S9. On the \texttt{M5} stream: (i)~\emph{operators}: uniform probability, geometric logit pooling, temperature scaling, and simplex weights agree within 0.2--0.6~pp, beating max pooling and rank averaging; (ii)~\emph{filters}: forcing $S_2^-$ ($m_0=30$~px) drops Q5 transition AP from 76.65\% ($S_1$) to \textbf{54.84\%}, whereas reversing the sign via \emph{Hazard Boost} ($S_2^+$) raises it to \textbf{81.86\%}, and zero-phase \texttt{bi-EMA} peaks at \textbf{91.91\%} Q5 (flat plateau over $a\in[0.20,0.55]$ within 0.3~pp); (iii)~\emph{neural sequence/graph decoders} (trained leak-free on identical 3-family streams): two-stage MS-TCN collapses to 82--84\% I, while Causal GRU, BiGRU, Bi-Transformer, and standalone RTAD plateau near 94\% I, all trailing \texttt{M2/M3/M5} by 3.2--5.4~pp $\mathrm{AP}_{IVT}$; (iv)~\emph{calibration on Q5}: instrument Brier drops 28.2\% and verb 15-bin ECE drops 83.8\%, \emph{whereas instrument Q5 ECE is lowest for single-frame fusion} (0.0080) and rises under temporal smoothing, reflecting transition-boundary probability softening; and (v)~\emph{A100 batch-1 \texttt{bf16} latency ($448^2$)}: \textbf{MAF-Lite (\texttt{M2})} runs at \textbf{45.0~FPS} (55.5M), \textbf{MAF (\texttt{M3})} at \textbf{33.3~FPS} (79.3M), and \textbf{MAF-Full (\texttt{M5})} at \textbf{21.9~FPS} (126.9M), with EMA/\texttt{hCal} adding $<0.01$~ms. A unified \texttt{M3} re-evaluation reproduces the same filter ordering (Q5 transition AP 55.59/77.95/82.22/83.79\% for $S_2^-$/$S_1$/$S_2^+$/MS \texttt{bi-EMA}; verb ECE $0.0172{\to}0.0053$).
+\emph{Temporal filters, neural decoders, calibration, and speed.} Table~\ref{tab:ablation_main} reports the internal ablations and Table~\ref{tab:neural_main} the decoder comparison; per-fold details appear in Supplementary Table~S9 and Fig.~S9. On the \texttt{M5} stream: (i)~\emph{operators}: uniform probability, geometric logit pooling, temperature scaling, and simplex weights agree within 0.2--0.6~pp, beating max pooling and rank averaging; (ii)~\emph{filters}: forcing $S_2^-$ ($m_0=30$~px) drops Q5 transition AP from 76.65\% ($S_1$) to \textbf{54.84\%}, whereas reversing the sign via \emph{Hazard Boost} ($S_2^+$) raises it to \textbf{81.86\%}, still below unsmoothed single-frame fusion (84.22\%), so causal smoothing trades transition AP for stationary AP; zero-phase \texttt{bi-EMA} peaks at \textbf{91.91\%} Q5 (overall AP varies by 0.3~pp over $a\in[0.20,0.50]$, whereas online EMA needs $a\ge0.3$); (iii)~\emph{neural sequence/graph decoders} (trained leak-free on identical 3-family streams): two-stage MS-TCN collapses to 82--84\% I, while Causal GRU, BiGRU, Bi-Transformer, and standalone RTAD plateau near 94\% I, all trailing \texttt{M2/M3/M5} by 3.2--5.4~pp $\mathrm{AP}_{IVT}$; (iv)~\emph{calibration on Q5}: relative to ResNet-50, instrument Brier drops 28.2\% and verb 15-bin ECE 83.0\%, \emph{whereas instrument Q5 ECE is lowest for single-frame fusion} (0.0080) and rises under temporal smoothing, reflecting transition-boundary probability softening; and (v)~\emph{A100 batch-1 \texttt{bf16} latency ($448^2$)}: \textbf{MAF-Lite (\texttt{M2})} runs at \textbf{45.0~FPS} (55.5M), \textbf{MAF (\texttt{M3})} at \textbf{33.3~FPS} (79.3M), and \textbf{MAF-Full (\texttt{M5})} at \textbf{21.9~FPS} (126.9M), with EMA/\texttt{hCal} adding $<0.01$~ms. \texttt{M3} reproduces the filter ordering (Supplementary Fig.~S9).
 
 \begin{table*}[!t]
 \centering
 \caption{Internal Ablations of MAF on CholecT50 (Official 5-Fold CV, Leak-Free Validation Tuning). AP in \% ($\uparrow$); Brier and 15-Bin ECE on Q5 ($>$58.3~px/s) Frames ($\downarrow$). Block~(B) Evaluates Validation-Weighted \texttt{M5} Without \texttt{hCal}. Subset \texttt{M2/M3} Rows Use \texttt{prob-only} \texttt{hCal} (Unified: 40.34\%/38.97\%); \texttt{M5} Rows Use Unified \texttt{hCal} (39.61\% vs.~39.58\% \texttt{prob-only}). Best per Block in Bold.}
 \label{tab:ablation_main}
-\renewcommand{\arraystretch}{0.73}
+\renewcommand{\arraystretch}{0.85}
 \setlength{\tabcolsep}{2.6pt}
 \scriptsize
 \resizebox{\textwidth}{!}{%
@@ -53,21 +53,21 @@ Q5/Q1 & $10.6\times$ & $5.32\times$ & $5.54\times$ & $1.48\times$ & $1.44\times$
 \cmidrule(lr){1-7}\cmidrule(lr){8-14}
 Configuration & $M$ & $\mathrm{AP}_I$ & $\mathrm{AP}_V$ & $\mathrm{AP}_T$ & $\mathrm{AP}_{IVT}$ & Q5 $I$ & Filter & Mode & $\mathrm{AP}_I$ & $\mathrm{AP}_V$ & Q5 all & Q5 trans. & Q5 stat.\\
 \midrule
-ResNet-50 (1 seed) & 1 & 93.89 & 66.60 & 45.68 & 34.87 & 88.11 & Single-frame fused & 1-f & 93.34 & 68.45 & 86.97 & 84.22 & 87.63\\
+ResNet-50 (1 seed) & 1 & 93.89 & 66.60 & 45.68 & 34.87 & 88.11 & Single-frame fused & 1-f & 93.34 & 68.45 & 86.97 & \textbf{84.22} & 87.63\\
 3$\times$ResNet-50 (homog.) & 3 & 94.62 & 68.00 & 47.96 & 34.71 & 90.21 & Motion-disc.\ $S_2^-$ ($m_0{=}30$) & On & 91.80 & 68.10 & 78.17 & 54.84 & 83.28\\
 ConvNeXt-T (1 seed) & 1 & 95.42 & 71.24 & 51.79 & 38.36 & 91.30 & Causal median & On & 92.73 & 68.62 & 85.22 & 59.33 & 90.57\\
 Swin-T (1 seed) & 1 & 95.29 & 70.74 & 49.84 & 40.02 & 90.63 & Causal boxcar & On & 94.98 & 69.91 & 89.58 & 71.25 & 92.43\\
 MAF-Lite (\texttt{M2}, C+S) & 2 & 95.88 & 71.77 & 52.87 & \textbf{40.38} & 91.44 & Causal EMA $S_1$ (Ours) & On & 95.31 & 70.70 & 90.05 & 76.65 & 92.45\\
 MAF (\texttt{M3}, R+C+S) & 3 & 95.92 & \textbf{72.05} & 52.09 & 38.96 & \textbf{91.47} & Hazard boost $S_2^+$ (Ours) & On & 95.35 & 70.32 & 90.09 & 81.86 & 91.71\\
 MAF-Full (\texttt{M5}) & 5 & \textbf{95.93} & 71.87 & \textbf{52.99} & 39.61 & 91.45 & Offline Gaussian & Off & 95.78 & \textbf{71.98} & 91.25 & 81.74 & 93.05\\
- & & & & & & & bi-EMA (Ours) & Off & \textbf{96.10} & \textbf{71.98} & \textbf{91.91} & \textbf{84.03} & \textbf{93.39}\\
+ & & & & & & & bi-EMA (Ours) & Off & \textbf{96.10} & \textbf{71.98} & \textbf{91.91} & 84.03 & \textbf{93.39}\\
 \cmidrule(lr){1-7}\cmidrule(lr){8-14}
 \multicolumn{7}{l}{\emph{Fusion operators on MAF-Full Offline}} & Recognizer & Mode & $I$ Brier & $I$ ECE & $V$ Brier & $V$ ECE & All $I$ Brier\\
 Uniform probability & -- & \textbf{96.02} & \textbf{72.45} & 52.84 & 39.37 & -- & ResNet-50 & 1-f & 0.0389 & 0.0207 & 0.0508 & 0.0298 & 0.0314\\
 Geometric logit pool & -- & 95.92 & 71.63 & 53.29 & \textbf{40.26} & -- & ConvNeXt-T & 1-f & 0.0334 & 0.0175 & 0.0466 & 0.0277 & 0.0256\\
 Temperature-calibrated & val $T$ & 95.97 & 72.07 & \textbf{53.70} & 39.05 & -- & Swin-T & 1-f & 0.0343 & 0.0208 & 0.0476 & 0.0312 & 0.0264\\
 Max pooling & -- & 95.43 & 71.50 & 51.09 & 37.57 & -- & MAF (fused) & 1-f & 0.0300 & \textbf{0.0080} & 0.0423 & 0.0152 & 0.0229\\
-Rank averaging & -- & 94.04 & 69.22 & 51.18 & 34.25 & -- & MAF-Online & On & 0.0283 & 0.0146 & 0.0393 & 0.0055 & \textbf{0.0212}\\
+Rank averaging & -- & 94.04 & 69.22 & 51.19 & 34.25 & -- & MAF-Online & On & 0.0283 & 0.0146 & 0.0393 & 0.0055 & \textbf{0.0212}\\
 Simplex weights (default) & val $\mathbf{w}$ & 95.93 & 71.87 & 52.99 & 39.61 & -- & MAF-Offline & Off & \textbf{0.0279} & 0.0231 & \textbf{0.0389} & \textbf{0.0051} & 0.0214\\
 \bottomrule
 \end{tabular}}
@@ -77,7 +77,7 @@ Simplex weights (default) & val $\mathbf{w}$ & 95.93 & 71.87 & 52.99 & 39.61 & -
 \centering
 \caption{MAF vs.~Trained Neural Sequence/Graph Decoders on Identical 3-Backbone Streams (5-Fold CV Video-Wise AP \%, $\uparrow$).}
 \label{tab:neural_main}
-\renewcommand{\arraystretch}{0.73}
+\renewcommand{\arraystretch}{0.85}
 \setlength{\tabcolsep}{2.2pt}
 \scriptsize
 \resizebox{\linewidth}{!}{%
@@ -102,29 +102,22 @@ MAF-Lite (\texttt{M2}) & Off & 95.88 & 71.77 & \textbf{40.38} & 96.42 & \textbf{
 \end{tabular}}
 \end{table}
 
-\emph{Qualitative burst timeline.} To inspect whether the quantitative gains hold frame by frame during real camera pans, Fig.~\ref{fig:qualitative} follows a 45-s Fold-1 sequence (\texttt{VID02}) across repeated Q5 camera bursts ($>$58.3~px/s) around \texttt{scissors}/\texttt{cut} withdrawal and re-insertion. Single-frame ResNet-50 drops out during pans and discounted EMA lags boundaries; MAF-Online and MAF-Offline (\texttt{M3}) stay stable across bursts (six-action gallery in Fig.~\ref{fig:gallery}).
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=\textwidth]{fig_action_gallery.pdf}
-\caption{Six surgical action verbs under camera ego-motion on CholecT50: single-frame predictions vs.~MAF-Full Offline (\texttt{M5}). Each panel pairs a high-motion frame with per-verb probabilities.}
-\label{fig:gallery}
-\end{figure*}
+\emph{Qualitative burst timeline.} Fig.~\ref{fig:qualitative} follows a 45-s Fold-1 sequence (\texttt{VID02}) across repeated Q5 camera bursts ($>$58.3~px/s) around \texttt{scissors}/\texttt{cut} withdrawal and re-insertion. At a 0.5 threshold, \texttt{scissors} presence is correct in 82\%/87\% of the frames for MAF-Online/Offline (\texttt{M3}), against 62\% for single-frame ResNet-50, which drops out during pans, and 62\% for discounted EMA, which lags boundaries. The remaining MAF errors fall at the clip start and within 2~s of a withdrawal or re-insertion (six more actions in Supplementary Fig.~S12).
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.73\columnwidth]{fig_qualitative.pdf}
-\caption{45-s CholecT50 sequence (\texttt{VID02}, f1331--1375, Fold-1; red: Q5 $>$58.3~px/s). \textbf{(a)}~RAFT flow. \textbf{(b)}~\texttt{scissors} and \textbf{(c)}~\texttt{cut} probabilities. MAF-Online/Offline (\texttt{M3}) stay stable across bursts.}
+\includegraphics[width=\columnwidth]{fig_qualitative.pdf}
+\caption{45-s CholecT50 sequence (\texttt{VID02}, f1331--1375, Fold-1; red: Q5 $>$58.3~px/s). \textbf{(a)}~RAFT flow. \textbf{(b)}~\texttt{scissors} and \textbf{(c)}~\texttt{cut} probabilities. MAF (\texttt{M3}) bridges most single-frame dropouts but reacts late at tool changes.}
 \label{fig:qualitative}
 \end{figure}
 
-\emph{Fair SOTA comparison (Tables~\ref{tab:sota}, \ref{tab:sota_t45}, Fig.~\ref{fig:sota_gap}).} We rank only on the official 5-fold video-wise split and list single hold-out splits (RDV/Challenge) separately in Table~\ref{tab:sota}. \textbf{Online causal streaming:} MAF leads \emph{all six metrics} on both benchmarks against published frame-causal baselines; \texttt{M5+R} reaches 95.4\%/96.0\% instrument AP on CholecT50/CholecT45 ($+2.8$~pp over DiffTriplet-RDV, $+4.8$~pp over TDN), and the 45-FPS \texttt{M2} reaches 39.0\%/40.1\% $\mathrm{AP}_{IVT}$. Zou~\emph{et~al.}~\cite{zou2025correlations}, whose abstract reports banded causal masks, are marked separately. \textbf{Offline mode:} On CholecT50, MAF leads $\mathrm{AP}_I$ (96.0\% vs.~95.3\%), $\mathrm{AP}_V$, $\mathrm{AP}_{IV}$, and $\mathrm{AP}_{IVT}$, ties $\mathrm{AP}_T$, and trails DiffTriplet-SDSwin on $\mathrm{AP}_{IT}$ by 0.4~pp; the 42.5\% $\mathrm{AP}_{IVT}$ of Triplet Correlations uses the Challenge split and is not comparable. On CholecT45, MAF leads $\mathrm{AP}_I$ (96.6\% vs.~95.7\% TRCoRSurg) and $\mathrm{AP}_T$; with Tiny encoders, \texttt{M2} (41.7\% $\mathrm{AP}_{IVT}$) matches Swin-B MoeCo-B and CurConMix-B+(384) and exceeds MoeCo-T, TERL-Ens, TRCoRSurg, MEJO-B, and Zou~\emph{et~al.}, but trails Swin-B/L ensembles on $\mathrm{AP}_V$, $\mathrm{AP}_{IV}$, $\mathrm{AP}_{IT}$, and $\mathrm{AP}_{IVT}$ by 0.5--1.7~pp (e.g., 41.7\% vs.~43.4\% CurConMix-Ens+).
+\emph{Comparison on official folds (Tables~\ref{tab:sota}, \ref{tab:sota_t45}, Fig.~\ref{fig:sota_gap}).} We rank only on the official 5-fold video-wise split and list single hold-out splits (RDV/Challenge) separately in Table~\ref{tab:sota}. Mode labels follow each method's inference: DiffTriplet reports its main results with a causal model~\cite{difftriplet2024}, TRCoRSurg attends to a memory of past frames~\cite{li2026trcorsurg}, and SelfD and CurConMix are frame-wise. \textbf{Online causal streaming:} MAF is on par with the best tabulated online instrument AP. \texttt{M5+R} reaches 95.4\%/96.0\% on CholecT50/CholecT45 against 95.3\% (DiffTriplet-SDSwin) and 95.7\% (TRCoRSurg), margins well inside the 1.4--1.7~pp fold spread, and the 45-FPS \texttt{M2} reaches 95.3\%/95.8\%. MAF also leads $\mathrm{AP}_V$ on CholecT50 and $\mathrm{AP}_T$, $\mathrm{AP}_{IV}$, and $\mathrm{AP}_{IT}$ on CholecT45 by 0.2--0.6~pp. It trails DiffTriplet-SDSwin on the other four CholecT50 metrics by 0.4--1.5~pp ($\mathrm{AP}_{IVT}$: 39.0\% vs.~40.3\%) and TRCoRSurg on CholecT45 $\mathrm{AP}_V$ ($-1.2$~pp) and $\mathrm{AP}_{IVT}$ (40.1\% vs.~40.9\%). Zou~\emph{et~al.}~\cite{zou2025correlations}, whose abstract reports banded causal masks, are marked separately. \textbf{Offline mode} (against prior methods of either mode): On CholecT50, MAF leads $\mathrm{AP}_I$ (96.0\% vs.~95.3\%), $\mathrm{AP}_V$, $\mathrm{AP}_{IV}$, and $\mathrm{AP}_{IVT}$, ties $\mathrm{AP}_T$ (53.1\%; 53.8\% with logit pooling), and trails DiffTriplet-SDSwin on $\mathrm{AP}_{IT}$ by 0.4~pp; the 42.5\% $\mathrm{AP}_{IVT}$ of Triplet Correlations uses the Challenge split and is not comparable. On CholecT45, MAF leads $\mathrm{AP}_I$ (96.6\% vs.~95.7\% TRCoRSurg) and $\mathrm{AP}_T$; with Tiny encoders, \texttt{M2} (41.7\% $\mathrm{AP}_{IVT}$) matches Swin-B MoeCo-B and CurConMix-B+(384) but trails Swin-B/L ensembles on $\mathrm{AP}_V$, $\mathrm{AP}_{IV}$, $\mathrm{AP}_{IT}$, and $\mathrm{AP}_{IVT}$ by 0.5--1.7~pp (e.g., 41.7\% vs.~43.4\% CurConMix-Ens+). \textbf{Recent preprints} (not tabulated) report higher triplet AP on the same folds. On CholecT45 online, SPIRIT-TS~\cite{spirit2026} ties our $\mathrm{AP}_I$ (96.0\%) and leads $\mathrm{AP}_{IVT}$ (43.7\% vs.~40.1\%), $\mathrm{AP}_V$, $\mathrm{AP}_{IV}$, and $\mathrm{AP}_{IT}$; its re-implementation in~\cite{stride2026} reaches 94.6\% $\mathrm{AP}_I$ and 41.3\% $\mathrm{AP}_{IVT}$ on CholecT50 (ours: 95.4\%/39.0\%). Offline, STRIDE on TrackMAE features~\cite{stride2026} reaches 43.0\%/45.1\% $\mathrm{AP}_{IVT}$ (ours: 40.4\%/41.7\%) with lower $\mathrm{AP}_I$ (93.4\%/93.2\%).
 
 \begin{table*}[!t]
 \centering
-\caption{Fair SOTA Comparison on \textbf{CholecT50} (Official 5-Fold CV, Video-Wise AP \%, $\uparrow$; Non-Comparable Splits Segregated). Budget Column Lists Model Count $M$ (\texttt{M2}=55.5M/45.0~FPS, \texttt{M3}=79.3M/33.3~FPS, \texttt{M5}=126.9M/21.9~FPS).}
+\caption{Comparison on \textbf{CholecT50} (Official 5-Fold CV, Video-Wise AP \%, $\uparrow$; Non-Comparable Splits Segregated). Bold: Best Within Each MAF Block, and Prior Values Above All MAF Rows. Budget Column Lists Model Count $M$ (\texttt{M2}=55.5M/45.0~FPS, \texttt{M3}=79.3M/33.3~FPS, \texttt{M5}=126.9M/21.9~FPS).}
 \label{tab:sota}
-\renewcommand{\arraystretch}{0.61}
+\renewcommand{\arraystretch}{0.82}
 \setlength{\tabcolsep}{2.4pt}
 \scriptsize
 \resizebox{\textwidth}{!}{%
@@ -132,13 +125,13 @@ MAF-Lite (\texttt{M2}) & Off & 95.88 & 71.77 & \textbf{40.38} & 96.42 & \textbf{
 \toprule
 Method & Backbone & $M$ & Mode & $\mathrm{AP}_I$ & $\mathrm{AP}_V$ & $\mathrm{AP}_T$ & $\mathrm{AP}_{IV}$ & $\mathrm{AP}_{IT}$ & $\mathrm{AP}_{IVT}$ & Q5 $I$\\
 \midrule
-\multicolumn{11}{l}{\emph{Published methods on official CholecT50 5-fold CV}}\\
-Tripnet~\cite{cholectriplet2021,nwoye2022splits} & R18 & -- & On (1-f) & 89.1{\tiny$\pm$1.7} & 58.8{\tiny$\pm$3.1} & 38.4{\tiny$\pm$1.3} & 32.7{\tiny$\pm$2.4} & 29.0{\tiny$\pm$0.8} & 25.3{\tiny$\pm$2.4} & --\\
-Attention Tripnet~\cite{nwoye2022splits} & R18 & -- & On (1-f) & 88.7{\tiny$\pm$1.3} & 61.1{\tiny$\pm$2.0} & 40.7{\tiny$\pm$3.2} & 33.1{\tiny$\pm$2.7} & 30.3{\tiny$\pm$1.6} & 27.2{\tiny$\pm$2.9} & --\\
-Rendezvous~\cite{rendezvous2022,nwoye2022splits} & R18 & -- & On (1-f) & 89.4{\tiny$\pm$2.0} & 60.4{\tiny$\pm$2.8} & 40.3{\tiny$\pm$2.2} & 34.5{\tiny$\pm$2.8} & 31.8{\tiny$\pm$1.0} & 29.4{\tiny$\pm$2.5} & --\\
-DiffTriplet (RDV)~\cite{difftriplet2024} & R18 & -- & On causal & 92.6{\tiny$\pm$1.7} & 66.2{\tiny$\pm$2.1} & 45.0{\tiny$\pm$2.1} & 42.5{\tiny$\pm$4.3} & 42.4{\tiny$\pm$1.3} & 35.1{\tiny$\pm$2.7} & --\\
-DiffTriplet (RDV)~\cite{difftriplet2024} & R18 & -- & Off (diff.) & 94.0{\tiny$\pm$1.1} & 68.2{\tiny$\pm$2.2} & 46.3{\tiny$\pm$3.0} & 44.9{\tiny$\pm$4.8} & 44.7{\tiny$\pm$2.1} & 37.2{\tiny$\pm$3.7} & --\\
-DiffTriplet (SDSwin)~\cite{difftriplet2024} & SDSwin & -- & Off (diff.) & 95.3{\tiny$\pm$1.4} & 70.9{\tiny$\pm$0.8} & 53.1{\tiny$\pm$2.6} & 46.4{\tiny$\pm$4.1} & \textbf{48.2}{\tiny$\pm$1.8} & 40.3{\tiny$\pm$2.5} & --\\
+\multicolumn{11}{l}{\emph{Prior methods on official CholecT50 5-fold CV}}\\
+Tripnet~\cite{cholectriplet2021,nwoye2022splits} & R18 & -- & On (1-f) & 89.1\sd{1.7} & 58.8\sd{3.1} & 38.4\sd{1.3} & 32.7\sd{2.4} & 29.0\sd{0.8} & 25.3\sd{2.4} & --\\
+Attention Tripnet~\cite{nwoye2022splits} & R18 & -- & On (1-f) & 88.7\sd{1.3} & 61.1\sd{2.0} & 40.7\sd{3.2} & 33.1\sd{2.7} & 30.3\sd{1.6} & 27.2\sd{2.9} & --\\
+Rendezvous~\cite{rendezvous2022,nwoye2022splits} & R18 & -- & On (1-f) & 89.4\sd{2.0} & 60.4\sd{2.8} & 40.3\sd{2.2} & 34.5\sd{2.8} & 31.8\sd{1.0} & 29.4\sd{2.5} & --\\
+DiffTriplet (RDV)~\cite{difftriplet2024} & R18 & -- & On causal & 92.6\sd{1.7} & 66.2\sd{2.1} & 45.0\sd{2.1} & 42.5\sd{4.3} & 42.4\sd{1.3} & 35.1\sd{2.7} & --\\
+DiffTriplet (RDV)~\cite{difftriplet2024} & R18 & -- & Off (diff.) & 94.0\sd{1.1} & 68.2\sd{2.2} & 46.3\sd{3.0} & 44.9\sd{4.8} & 44.7\sd{2.1} & 37.2\sd{3.7} & --\\
+DiffTriplet (SDSwin)~\cite{difftriplet2024} & SDSwin & -- & On causal & 95.3\sd{1.4} & 70.9\sd{0.8} & 53.1\sd{2.6} & 46.4\sd{4.1} & \textbf{48.2}\sd{1.8} & 40.3\sd{2.5} & --\\
 \midrule
 \multicolumn{11}{l}{\emph{Segregated non-comparable single hold-out splits (not ranked directly)}}\\
 Forest GCN~\cite{xi2022forestgcn} & R18+GCN & -- & RDV split & 93.1 & 60.1 & 40.2 & 36.2 & 37.5 & 36.7 & --\\
@@ -148,30 +141,30 @@ MT4MTL-KD~\cite{mt4mtlkd2024} & Multi-Tchr & -- & Challenge & 86.8 & 57.5 & 46.3
 Triplet Correlations~\cite{zou2025correlations} & Trans.+GCN & -- & Challenge & -- & -- & -- & -- & -- & 42.5 & --\\
 \midrule
 \multicolumn{11}{l}{\emph{Proposed MAF baselines and streaming models (official 5-fold CV, zero future frames)}}\\
-ResNet-50 (1-f, 15 runs) & R50 & 1 & On (1-f) & 89.0{\tiny$\pm$1.9} & 61.1{\tiny$\pm$1.4} & 41.0{\tiny$\pm$2.3} & 34.7{\tiny$\pm$3.1} & 32.5{\tiny$\pm$1.0} & 25.3{\tiny$\pm$1.9} & 80.7\\
-ConvNeXt-T $+$ EMA & CNX-T & 1 & On causal & 94.7{\tiny$\pm$1.5} & 69.0{\tiny$\pm$1.4} & 49.9{\tiny$\pm$4.4} & 41.5{\tiny$\pm$4.0} & 42.3{\tiny$\pm$2.7} & 34.0{\tiny$\pm$4.0} & 89.6\\
-Swin-T $+$ EMA & Swin-T & 1 & On causal & 94.3{\tiny$\pm$2.0} & 68.8{\tiny$\pm$1.9} & 48.4{\tiny$\pm$2.2} & 43.2{\tiny$\pm$4.6} & 42.3{\tiny$\pm$1.7} & 35.1{\tiny$\pm$1.3} & 88.5\\
-\textbf{MAF-Lite Online} & CNX+Swin & \texttt{M2} & On causal & 95.3{\tiny$\pm$1.5} & 70.6{\tiny$\pm$1.4} & 51.5{\tiny$\pm$4.6} & 45.8{\tiny$\pm$4.6} & 46.4{\tiny$\pm$3.0} & \textbf{39.0}{\tiny$\pm$3.6} & 90.0\\
-\textbf{MAF Online} & 1R+C+S & \texttt{M3} & On causal & 95.2{\tiny$\pm$1.4} & 70.6{\tiny$\pm$2.0} & 51.2{\tiny$\pm$4.8} & \textbf{46.0}{\tiny$\pm$3.7} & 45.3{\tiny$\pm$1.4} & 38.0{\tiny$\pm$1.9} & 90.0\\
-\textbf{MAF-Full Online} & 3R+C+S & \texttt{M5} & On causal & 95.2{\tiny$\pm$1.3} & 70.7{\tiny$\pm$2.3} & 51.4{\tiny$\pm$4.8} & 45.5{\tiny$\pm$4.5} & 45.8{\tiny$\pm$3.4} & 38.3{\tiny$\pm$4.1} & 89.9\\
-\textbf{MAF-Full On.+RTAD} & 3R+C+S & \texttt{M5+R} & On causal & \textbf{95.4}{\tiny$\pm$1.5} & \textbf{71.3}{\tiny$\pm$2.2} & \textbf{51.8}{\tiny$\pm$4.0} & 45.7{\tiny$\pm$4.5} & \textbf{46.7}{\tiny$\pm$3.5} & 38.9{\tiny$\pm$4.6} & --\\
+ResNet-50 (1-f, 15 runs) & R50 & 1 & On (1-f) & 89.0\sd{1.9} & 61.1\sd{1.4} & 41.0\sd{2.3} & 34.7\sd{3.1} & 32.5\sd{1.0} & 25.3\sd{1.9} & 80.7\\
+ConvNeXt-T $+$ EMA & CNX-T & 1 & On causal & 94.7\sd{1.5} & 69.0\sd{1.4} & 49.9\sd{4.4} & 41.5\sd{4.0} & 42.3\sd{2.7} & 34.0\sd{4.0} & 89.6\\
+Swin-T $+$ EMA & Swin-T & 1 & On causal & 94.3\sd{2.0} & 68.8\sd{1.9} & 48.4\sd{2.2} & 43.2\sd{4.6} & 42.3\sd{1.7} & 35.1\sd{1.3} & 88.5\\
+\textbf{MAF-Lite Online} & CNX+Swin & \texttt{M2} & On causal & 95.3\sd{1.5} & 70.6\sd{1.4} & 51.5\sd{4.6} & 45.8\sd{4.6} & 46.4\sd{3.0} & \textbf{39.0}\sd{3.6} & \textbf{90.0}\\
+\textbf{MAF Online} & 1R+C+S & \texttt{M3} & On causal & 95.2\sd{1.4} & 70.6\sd{2.0} & 51.2\sd{4.8} & \textbf{46.0}\sd{3.7} & 45.3\sd{1.4} & 38.0\sd{1.9} & \textbf{90.0}\\
+\textbf{MAF-Full Online} & 3R+C+S & \texttt{M5} & On causal & 95.2\sd{1.3} & 70.7\sd{2.3} & 51.4\sd{4.8} & 45.5\sd{4.5} & 45.8\sd{3.4} & 38.3\sd{4.1} & 89.9\\
+\textbf{MAF-Full On.+RTAD} & 3R+C+S & \texttt{M5+R} & On causal & \textbf{95.4}\sd{1.5} & \textbf{71.3}\sd{2.2} & \textbf{51.8}\sd{4.0} & 45.7\sd{4.5} & \textbf{46.7}\sd{3.5} & 38.9\sd{4.6} & --\\
 \midrule
 \multicolumn{11}{l}{\emph{Proposed MAF offline models (official 5-fold CV, zero-phase bi-EMA)}}\\
-\textbf{MAF-Lite Offline} & CNX+Swin & \texttt{M2} & Off & 95.9{\tiny$\pm$1.5} & 71.8{\tiny$\pm$1.3} & 52.9{\tiny$\pm$4.7} & \textbf{46.6}{\tiny$\pm$5.0} & 47.8{\tiny$\pm$3.2} & \textbf{40.4}{\tiny$\pm$3.6} & 91.4\\
-\textbf{MAF Offline} & 1R+C+S & \texttt{M3} & Off & 95.9{\tiny$\pm$1.5} & 72.1{\tiny$\pm$1.4} & 52.1{\tiny$\pm$4.9} & 46.4{\tiny$\pm$4.4} & 46.0{\tiny$\pm$1.5} & 39.0{\tiny$\pm$2.1} & 91.5\\
+\textbf{MAF-Lite Offline} & CNX+Swin & \texttt{M2} & Off & 95.9\sd{1.5} & 71.8\sd{1.3} & 52.9\sd{4.7} & \textbf{46.6}\sd{5.0} & \textbf{47.8}\sd{3.2} & \textbf{40.4}\sd{3.6} & 91.4\\
+\textbf{MAF Offline} & 1R+C+S & \texttt{M3} & Off & 95.9\sd{1.4} & \textbf{72.1}\sd{1.4} & 52.1\sd{4.9} & 46.4\sd{4.4} & 46.0\sd{1.5} & 39.0\sd{2.0} & 91.5\\
 \textbf{MAF-Full (logit)} & 3R+C+S & \texttt{M5} & Off & 95.8 & 71.4 & \textbf{53.8} & 44.9 & 45.4 & 38.3 & --\\
-\textbf{MAF-Full Offline} & 3R+C+S & \texttt{M5} & Off & 95.9{\tiny$\pm$1.4} & 71.9{\tiny$\pm$1.8} & 53.0{\tiny$\pm$5.1} & 46.3{\tiny$\pm$4.9} & 47.5{\tiny$\pm$3.5} & 39.6{\tiny$\pm$4.2} & 91.4\\
-\textbf{MAF-Full MS} & 3R+C+S & \texttt{M5s} & Off & \textbf{96.0}{\tiny$\pm$1.4} & \textbf{72.1}{\tiny$\pm$2.3} & 53.1{\tiny$\pm$4.9} & 46.5{\tiny$\pm$4.4} & 47.4{\tiny$\pm$3.0} & 39.9{\tiny$\pm$3.5} & \textbf{91.7}\\
-\textbf{MAF-Full Off.+RTAD} & 3R+C+S & \texttt{M5+R} & Off & 96.0{\tiny$\pm$1.5} & \textbf{72.1}{\tiny$\pm$2.2} & 53.0{\tiny$\pm$5.0} & 46.4{\tiny$\pm$4.3} & 47.4{\tiny$\pm$3.3} & 39.5{\tiny$\pm$4.0} & --\\
+\textbf{MAF-Full Offline} & 3R+C+S & \texttt{M5} & Off & 95.9\sd{1.4} & 71.9\sd{1.8} & 53.0\sd{5.1} & 46.3\sd{4.9} & 47.5\sd{3.5} & 39.6\sd{4.2} & 91.4\\
+\textbf{MAF-Full MS} & 3R+C+S & \texttt{M5s} & Off & \textbf{96.0}\sd{1.4} & \textbf{72.1}\sd{2.3} & 53.1\sd{4.9} & 46.5\sd{4.4} & 47.4\sd{3.0} & 39.9\sd{3.5} & \textbf{91.7}\\
+\textbf{MAF-Full Off.+RTAD} & 3R+C+S & \texttt{M5+R} & Off & \textbf{96.0}\sd{1.5} & \textbf{72.1}\sd{2.2} & 53.0\sd{5.0} & 46.4\sd{4.3} & 47.4\sd{3.3} & 39.5\sd{4.0} & --\\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
 \begin{table*}[!t]
 \centering
-\caption{Fair SOTA Comparison on \textbf{CholecT45} (Official 5-Fold CV, Video-Wise AP \%, $\uparrow$; Budget as Table~\ref{tab:sota}). MT4MTL-KD: original \texttt{Res18+SwinL} row (other papers cite \texttt{SwinL(384)}: 93.1/71.8/48.8/44.9/43.1/37.1). $^*$Zou et~al. components from~\cite{curconmixplus2026} (abstract: banded causal masks). $^\dagger$\texttt{CurConMix+} Table~I flag. $^\ddagger$Multi-scale encoder + SigLIP text (backbone unnamed).}
+\caption{Comparison on \textbf{CholecT45} (Official 5-Fold CV, Video-Wise AP \%, $\uparrow$; Budget and Bold as Table~\ref{tab:sota}). MT4MTL-KD: original \texttt{Res18+SwinL} row (other papers cite \texttt{SwinL(384)}: 93.1/71.8/48.8/44.9/43.1/37.1). $^*$Zou et~al. components from~\cite{curconmixplus2026} (abstract: banded causal masks). $^\dagger$\texttt{CurConMix+} Table~I flag. $^\ddagger$Multi-scale encoder + SigLIP text (backbone unnamed).}
 \label{tab:sota_t45}
-\renewcommand{\arraystretch}{0.61}
+\renewcommand{\arraystretch}{0.82}
 \setlength{\tabcolsep}{2.8pt}
 \scriptsize
 \resizebox{\textwidth}{!}{%
@@ -179,41 +172,40 @@ Swin-T $+$ EMA & Swin-T & 1 & On causal & 94.3{\tiny$\pm$2.0} & 68.8{\tiny$\pm$1
 \toprule
 Method & Backbone & $M$ & Mode & $\mathrm{AP}_I$ & $\mathrm{AP}_V$ & $\mathrm{AP}_T$ & $\mathrm{AP}_{IV}$ & $\mathrm{AP}_{IT}$ & $\mathrm{AP}_{IVT}$\\
 \midrule
-Tripnet~\cite{cholectriplet2021,nwoye2022splits} & R18 & -- & On (1-f) & 89.9{\tiny$\pm$1.0} & 59.9{\tiny$\pm$0.9} & 37.4{\tiny$\pm$1.5} & 31.8{\tiny$\pm$4.1} & 27.1{\tiny$\pm$2.8} & 24.4{\tiny$\pm$4.7}\\
-\midrule
-Rendezvous~\cite{rendezvous2022,nwoye2022splits} & R18 & -- & On (1-f) & 89.3{\tiny$\pm$2.1} & 62.0{\tiny$\pm$1.3} & 40.0{\tiny$\pm$1.4} & 34.0{\tiny$\pm$3.3} & 30.8{\tiny$\pm$2.1} & 29.4{\tiny$\pm$2.8}\\
-RiT~\cite{rit2023} & R18+Temp & -- & On causal & 88.6{\tiny$\pm$2.6} & 64.0{\tiny$\pm$2.5} & 43.4{\tiny$\pm$1.4} & 38.3{\tiny$\pm$3.5} & 36.9{\tiny$\pm$1.0} & 29.7{\tiny$\pm$2.6}\\
-TDN (TripDis)~\cite{tdn2023} & R18+Dis & -- & On causal & 91.2{\tiny$\pm$1.9} & 65.3{\tiny$\pm$2.8} & 43.7{\tiny$\pm$1.6} & -- & -- & 33.8{\tiny$\pm$2.5}\\
-SelfD~\cite{selfd2023} & Swin-T/S/B & -- & Off (Ens.) & -- & -- & -- & -- & -- & 38.5\\
-MT4MTL-KD~\cite{mt4mtlkd2024} & Res18+SwinL & -- & Off (KD) & 93.9{\tiny$\pm$2.0} & 73.8{\tiny$\pm$2.0} & 52.1{\tiny$\pm$5.2} & 46.5{\tiny$\pm$3.4} & 46.2{\tiny$\pm$2.3} & 38.9{\tiny$\pm$1.6}\\
+Tripnet~\cite{cholectriplet2021,nwoye2022splits} & R18 & -- & On (1-f) & 89.9\sd{1.0} & 59.9\sd{0.9} & 37.4\sd{1.5} & 31.8\sd{4.1} & 27.1\sd{2.8} & 24.4\sd{4.7}\\
+Rendezvous~\cite{rendezvous2022,nwoye2022splits} & R18 & -- & On (1-f) & 89.3\sd{2.1} & 62.0\sd{1.3} & 40.0\sd{1.4} & 34.0\sd{3.3} & 30.8\sd{2.1} & 29.4\sd{2.8}\\
+RiT~\cite{rit2023} & R18+Temp & -- & On causal & 88.6\sd{2.6} & 64.0\sd{2.5} & 43.4\sd{1.4} & 38.3\sd{3.5} & 36.9\sd{1.0} & 29.7\sd{2.6}\\
+TDN (TripDis)~\cite{tdn2023} & R18+Dis & -- & On causal & 91.2\sd{1.9} & 65.3\sd{2.8} & 43.7\sd{1.6} & -- & -- & 33.8\sd{2.5}\\
+SelfD~\cite{selfd2023} & Swin-B$\times$2+L & -- & On (1-f, Ens.) & -- & -- & -- & -- & -- & 38.5\\
+MT4MTL-KD~\cite{mt4mtlkd2024} & Res18+SwinL & -- & Off (KD) & 93.9\sd{2.0} & 73.8\sd{2.0} & 52.1\sd{5.2} & 46.5\sd{3.4} & 46.2\sd{2.3} & 38.9\sd{1.6}\\
 TERL-T / B / Ens~\cite{terl2024} & Swin-T/B/T+B & -- & Off & 93.1/93.5/94.5 & 71.1/72.8/\textbf{74.0} & 48.9/51.3/52.9 & 44.9/47.0/47.6 & 41.9/45.7/46.3 & 35.7/38.9/40.4\\
-CurConMix-T / B / Ens~\cite{curconmix2025} & Swin-T/B/Ens & -- & Off & 90.4/90.9/91.7 & 67.8/68.3/69.5 & 48.3/49.8/51.3 & 43.3/45.2/46.3 & 43.3/45.1/47.1 & 37.7/39.1/40.7\\
-DiffTriplet (SDSwin)~\cite{difftriplet2024} & SDSwin & -- & Off (diff.) & 95.1{\tiny$\pm$1.6} & 71.1{\tiny$\pm$1.3} & 51.7{\tiny$\pm$3.3} & 46.2{\tiny$\pm$3.9} & 47.4{\tiny$\pm$2.4} & 40.2{\tiny$\pm$1.9}\\
-MEJO-B~\cite{zhang2025mejo} & Swin-B+FPN & -- & Off (MLLM) & 93.9{\tiny$\pm$2.2} & 72.9{\tiny$\pm$1.8} & 51.6{\tiny$\pm$5.7} & 47.8{\tiny$\pm$6.4} & 46.3{\tiny$\pm$1.8} & 41.2{\tiny$\pm$2.6}\\
-Triplet Correlations~\cite{zou2025correlations} & Swin-B+Attn & -- & Seq.$^*$ & 93.5{\tiny$\pm$1.9} & 71.6{\tiny$\pm$1.0} & 49.8{\tiny$\pm$1.9} & 48.5{\tiny$\pm$4.5} & 48.2{\tiny$\pm$3.0} & 41.5{\tiny$\pm$2.8}\\
-TRCoRSurg~\cite{li2026trcorsurg} & Multi-scale$^\ddagger$ & -- & Off (seq.) & 95.7{\tiny$\pm$1.7} & 73.6{\tiny$\pm$1.8} & 51.1{\tiny$\pm$2.6} & -- & -- & 40.9{\tiny$\pm$2.8}\\
+CurConMix-T / B / Ens~\cite{curconmix2025} & Swin-T/B/Ens & -- & On (1-f) & 90.4/90.9/91.7 & 67.8/68.3/69.5 & 48.3/49.8/51.3 & 43.3/45.2/46.3 & 43.3/45.1/47.1 & 37.7/39.1/40.7\\
+DiffTriplet (SDSwin)~\cite{difftriplet2024} & SDSwin & -- & On causal & 95.1\sd{1.6} & 71.1\sd{1.3} & 51.7\sd{3.3} & 46.2\sd{3.9} & 47.4\sd{2.4} & 40.2\sd{1.9}\\
+MEJO-B~\cite{zhang2025mejo} & Swin-B+FPN & -- & Off (MLLM) & 93.9\sd{2.2} & 72.9\sd{1.8} & 51.6\sd{5.7} & 47.8\sd{6.4} & 46.3\sd{1.8} & 41.2\sd{2.6}\\
+Triplet Correlations~\cite{zou2025correlations} & Swin-B+Attn & -- & Seq.\smash{$^*$} & 93.5\sd{1.9} & 71.6\sd{1.0} & 49.8\sd{1.9} & 48.5\sd{4.5} & 48.2\sd{3.0} & 41.5\sd{2.8}\\
+TRCoRSurg~\cite{li2026trcorsurg} & Multi-scale\smash{$^\ddagger$} & -- & On (memory) & 95.7\sd{1.7} & 73.6\sd{1.8} & 51.1\sd{2.6} & -- & -- & 40.9\sd{2.8}\\
 MoeCo-T / B / Ens~\cite{moeco2026} & Swin-T/B/T+B & -- & Off (MoE) & 93.8/94.5/94.7 & 72.1/72.9/72.5 & 51.1/51.5/52.3 & 47.5/48.4/47.8 & 46.6/46.6/47.7 & 40.5/41.7/42.6\\
-CurConMix-B+/L+$^\dagger$~\cite{curconmixplus2026} & Swin-B/L+MRTT & -- & Off (temp.) & 93.4/93.3 & 73.1/72.1 & 51.5/49.7 & 47.6/47.7 & 47.6/48.5 & 41.7/42.2\\
-CurConMix-Ens+$^\dagger$~\cite{curconmixplus2026} & Swin-B+L+MRTT & -- & Off (Ens.) & 94.1{\tiny$\pm$1.9} & 73.9{\tiny$\pm$1.3} & 52.0{\tiny$\pm$3.0} & \textbf{49.2}{\tiny$\pm$4.3} & \textbf{49.6}{\tiny$\pm$1.5} & \textbf{43.4}{\tiny$\pm$2.2}\\
+CurConMix-B+/L+\smash{$^\dagger$}~\cite{curconmixplus2026} & Swin-B/L+MRTT & -- & Off (temp.) & 93.4/93.3 & 73.1/72.1 & 51.5/49.7 & 47.6/47.7 & 47.6/48.5 & 41.7/42.2\\
+CurConMix-Ens+\smash{$^\dagger$}~\cite{curconmixplus2026} & Swin-B+L+MRTT & -- & Off (Ens.) & 94.1\sd{1.9} & 73.9\sd{1.3} & 52.0\sd{3.0} & \textbf{49.2}\sd{4.3} & \textbf{49.6}\sd{1.5} & \textbf{43.4}\sd{2.2}\\
 \midrule
-\textbf{MAF-Lite Online} & CNX+Swin & \texttt{M2} & On causal & 95.8{\tiny$\pm$1.5} & 71.9{\tiny$\pm$1.3} & 51.9{\tiny$\pm$4.5} & 46.7{\tiny$\pm$4.6} & 47.5{\tiny$\pm$2.9} & \textbf{40.1}{\tiny$\pm$2.7}\\
-\textbf{MAF Online} & 1R+C+S & \texttt{M3} & On causal & 95.7{\tiny$\pm$1.3} & 71.8{\tiny$\pm$1.4} & 51.8{\tiny$\pm$4.6} & \textbf{46.8}{\tiny$\pm$3.9} & 46.4{\tiny$\pm$2.8} & 39.3{\tiny$\pm$1.8}\\
-\textbf{MAF-Full Online} & 3R+C+S & \texttt{M5} & On causal & 95.8{\tiny$\pm$1.2} & 71.8{\tiny$\pm$1.5} & 51.9{\tiny$\pm$4.6} & 46.4{\tiny$\pm$4.6} & 46.8{\tiny$\pm$3.2} & 39.4{\tiny$\pm$3.1}\\
-\textbf{MAF-Full On.+RTAD} & 3R+C+S & \texttt{M5+R} & On causal & \textbf{96.0}{\tiny$\pm$1.4} & \textbf{72.4}{\tiny$\pm$1.6} & \textbf{52.1}{\tiny$\pm$3.7} & 46.5{\tiny$\pm$4.6} & \textbf{47.6}{\tiny$\pm$3.3} & 39.9{\tiny$\pm$3.5}\\
+\textbf{MAF-Lite Online} & CNX+Swin & \texttt{M2} & On causal & 95.8\sd{1.5} & 71.9\sd{1.3} & 51.9\sd{4.5} & 46.7\sd{4.6} & 47.5\sd{2.9} & \textbf{40.1}\sd{2.7}\\
+\textbf{MAF Online} & 1R+C+S & \texttt{M3} & On causal & 95.7\sd{1.3} & 71.8\sd{1.4} & 51.8\sd{4.5} & \textbf{46.8}\sd{3.9} & 46.4\sd{2.8} & 39.3\sd{1.8}\\
+\textbf{MAF-Full Online} & 3R+C+S & \texttt{M5} & On causal & 95.8\sd{1.2} & 71.8\sd{1.5} & 51.9\sd{4.6} & 46.4\sd{4.6} & 46.8\sd{3.2} & 39.4\sd{3.1}\\
+\textbf{MAF-Full On.+RTAD} & 3R+C+S & \texttt{M5+R} & On causal & \textbf{96.0}\sd{1.4} & \textbf{72.4}\sd{1.6} & \textbf{52.1}\sd{3.7} & 46.5\sd{4.6} & \textbf{47.6}\sd{3.3} & 39.9\sd{3.5}\\
 \midrule
-\textbf{MAF-Lite Offline} & CNX+Swin & \texttt{M2} & Off & 96.4{\tiny$\pm$1.2} & 73.3{\tiny$\pm$1.3} & 53.3{\tiny$\pm$4.7} & 47.5{\tiny$\pm$5.2} & 49.1{\tiny$\pm$3.0} & 41.7{\tiny$\pm$2.5}\\
-\textbf{MAF Offline} & 1R+C+S & \texttt{M3} & Off & 96.5{\tiny$\pm$1.2} & 73.5{\tiny$\pm$1.4} & 52.6{\tiny$\pm$4.4} & 47.1{\tiny$\pm$4.7} & 47.4{\tiny$\pm$2.4} & 40.4{\tiny$\pm$1.4}\\
-\textbf{MAF-Full Offline} & 3R+C+S & \texttt{M5} & Off & 96.5{\tiny$\pm$1.2} & 73.2{\tiny$\pm$1.1} & \textbf{53.6}{\tiny$\pm$4.9} & 47.2{\tiny$\pm$5.3} & 48.8{\tiny$\pm$3.3} & 41.0{\tiny$\pm$3.3}\\
-\textbf{MAF-Full MS} & 3R+C+S & \texttt{M5s} & Off & \textbf{96.6}{\tiny$\pm$1.1} & 73.3{\tiny$\pm$1.7} & \textbf{53.6}{\tiny$\pm$4.6} & 47.1{\tiny$\pm$4.8} & 48.6{\tiny$\pm$3.2} & 41.0{\tiny$\pm$2.8}\\
-\textbf{MAF-Full Off.+RTAD} & 3R+C+S & \texttt{M5+R} & Off & 96.5{\tiny$\pm$1.1} & 73.3{\tiny$\pm$1.4} & 53.1{\tiny$\pm$4.3} & 47.2{\tiny$\pm$4.7} & 48.6{\tiny$\pm$3.3} & 40.8{\tiny$\pm$3.1}\\
+\textbf{MAF-Lite Offline} & CNX+Swin & \texttt{M2} & Off & 96.4\sd{1.2} & 73.3\sd{1.3} & 53.3\sd{4.7} & \textbf{47.5}\sd{5.2} & \textbf{49.1}\sd{3.0} & \textbf{41.7}\sd{2.5}\\
+\textbf{MAF Offline} & 1R+C+S & \texttt{M3} & Off & 96.5\sd{1.2} & \textbf{73.5}\sd{1.4} & 52.6\sd{4.4} & 47.1\sd{4.7} & 47.4\sd{2.4} & 40.4\sd{1.4}\\
+\textbf{MAF-Full Offline} & 3R+C+S & \texttt{M5} & Off & 96.5\sd{1.2} & 73.2\sd{1.1} & \textbf{53.6}\sd{4.9} & 47.2\sd{5.3} & 48.8\sd{3.3} & 41.0\sd{3.3}\\
+\textbf{MAF-Full MS} & 3R+C+S & \texttt{M5s} & Off & \textbf{96.6}\sd{1.1} & 73.3\sd{1.7} & \textbf{53.6}\sd{4.6} & 47.1\sd{4.8} & 48.6\sd{3.2} & 41.0\sd{2.8}\\
+\textbf{MAF-Full Off.+RTAD} & 3R+C+S & \texttt{M5+R} & Off & 96.5\sd{1.1} & 73.3\sd{1.4} & 53.1\sd{4.3} & 47.2\sd{4.7} & 48.6\sd{3.3} & 40.8\sd{3.1}\\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.74\columnwidth]{fig_sota_gap.pdf}
-\caption{Fair 5-fold CV comparison: best published (gray) vs.~best MAF variant (teal: lead; slate: tie; terracotta: trail) with signed margins and budget tags (\texttt{M2}=45.0, \texttt{M3}=33.3, \texttt{M5+R/M5s}$\approx$21.8--21.9~FPS). Online leads all six metrics vs.~published frame-causal baselines; offline trails on five (T50 $\mathrm{AP}_{IT}$; T45 $\mathrm{AP}_V,\mathrm{AP}_{IV},\mathrm{AP}_{IT},\mathrm{AP}_{IVT}$).}
+\includegraphics[width=\columnwidth]{fig_sota_gap.pdf}
+\caption{Official 5-fold CV margins (pp): best MAF variant (without the logit-pooling row) minus the best prior method in Tables~\ref{tab:sota} and~\ref{tab:sota_t45} (teal: lead; terracotta: trail; 0.0: tie). The right column gives the best prior value and its method (SDSwin: DiffTriplet-SDSwin; TRCoR: TRCoRSurg; TERL, CCM, and CCM+: TERL, CurConMix, and CurConMix+ ensembles). Online panels use online methods only; offline panels use the best prior of either mode.}
 \label{fig:sota_gap}
 \end{figure}
 
@@ -221,9 +213,9 @@ CurConMix-Ens+$^\dagger$~\cite{curconmixplus2026} & Swin-B+L+MRTT & -- & Off (En
 \section{Discussion}\label{sec:discussion}
 %==============================================================================
 
-\emph{Three design principles.} First, match compensation to the physical identifiability regime: never fit direct 1-fps homographies over clinical pairs; chain video-rate ($\ge$20~Hz) warps via \textbf{MAF-Track} when raw video exists and camera motion exceeds organ drift (6.3--12.9~px/s). Second, check transition-hazard coupling before down-weighting noisy frames: because tool exchanges drive a $5.32\times$ flip-hazard surge during scope pans, constant or hazard-boosted gains outperform motion discounting. Third, fuse diverse visual families in score space: combining CNN, ConvNeXt, and Swin families turns 43.6\% unique single-family errors into high-motion resilience without flow-based shortcuts.
+\emph{Three design principles.} First, match compensation to the identifiability regime: chain video-rate ($\ge$20~Hz) warps with \textbf{MAF-Track} when raw video exists and camera motion exceeds organ drift (6.3--13.2~px/s), and avoid direct 1-fps homographies on clinical pairs. Second, check transition-hazard coupling before down-weighting noisy frames: tool exchanges cluster in scope pans, so constant or hazard-boosted gains outperform motion discounting. Third, fuse diverse visual families in score space: 43.6\% of errors are unique to one.
 
-\emph{Open offline gaps.} Offline, our Tiny-backbone score fusion still trails larger Swin-B/L graph, MoE, distillation, and temporal-transformer ensembles on five official 5-fold metrics (T50 $\mathrm{AP}_{IT}$; T45 $\mathrm{AP}_V$, $\mathrm{AP}_{IV}$, $\mathrm{AP}_{IT}$, $\mathrm{AP}_{IVT}$) by 0.4--1.7~pp (Sec.~\ref{sec:e9}). Closing them calls for two targeted additions rather than further scalar smoothing: (i)~Base/Large backbones or surgical video foundation encoders~\cite{surgmotion2026,surge2026}; and (ii)~structured component-sharing triplet heads, cross-task co-reasoning~\cite{zou2025correlations,li2026trcorsurg}, or multi-resolution temporal transformers~\cite{curconmixplus2026}. Supplementary Sec.~S-III lists eleven methodological safeguards for reproducible benchmarking, including aperture masking, leak-free validation tuning, official video-wise AP, and kinematic clock alignment.
+\emph{Open gaps.} Our Tiny-backbone score fusion trails the best tabulated prior on six of twelve online metrics by 0.4--1.5~pp and on five of twelve offline metrics (T50 $\mathrm{AP}_{IT}$; T45 $\mathrm{AP}_V$, $\mathrm{AP}_{IV}$, $\mathrm{AP}_{IT}$, $\mathrm{AP}_{IVT}$) by 0.4--1.7~pp. Recent preprints with stronger encoders exceed our triplet AP by 2.3--3.6~pp online and 2.6--3.4~pp offline (Sec.~\ref{sec:e9}). Closing these gaps calls for two additions rather than further scalar smoothing: (i)~Base/Large backbones or surgical video foundation encoders~\cite{surgmotion2026}; and (ii)~structured component-sharing triplet heads, cross-task co-reasoning~\cite{zou2025correlations,li2026trcorsurg}, or multi-resolution temporal transformers~\cite{curconmixplus2026}. Supplementary Sec.~S-III lists eleven methodological safeguards.
 
 \emph{Scope and limitations.} Public cholecystectomy benchmarks are single-center and sampled at 1~fps ($\mathrm{ICC}=0.04$), leaving video-rate (25~Hz) semantic triplet fusion untested until densely annotated raw-rate surgical datasets become available. Simulator~v3 models planar camera warps with deforming surfaces and $0.5\times$--$2.0\times$ tool parallax rather than finite-element soft-body anatomy. Extending hazard-aware motion-quintile evaluation to multi-center cohorts~\cite{multibypass140} remains future work.
 
@@ -231,9 +223,9 @@ CurConMix-Ens+$^\dagger$~\cite{curconmixplus2026} & Swin-B+L+MRTT & -- & Off (En
 \section{Conclusion}\label{sec:conclusion}
 %==============================================================================
 
-Endoscopic camera motion creates a dual-regime problem governed by sampling rate, coherent organ drift, and transition-hazard coupling. At video rate ($\ge$20~Hz), CPU-only \textbf{MAF-Track} overcomes correspondence loss to lift fast 1-s skill from 0.052 to 0.766, reduce 5-s StereoMIS camera ATE by 60.1\% and tool ATE by 31.3--38.5\%, and raise 6-class simulated action accuracy from 50.0--58.9\% to 83.3--94.4\%. At 1~fps, rapid scope motion drops single-frame instrument AP by 8.5--10.0~pp and verb AP by 6.5--7.2~pp (blur explains $\sim$7\%), all six controlled 1-fps motion-fusion routes fail, and motion discounting collapses Q5 transitions by 17.6--20.0~pp (21.8~pp on \texttt{M5}) because flip hazard jumps $5.32\times$. Flow-free heterogeneous \textbf{MAF} removes those failures at 21.9--45.0~FPS, leading all six online causal metrics on CholecT50 and CholecT45, leading offline CholecT50 $I$/$V$/$IV$/$IVT$ AP (96.0\%, 72.1\%, 46.6\%, 40.4\%; tying $T$ at 53.1\%, 53.8\% with logit pooling) and CholecT45 $I$/$T$ AP (96.6\%, 53.6\%; 49.1\% $IT$ ahead of single models), and clarifying the remaining offline triplet/pair gaps where structured graph, temporal transformer, and Base/Large backbones can build next.
+Endoscopic camera motion creates a dual-regime problem governed by sampling rate, coherent organ drift, and transition-hazard coupling. At video rate ($\ge$20~Hz), CPU-only \textbf{MAF-Track} overcomes correspondence loss to lift fast 1-s skill from 0.053 to 0.777, reduce 5-s StereoMIS camera ATE by 66.5\%, and raise 6-class simulated action accuracy from 39.3--54.7\% to 78.1--96.9\%. At 1~fps, rapid scope motion drops single-frame instrument AP by 8.5--10.0~pp and verb AP by 6.5--7.2~pp (blur explains $\sim$7\%), all six controlled 1-fps motion-fusion routes fail, and motion discounting collapses Q5 transitions by 17.6--20.0~pp (21.8~pp on \texttt{M5}) because flip hazard jumps $5.32\times$. Flow-free heterogeneous \textbf{MAF} avoids those failures at 21.9--45.0~FPS. Its instrument AP on CholecT50/CholecT45 matches the best reported online results (95.4\%/96.0\%) and exceeds all compared methods offline (96.0\%/96.6\%). Triplet AP still trails; structured triplet heads and Base/Large encoders are the next step.
 
 %==============================================================================
 \section*{Acknowledgment}
 %==============================================================================
-The authors declare that they have no competing financial interests or personal relationships that could have appeared to influence the work reported in this paper. During manuscript preparation, the authors used generative AI tools (large language models) for English language polishing, grammar checking, and assistance with scripting and verification workflows across text drafting and packaging; all scientific hypotheses, experimental analyses, mathematical proofs, code, and final manuscript content were reviewed, edited, and verified by the authors, who take full responsibility for the published work. Code, Simulator~v3, SimTraj-Bench, and JSON result summaries are publicly available at \url{https://github.com/liranyang123456-commits/When-the-Endoscope-Moves}. CholecT50/CholecT45 and StereoMIS are publicly available from their respective custodians under CC~BY-NC-SA~4.0.
+The authors declare that they have no competing financial interests or personal relationships that could have appeared to influence the work reported in this paper. During manuscript preparation, the authors used the generative AI systems Claude (Anthropic) and Gemini (Google), through coding assistants, to draft and edit text in all sections and in the supplementary material, and to write and edit scripts for analysis, verification, plotting, figure layout, and packaging. The narration of Supplementary Video~S1 is synthesized with a neural text-to-speech service. No figure contains AI-generated imagery. The authors reviewed and edited all of this content and take full responsibility for the published work. Code, Simulator~v3, SimTraj-Bench, and JSON result summaries are publicly available at \url{https://github.com/liranyang123456-commits/When-the-Endoscope-Moves}. CholecT50/CholecT45 and StereoMIS are publicly available from their respective custodians under CC~BY-NC-SA~4.0.

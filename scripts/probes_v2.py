@@ -34,8 +34,8 @@ import numpy as np
 import pandas as pd
 import torch
 
-sys.path.insert(0, "/data/egomotion/code/src")
-sys.path.insert(0, "/data/egomotion/code/scripts")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audit_e2e import TASKS, load_items  # noqa: E402
 from egomotion import stillnet  # noqa: E402
 from egomotion.ego_estimator import dense_fit  # noqa: E402

@@ -49,7 +49,7 @@ C.~I. Nwoye \emph{et~al.}, ``Rendezvous: Attention mechanisms for the
 \bibitem{jin2018tool}
 A.~Jin \emph{et~al.}, ``Tool detection and operative skill assessment in
   surgical videos using region-based convolutional neural networks,'' in
-  \emph{Proc. IEEE Winter Conf. Appl. Comput. Vis. (WACV)}, 2018, pp. 691--699.
+  \emph{Proc. IEEE Winter Conf. Appl. Comput. Vis.}, 2018, pp. 691--699.
 
 \bibitem{xu2022inffus}
 L.~Xu \emph{et~al.}, ``Information loss challenges in surgical navigation
@@ -69,7 +69,7 @@ M.~Huber, S.~Ourselin, C.~Bergeles, and T.~Vercauteren, ``Deep homography
 \bibitem{huber2023b}
 ------, ``Deep homography prediction for endoscopic camera motion imitation
   learning,'' in \emph{Proc. Int. Conf. Med. Image Comput. Comput.-Assist.
-  Interv. (MICCAI)}, 2023, pp. 217--226.
+  Interv.}, 2023, pp. 217--226.
 
 \bibitem{ws-sfmlearner2025}
 A.~Lou and J.~Noble, ``{WS-SfMLearner}: Self-supervised monocular depth and
@@ -79,16 +79,16 @@ A.~Lou and J.~Noble, ``{WS-SfMLearner}: Self-supervised monocular depth and
 \bibitem{remote2025}
 L.~Shao, B.~Chen, S.~Zhao, and X.~Chen, ``{REMOTE}: Real-time ego-motion
   tracking for various endoscopes via multimodal visual feature learning,'' in
-  \emph{Proc. IEEE Int. Conf. Robot. Autom. (ICRA)}, 2025, pp. 4056--4062.
+  \emph{Proc. IEEE Int. Conf. Robot. Autom.}, 2025, pp. 4056--4062.
 
 \bibitem{wang2013idt}
 H.~Wang and C.~Schmid, ``Action recognition with improved trajectories,'' in
-  \emph{Proc. IEEE Int. Conf. Comput. Vis. (ICCV)}, 2013, pp. 3551--3558.
+  \emph{Proc. IEEE Int. Conf. Comput. Vis.}, 2013, pp. 3551--3558.
 
 \bibitem{simonyan2014twostream}
 K.~Simonyan and A.~Zisserman, ``Two-stream convolutional networks for action
-  recognition in videos,'' in \emph{Proc. Adv. Neural Inf. Process. Syst.
-  (NeurIPS)}, 2014, pp. 568--576.
+  recognition in videos,'' in \emph{Proc. Adv. Neural Inf. Process. Syst.},
+  2014, pp. 568--576.
 
 \bibitem{bian2023}
 G.-B. Bian \emph{et~al.}, ``Motion decoupling network for intra-operative
@@ -123,7 +123,7 @@ C.~I. Nwoye, D.~Mutter, J.~Marescaux, and N.~Padoy, ``Weakly supervised
 \bibitem{wang2019graph}
 S.~Wang, Z.~Xu, C.~Yan, and J.~Huang, ``Graph convolutional nets for tool
   presence detection in surgical videos,'' in \emph{Proc. Inf. Process. Med.
-  Imag. (IPMI)}, 2019, pp. 467--478.
+  Imag.}, 2019, pp. 467--478.
 
 \bibitem{jin2020mtrcnet}
 Y.~Jin \emph{et~al.}, ``Multi-task recurrent convolutional network with
@@ -144,17 +144,17 @@ S.~Sharma, C.~I. Nwoye, D.~Mutter, and N.~Padoy, ``Rendezvous in time: An
 \bibitem{tdn2023}
 Y.~Chen, S.~He, Y.~Jin, and J.~Qin, ``Surgical activity triplet recognition via
   triplet disentanglement,'' in \emph{Proc. Int. Conf. Med. Image Comput.
-  Comput.-Assist. Interv. (MICCAI)}, 2023, pp. 451--461.
+  Comput.-Assist. Interv.}, 2023, pp. 451--461.
 
 \bibitem{selfd2023}
 A.~Yamlahi \emph{et~al.}, ``Self-distillation for surgical action
   recognition,'' in \emph{Proc. Int. Conf. Med. Image Comput. Comput.-Assist.
-  Interv. (MICCAI)}, 2023, pp. 637--646.
+  Interv.}, 2023, pp. 637--646.
 
 \bibitem{xi2023chainoflook}
 N.~Xi, J.~Meng, and J.~Yuan, ``Chain-of-look prompting for verb-centric
   surgical triplet recognition in endoscopic videos,'' in \emph{Proc. ACM Int.
-  Conf. Multimedia (MM)}, 2023, pp. 5007--5016.
+  Conf. Multimedia}, 2023, pp. 5007--5016.
 
 \bibitem{li2023mtfist}
 Y.~Li, T.~Xia, H.~Luo, B.~He, and F.~Jia, ``{MT-FiST}: A multi-task
@@ -170,13 +170,12 @@ S.~Gui, Z.~Wang, J.~Chen, X.~Zhou, C.~Zhang, and Y.~Cao, ``{MT4MTL-KD}: A
 \bibitem{terl2024}
 S.~Gui and Z.~Wang, ``Tail-enhanced representation learning for surgical
   triplet recognition,'' in \emph{Proc. Int. Conf. Med. Image Comput.
-  Comput.-Assist. Interv. (MICCAI)}, 2024, pp. 689--699.
+  Comput.-Assist. Interv.}, 2024, pp. 689--699.
 
 \bibitem{curconmix2025}
 Y.~Jeon \emph{et~al.}, ``{CurConMix}: A curriculum contrastive learning
   framework for enhancing surgical action triplet recognition,'' in \emph{Proc.
-  Int. Conf. Med. Image Comput. Comput.-Assist. Interv. (MICCAI)}, 2025, pp.
-  149--158.
+  Int. Conf. Med. Image Comput. Comput.-Assist. Interv.}, 2025, pp. 149--158.
 
 \bibitem{curconmixplus2026}
 ------, ``{CurConMix+}: A unified spatio-temporal framework for hierarchical
@@ -200,13 +199,23 @@ Y.~Zhang \emph{et~al.}, ``Optimize surgical triplet recognition: A
 \bibitem{li2026trcorsurg}
 F.~Li, S.~Zou, W.~Si, Y.~Gao, S.~Li, and A.~Hao, ``{TRCoRSurg}:
   Temporal-relational co-reasoning for surgical video triplet recognition,'' in
-  \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2026, pp.
+  \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit.}, 2026, pp.
   2811--2820, arXiv:2608.04606.
 
 \bibitem{zhang2025mejo}
 Y.~Zhang \emph{et~al.}, ``{MEJO}: {MLLM}-engaged surgical triplet recognition
   via inter- and intra-task joint optimization,'' \emph{arXiv:2509.12893},
   2025.
+
+\bibitem{spirit2026}
+S.~Sharma \emph{et~al.}, ``{SPIRIT}: Spatio-temporal pairwise relational
+  modeling of instrument-tissue interactions for surgical action triplet
+  recognition,'' \emph{arXiv:2608.02188}, 2026.
+
+\bibitem{stride2026}
+L.~Abdi, A.~Valiuddin, F.~M. Thoker, K.~Sanchez, B.~Ghanem, and F.~van~der
+  Sommen, ``A closed-form temporal readout for surgical triplet recognition,''
+  \emph{arXiv:2611.28240}, 2026.
 
 \bibitem{fan2026cmanet}
 W.~Fan, Y.~Wang, L.~Liu, J.~Zeng, and M.~Liu, ``{CMANet}: A
@@ -230,24 +239,19 @@ J.~Wu, F.~Holm, C.~Chen \emph{et~al.}, ``{SurgMotion}: A video-native
   \emph{arXiv:2602.05638}, 2026.
 
 \bibitem{surge2026}
-F.~P. Stilz \emph{et~al.}, ``{Surge}: A surgical foundation model reveals
-  task-dependent label efficiency,'' \emph{arXiv:2609.31821}, 2026.
+F.~P. Stilz \emph{et~al.}, ``A surgical foundation model reveals task-dependent
+  label efficiency,'' \emph{arXiv:2609.31821}, 2026.
 
 \bibitem{surgvista2026}
 S.~Yang, F.~Zhou, L.~Mayer \emph{et~al.}, ``Large-scale self-supervised video
   foundation model for intelligent surgery,'' \emph{npj Digit. Med.}, vol.~9,
   no.~1, p. 220, 2026.
 
-\bibitem{spirit2026}
-S.~Sharma \emph{et~al.}, ``{SPIRIT}: Spatio-temporal pairwise relational
-  modeling of instrument-tissue interactions for surgical action triplet
-  recognition,'' \emph{arXiv:2608.02188}, 2026.
-
 \bibitem{trajpred2026}
 J.~Cheng, X.~Yu, S.~Tripathi, S.~Liu, and S.~Lin, ``{TrajPred}:
   Trajectory-conditioned joint embedding prediction for surgical
   instrument-tissue interaction recognition in vision-language models,'' in
-  \emph{Proc. IEEE/RSJ Int. Conf. Intell. Robots Syst. (IROS)}, 2026,
+  \emph{Proc. IEEE/RSJ Int. Conf. Intell. Robots Syst.}, 2026,
   arXiv:2603.06999.
 
 \bibitem{multibypass140}
@@ -289,13 +293,12 @@ S.~Liu, H.~Li, Z.~Wang, J.~Wang, S.~Zhu, and B.~Zeng, ``{DeepOIS}:
 \bibitem{autolaparo2022}
 Z.~Wang \emph{et~al.}, ``{AutoLaparo}: A new dataset of integrated multi-tasks
   for image-guided surgical automation in laparoscopic hysterectomy,'' in
-  \emph{Proc. Int. Conf. Med. Image Comput. Comput.-Assist. Interv. (MICCAI)},
-  2022, pp. 486--496.
+  \emph{Proc. Int. Conf. Med. Image Comput. Comput.-Assist. Interv.}, 2022, pp.
+  486--496.
 
 \bibitem{li2015delving}
 Y.~Li, Z.~Ye, and J.~M. Rehg, ``Delving into egocentric actions,'' in
-  \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2015, pp.
-  287--295.
+  \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit.}, 2015, pp. 287--295.
 
 \bibitem{epic2020}
 A.~L{\'o}pez-Cifuentes, M.~Escudero-Vi{\~n}olo, and J.~Besc{\'o}s, ``A
@@ -306,34 +309,34 @@ A.~L{\'o}pez-Cifuentes, M.~Escudero-Vi{\~n}olo, and J.~Besc{\'o}s, ``A
 \bibitem{egosurgery2024}
 R.~Fujii, M.~Hatano, H.~Saito, and H.~Kajita, ``{EgoSurgery-Phase}: A dataset
   of surgical phase recognition from egocentric open surgery videos,'' in
-  \emph{Proc. Int. Conf. Med. Image Comput. Comput.-Assist. Interv. (MICCAI)},
-  2024, pp. 187--196.
+  \emph{Proc. Int. Conf. Med. Image Comput. Comput.-Assist. Interv.}, 2024, pp.
+  187--196.
 
 \bibitem{egoexor2025}
 E.~{\"{O}}zsoy \emph{et~al.}, ``{EgoExOR}: An ego-exo-centric operating room
   dataset for surgical activity understanding,'' in \emph{Proc. Adv. Neural
-  Inf. Process. Syst. (NeurIPS) Datasets Benchmarks}, vol.~38, 2025, pp.
+  Inf. Process. Syst. Datasets Benchmarks}, vol.~38, 2025, pp.
   72\,734--72\,753.
 
 \bibitem{he2016}
 K.~He, X.~Zhang, S.~Ren, and J.~Sun, ``Deep residual learning for image
-  recognition,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit.
-  (CVPR)}, 2016, pp. 770--778.
+  recognition,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit.},
+  2016, pp. 770--778.
 
 \bibitem{liu2022convnext}
 Z.~Liu, H.~Mao, C.-Y. Wu, C.~Feichtenhofer, T.~Darrell, and S.~Xie, ``A
   {ConvNet} for the 2020s,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern
-  Recognit. (CVPR)}, 2022, pp. 11\,966--11\,976.
+  Recognit.}, 2022, pp. 11\,966--11\,976.
 
 \bibitem{liu2021swin}
 Z.~Liu \emph{et~al.}, ``{Swin Transformer}: Hierarchical vision transformer
-  using shifted windows,'' in \emph{Proc. IEEE/CVF Int. Conf. Comput. Vis.
-  (ICCV)}, 2021, pp. 9992--10\,002.
+  using shifted windows,'' in \emph{Proc. IEEE/CVF Int. Conf. Comput. Vis.},
+  2021, pp. 9992--10\,002.
 
 \bibitem{lucas1981}
 B.~D. Lucas and T.~Kanade, ``An iterative image registration technique with an
   application to stereo vision,'' in \emph{Proc. Int. Joint Conf. Artif.
-  Intell. (IJCAI)}, 1981, pp. 674--679.
+  Intell.}, 1981, pp. 674--679.
 
 \bibitem{fischler1981}
 M.~A. Fischler and R.~C. Bolles, ``Random sample consensus: A paradigm for
@@ -342,11 +345,11 @@ M.~A. Fischler and R.~C. Bolles, ``Random sample consensus: A paradigm for
 
 \bibitem{teed2020raft}
 Z.~Teed and J.~Deng, ``{RAFT}: Recurrent all-pairs field transforms for optical
-  flow,'' in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2020, pp. 402--419.
+  flow,'' in \emph{Proc. Eur. Conf. Comput. Vis.}, 2020, pp. 402--419.
 
 \bibitem{farneback2003}
 G.~Farneb{\"{a}}ck, ``Two-frame motion estimation based on polynomial
-  expansion,'' in \emph{Proc. Scand. Conf. Image Anal. (SCIA)}, vol. 2749,
-  2003, pp. 363--370.
+  expansion,'' in \emph{Proc. Scand. Conf. Image Anal.}, vol. 2749, 2003, pp.
+  363--370.
 
 \end{thebibliography}

@@ -16,7 +16,7 @@ Section~\ref{sec:method-problem} derives the flow decomposition and two identifi
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{fig_architecture.pdf}
-\caption{MAF architecture for 1-fps recognition, with tensor shapes and parameter counts: $448^2$ RGB frames feed R50, CNX-T, and Swin-T (\texttt{M2}: CNX-T + Swin-T) with 4-task heads ($I{=}6,V{=}10,T{=}15,IVT{=}100$), simplex fusion, causal EMA or zero-phase bi-EMA, and \texttt{hCal} (optional RTAD). The video-rate MAF-Track stabilizer and the two diagnostic comparators are drawn in Supplementary Fig.~S11.}
+\caption{MAF architecture for 1-fps recognition: $448^2$ RGB frames feed ResNet-50, ConvNeXt-T, and Swin-T (\texttt{M2}: ConvNeXt-T + Swin-T), each with four task heads ($I{=}6,V{=}10,T{=}15,IVT{=}100$), followed by simplex score fusion ($T{\times}131$), causal EMA (online) or zero-phase bi-EMA (offline), and \texttt{hCal} (optional RTAD). The curves are measured \texttt{VID02} scores. MAF-Track and the two diagnostic comparators are drawn in Supplementary Fig.~S11.}
 \label{fig:architecture}
 \end{figure*}
 
@@ -75,7 +75,7 @@ If the static region wins consensus instead, warp subtraction helps at any speed
 \emph{Remark (sampling rate).} Finding sparse correspondences requires per-step displacement within tracker search radius $r_{\max}$ (px): $v_{\mathrm{cam}}/f_s < r_{\max}$. This is the sole rate-dependent condition here. At 1~fps it fails during rapid pans, while slow motion can still fail~\eqref{eq:vel-dom} under organ drift; without intermediate frames, chaining is unavailable.
 
 %------------------------------------------------------------------------------
-\subsection{Video-Rate Chained Homography Stabilization (MAF-Track)}\label{sec:method-track}
+\subsection{Video-Rate Chained Homographies (MAF-Track)}\label{sec:method-track}
 %------------------------------------------------------------------------------
 
 \paragraph{Problem}
@@ -109,7 +109,7 @@ with Frobenius norm $\Vert{}\cdot\Vert{}_F$. To first order, $\hat{u}_t^{\mathrm
 In Regime~II, frames arrive at 1~fps with no intermediate video, so warping is unavailable. Single-family encoders suffer correlated failures under camera motion (M1): local convolutions lose global context when tool shafts clip the aperture rim, while windowed self-attention can confuse thin metallic tips under oblique views. Adding 1-fps optical flow inherits warp errors and reintroduces the M2 steering shortcut.
 
 \paragraph{Our approach}
-\textbf{MAF} (Fig.~\ref{fig:architecture}, \textbf{C4}) encodes each frame independently with diverse architecture families and averages their calibrated scores on the probability simplex using validation-fitted weights. No optical flow enters the recognizer.
+\textbf{MAF} (Fig.~\ref{fig:architecture}, \textbf{C4}) encodes each frame independently with diverse architecture families and averages their calibrated scores on the probability simplex using validation-fitted weights, without optical flow.
 
 \paragraph{Stage~1: multi-family multi-task encoding}
 Each RGB frame $I_t$ (resized to $448\times448$) passes through $M$ backbones: (1)~\textbf{ResNet-50}~\cite{he2016} (23.78M params, 2048-d pooled embedding); (2)~\textbf{ConvNeXt-T}~\cite{liu2022convnext} (27.92M, $7\times7$ depthwise kernels, 768-d); and (3)~\textbf{Swin-T}~\cite{liu2021swin} (27.62M, shifted-window Transformer, 768-d). \textbf{MAF-Lite} (\texttt{M2}) fuses ConvNeXt-T and Swin-T ($M{=}2$); \textbf{MAF} (\texttt{M3}) fuses one seed per family ($M{=}3$); and \textbf{MAF-Full} (\texttt{M5}) fuses three ResNet-50 seeds, ConvNeXt-T, and Swin-T ($M{=}5$, where the 3-seed R50 average acts as the CNN branch). Each backbone $k\in\{1,\dots,M\}$ carries four linear heads outputting logits $\ell_t^{(k,\tau)}\in\mathbb{R}^{C_\tau}$ and probabilities $p_t^{(k,\tau)}=\sigma_{\mathrm{sig}}(\ell_t^{(k,\tau)})$, $\sigma_{\mathrm{sig}}(z)=(1+e^{-z})^{-1}$, for tasks $\tau\in\{I,V,T,\mathrm{IVT}\}$ with $C_I=6$, $C_V=10$, $C_T=15$, and $C_{\mathrm{IVT}}=100$. Training minimizes multi-label binary cross-entropy over training frames $\mathcal{T}$:
@@ -135,7 +135,7 @@ with a single global $\mathbf{w}$ per task fitted on held-out validation videos;
   \sigma_{\mathrm{avg}}^2 &= \bar\sigma^2\!\left(\tfrac{1}{M}+\tfrac{M-1}{M}\bar\rho\right).
 \end{aligned}
 \end{equation}
-For a fixed global $\mathbf{w}$, fusion improves MSE at $m$ iff $\mathbf{w}^\top\Sigma(m)\mathbf{w}<\sigma_1^2(m)$. While~\eqref{eq:ens-var} governs MSE (Brier score) rather than AP directly, measured correlations of $0.78$--$0.82$ (Sec.~\ref{sec:e9}) with comparable backbone MSEs satisfy the condition.
+For a fixed global $\mathbf{w}$, fusion improves MSE at $m$ iff $\mathbf{w}^\top\Sigma(m)\mathbf{w}<\sigma_1^2(m)$. While~\eqref{eq:ens-var} governs MSE (Brier score) rather than AP directly, measured correlations of $0.78$--$0.82$ (Sec.~\ref{sec:e9}) with comparable backbone MSEs satisfy it.
 
 %------------------------------------------------------------------------------
 \subsection{Hazard-Aware Causal and Zero-Phase Filtering}\label{sec:method-filter}

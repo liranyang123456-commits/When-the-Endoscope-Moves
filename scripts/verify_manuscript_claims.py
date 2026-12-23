@@ -104,7 +104,7 @@ def main() -> int:
     swn_m1 = load("official_swin/m1_confound_raft.json")
     mb = load("fusion_and_hazard/multibackbone_summary.json")
     sm_tr = load("stereomis/trajectory/summary.json")
-    sim_tr = load("simtraj/summary.json")
+    sim_tr = load("simtraj/summary_v1_synthetic.json")  # this manuscript reports the v1 synthetic-texture run
     atf = load("fusion_and_hazard/action_triplet_full.json")
     trs = load("fusion_and_hazard/temporal_relational_sota.json")
     rab = load("fusion_and_hazard/reviewer_ablation.json")

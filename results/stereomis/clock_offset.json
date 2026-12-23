@@ -1,0 +1,10 @@
+{
+ "description": "Kinematic residual / camera motion (median) on identical pairs with >=5 px camera motion before and after the per-sequence clock offset; P2_6 excluded, P2_7 frames < 3333 excluded.",
+ "n_pairs": 1238,
+ "median_ratio_delta0": 0.3018,
+ "median_ratio_aligned": 0.2205,
+ "moving_sequences": 9,
+ "n_offset_minus3": 7,
+ "P2_6_sync_blocks_judged": 10,
+ "P2_6_sync_blocks_failed": 7
+}

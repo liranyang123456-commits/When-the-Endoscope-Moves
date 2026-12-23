@@ -45,6 +45,9 @@ def gen_clip05(duration_s: float):
     swn_q = [x * 100 for x in iq["swin_single"]]
     f3_q = [x * 100 for x in iq["fused3_offline_bi_ema"]]
 
+    def span(q):
+        return f"{q[0]:.1f}% -> {q[4]:.1f}% ({q[4] - q[0]:+.1f} pp)"
+
     blurs = [0, 3, 6, 12, 24]
     blur_aps = [sb["dose_i"][str(b)] for b in blurs]
     blur_imgs = {b: cv2.resize(_motion_blur_img(sample_rgb, b * 2), (510, 286)) for b in blurs}
@@ -88,10 +91,10 @@ def gen_clip05(duration_s: float):
             d.multiline_text((xs[i], gy0 + gh + 24), ql, font=get_font(13, i in (0, 4)), fill=INK, anchor="mm", align="center")
 
         for arr, col, lab, ly in [
-            (f3_q, BLUE, "Ours MAF bi-EMA: 96.2% -> 91.5% (+10.7 vs R50 Q5)", 576),
-            (cnx_q, BLUE_LIGHT, "ConvNeXt-T (1-f): 93.9% -> 85.6% (-8.5 pts)", 614),
-            (swn_q, SLATE_DARK, "Swin-T (1-f):     93.8% -> 84.6% (-9.2 pts)", 652),
-            (r50_q, RED, "ResNet-50 (1-f):  91.1% -> 80.7% (-10.0 pts)", 690),
+            (f3_q, BLUE, "Ours MAF bi-EMA: " + span(f3_q), 576),
+            (cnx_q, BLUE_LIGHT, "ConvNeXt-T (1-f): " + span(cnx_q), 614),
+            (swn_q, SLATE_DARK, "Swin-T (1-f): " + span(swn_q), 652),
+            (r50_q, RED, "ResNet-50 (1-f): " + span(r50_q), 690),
         ]:
             pts = [(xs[i], gy0 + gh - int((arr[i] - 78) / 20.0 * gh)) for i in range(min(5, q_max))]
             if len(pts) >= 2:
@@ -100,7 +103,7 @@ def gen_clip05(duration_s: float):
                 d.ellipse([px - 5, py - 5, px + 5, py + 5], fill=col, outline=WHITE)
             d.rectangle([28, ly - 6, 46, ly + 6], fill=col)
             draw_text_fit(d, (56, ly), lab, 520, 16, True, INK, "lm")
-        draw_badge(d, 26, 742, "10-Class Action Verb AP also drops 6.5–7.2 pts (Q1->Q5)", ACC_SOFT, INK, fixed_w=552, h=38, sz=15)
+        draw_badge(d, 26, 742, "Video-wise instrument AP. Pooled drops: 8.5–10.0 pp (I), 6.5–7.2 pp (V)", ACC_SOFT, INK, fixed_w=552, h=38, sz=15)
 
         # Panel 2: Per-instrument Q1 vs Q5 vs EMA bars (strictly inside x=610..1195)
         grow = min(1.0, (f_idx + 1) / (0.32 * n_out))
@@ -146,7 +149,7 @@ def gen_clip05(duration_s: float):
         d.rounded_rectangle([1230, 662, 1770, 788], radius=8, fill=ACC_SOFT, outline=BORDER, width=2)
         for li, ln in enumerate([
             "Sharpness-Matched Blur Budget (E6):",
-            "• Real Q5 excess blur equiv. = 0.27 px (0.66–1.11 AP)",
+            "• Real Q5 excess blur equiv. = 0.27 px (0.7 AP, CI 0.5–1.1)",
             "• Exposure blur explains only ~7% of the 10-AP drop",
         ]):
             draw_text_fit(d, (1246, 688 + li * 34), ln, 508, 16, li != 1, BLUE if li == 2 else INK, "lm")
@@ -163,13 +166,18 @@ def gen_clip06(duration_s: float):
     a_cnx = [x["a_star_opt_gain"] for x in mb["prop3_empirical"]["convnext_tiny_5runs"]]
     a_swn = [x["a_star_opt_gain"] for x in mb["prop3_empirical"]["swin_t_5runs"]]
 
+    # Route labels and values follow the audit table in the paper (R1-R6).
+    pol = json.load(open(ROOT / "results/p2v5_raft/p2v2_results.json"))["acc"]
+    r1 = {v: pol[f"follows|{v}"]["anti/test"]["mean"] for v in ("raw", "comp_pred", "comp_ransac", "comp_oracle")}
+    r1_share = {v: 100.0 * (r1[v] - r1["raw"]) / (r1["comp_oracle"] - r1["raw"]) for v in ("comp_pred", "comp_ransac")}
     routes = [
-        ("R1: TCN warp-subtr.", +0.01, "p=0.86"),
-        ("R2: Sim. motion enc.", -0.62, "< rand. ctrl"),
-        ("R3: Sim. ego-pretrain", -0.50, "p=0.25"),
-        ("R4: Probe warp-rem.", -0.19, "no gain"),
-        ("R5: Injected-ego (0.35)", -0.30, "p=0.52"),
-        ("R5'': Strong ego (0.17)", -11.80, "p<0.001"),
+        ("R1: Warp-sub. flow (OOF)", -0.41, "vs. raw flow"),
+        ("R2: StillNet enc. + CLIP", -0.62, "vs. random"),
+        ("R3: Simulator ego-init", -0.50, "p=0.25"),
+        ("R4: Flow in causal TCN", +0.01, "p=0.86"),
+        ("R4: FiLM motion gate", -0.10, "p=0.02"),
+        ("R5: Ego-pretrain (.35)", -0.30, "p=0.52"),
+        ("R5: Ego-pretrain (.17)", -11.80, "p<0.001"),
         ("R6: Camera-warp aug.", -2.80, "p=0.029"),
     ]
     filters = [
@@ -195,9 +203,9 @@ def gen_clip06(duration_s: float):
         # Panel 1: Non-overlapping 3-zone layout (label 24..216 | bar 226..366 | text 376..570)
         draw_text_fit(d, (26, 70), "Instrument AP change vs. matched control (pts):", 540, 17, True, INK, "lm")
         zx = 354
-        d.line([zx, 98, zx, 622], fill=SLATE_DARK, width=2)
+        d.line([zx, 94, zx, 556], fill=SLATE_DARK, width=2)
         for ri, (rlab, dv, ptxt) in enumerate(routes):
-            ry = 112 + ri * 72
+            ry = 102 + ri * 58
             draw_text_fit(d, (24, ry + 14), rlab, 192, 16, True, INK, "lm")
             bw = int(min(abs(dv), 12.0) / 12.0 * 124 * grow)
             if dv >= 0:
@@ -206,11 +214,14 @@ def gen_clip06(duration_s: float):
                 d.rectangle([zx - max(4, bw), ry + 3, zx, ry + 26], fill=RED)
             draw_text_fit(d, (372, ry + 14), f"{dv:+.2f} AP ({ptxt})", 196, 15, True, RED if dv < -0.1 else MUTED, "lm")
 
+        draw_text_fit(d, (26, 584), "R1 in the simulator, 6-class accuracy (follows -> anti):", 540, 15, True, INK, "lm")
+        draw_text_fit(d, (26, 612), f"{r1['raw']:.3f} raw, {r1['comp_pred']:.3f} StillNet, {r1['comp_ransac']:.3f} RANSAC, {r1['comp_oracle']:.3f} true warp",
+                      540, 15, False, MUTED, "lm")
         d.rounded_rectangle([24, 646, 570, 788], radius=8, fill=ACC_SOFT, outline=BORDER, width=2)
         for li, ln in enumerate([
-            "Result: 0 / 6 routes beat matched controls at 1 fps.",
-            "• Specializing features to camera warps discards",
-            "  semantic anatomy/tool cues (-11.8 AP transfer loss).",
+            "Result: 0 / 6 routes pass the acceptance criterion at 1 fps.",
+            f"• Simulated R1 gain kept: RANSAC {r1_share['comp_ransac']:.0f}%, StillNet {r1_share['comp_pred']:.0f}%",
+            "• Strong ego-pretraining costs 11.8 AP (negative transfer)",
         ]):
             draw_text_fit(d, (40, 676 + li * 36), ln, 514, 16, li == 0, INK, "lm")
 
@@ -225,6 +236,10 @@ def gen_clip06(duration_s: float):
             d.rectangle([xs[i] - 24, gy0 + gh - bh, xs[i] + 24, gy0 + gh], fill=RED_BG, outline=RED, width=2)
             lbl_y = gy0 + gh - bh + 18 if i == 4 else gy0 + gh - bh - 12
             d.text((xs[i], lbl_y), f"{hz[i]:.1f}%", font=get_font(14, True), fill=RED, anchor="mm")
+        for av in (0.45, 0.50, 0.55, 0.60, 0.65):
+            yy = gy0 + gh - int(((av - 0.45) / 0.20) * gh)
+            d.line([gx0 + gw - 6, yy, gx0 + gw, yy], fill=MUTED, width=2)
+            d.text((gx0 + gw + 7, yy), f"{av:.2f}", font=get_font(13), fill=MUTED, anchor="lm")
         for arr, col in [(a_r50, SLATE_DARK), (a_cnx, BLUE), (a_swn, BLUE_LIGHT)]:
             pts = [(xs[i], gy0 + gh - int(((arr[i] - 0.45) / 0.20) * gh)) for i in range(q_max)]
             if len(pts) >= 2:
@@ -234,8 +249,8 @@ def gen_clip06(duration_s: float):
 
         p2_lines = [
             "Proposition 3 Empirical Verification (97,766 pairs):",
-            "• Rose bars: Tool-flip hazard surges 2.64% -> 14.07% (5.32x)",
-            "• Curves: Optimal causal gain a*(m) RISES with motion:",
+            "• Rose bars: tool-flip probability 2.64% -> 14.07% (5.32x)",
+            "• Curves (right axis): optimal causal gain a*(m) rises with motion:",
             "  - ResNet-50:  0.511 (Q1) -> 0.599 (Q5)",
             "  - ConvNeXt-T: 0.523 (Q1) -> 0.615 (Q5)",
             "  - Swin-T:     0.515 (Q1) -> 0.611 (Q5)",
@@ -244,14 +259,14 @@ def gen_clip06(duration_s: float):
             draw_text_fit(d, (622, 558 + li * 37), ln, 545, 16, li in (0, 2), INK if li < 3 else MUTED, "lm")
 
         # Panel 3: Q5 Transition AP across 7 filter regimes (strictly inside x=1200..1790)
-        draw_text_fit(d, (1220, 70), "3-family M5 Q5 (>58.3 px/s) Transition Frame AP:", 550, 17, True, INK, "lm")
+        draw_text_fit(d, (1220, 70), "M5, Q5 (>58.3 px/s) transition-frame AP (bars start at 40%):", 550, 17, True, INK, "lm")
         for fi, (flab, fval, fcol) in enumerate(filters):
             fy = 104 + fi * 78
             draw_text_fit(d, (1220, fy + 10), flab, 550, 16, True, INK, "lm")
             bw = int(((fval - 40.0) / 50.0) * 435 * grow)
             d.rectangle([1220, fy + 28, 1220 + max(8, bw), fy + 52], fill=fcol)
             d.text((1230 + max(8, bw), fy + 40), f"{fval:.2f}%", font=get_font(16, True), fill=fcol, anchor="lm")
-        draw_badge(d, 1220, 674, "Hazard-Boost S2+ beats Motion-Disc. S2- by +27.02 AP", ACC_SOFT, BLUE, fixed_w=550, h=38, sz=15)
+        draw_badge(d, 1220, 674, "S2+ is +27.02 AP over S2-, but still below single frames (84.22)", ACC_SOFT, BLUE, fixed_w=550, h=38, sz=15)
         draw_badge(d, 1220, 722, "Offline bi-EMA (M5, no hCal): 91.91% Q5 All, 96.10% I-AP", ACC, INK, fixed_w=550, h=38, sz=15)
         writer.write(im)
     writer.close()
@@ -344,7 +359,7 @@ def gen_clip07(duration_s: float):
         draw_text_fit(d, (tx0 + 14, y1 + 18), "1-s RAFT Apparent Motion Magnitude (px/s)", 620, 16, True, INK, "lm")
         q5_y = y1 + h1 - int(58.3 / 180.0 * (h1 - 34))
         d.line([tx0, q5_y, tx0 + tw, q5_y], fill=RED, width=2)
-        d.text((tx0 + tw - 12, q5_y - 12), "Q5 threshold (58.3 px/s)", font=get_font(14, True), fill=RED, anchor="rm")
+        d.text((tx0 + tw - 12, y1 + 18), "Red line: Q5 threshold (58.3 px/s)", font=get_font(14, True), fill=RED, anchor="rm")
         fpts = [(xs[i], y1 + h1 - int(min(flow[i], 180.0) / 180.0 * (h1 - 34))) for i in range(t + 1)]
         if len(fpts) >= 2:
             d.line(fpts, fill=SLATE_DARK, width=3)
@@ -461,7 +476,7 @@ def gen_clip09(duration_s: float):
         d = ImageDraw.Draw(im)
         draw_card(d, (10, 10, 880, 392), "1. Equal-Budget Diversity (M=3, 5/5 Folds) & Q5 Calibration")
         draw_card(d, (905, 10, 885, 392), "2. Score Filtering vs. Neural Sequence/Relational Heads (CholecT50)")
-        draw_card(d, (10, 416, 880, 394), "3. Temporal Gain Sensitivity Plateau a in [0.05, 1.0]")
+        draw_card(d, (10, 416, 880, 394), "3. Temporal Gain Sensitivity, a in [0.05, 1.0]")
         draw_card(d, (905, 416, 885, 394), "4. Single-GPU A100 Throughput & Real-Time Deployment Budget")
 
         # Panel 1
@@ -471,7 +486,7 @@ def gen_clip09(duration_s: float):
             ("3xResNet-50 Homog. (Offline)", 94.62, GRAY_LINE),
             ("R50+CNX+Swin Het. (Offline)", 95.92, BLUE),
         ]
-        draw_text_fit(d, (28, 66), "Instrument AP (M=3): +1.41 Online (p=0.008), +1.30 Offline (p=0.030)", 840, 16, True, INK, "lm")
+        draw_text_fit(d, (28, 66), "Instrument AP (M=3, bars start at 90%): +1.41 Online (p=0.008), +1.30 Offline (p=0.030)", 840, 16, True, INK, "lm")
         for ei, (elab, eval_, ecol) in enumerate(eq_rows):
             ey = 92 + ei * 38
             draw_text_fit(d, (28, ey + 11), elab, 245, 15, "Het" in elab, INK, "lm")
@@ -479,7 +494,7 @@ def gen_clip09(duration_s: float):
             d.rectangle([285, ey, 285 + bw, ey + 22], fill=ecol)
             d.text((295 + bw, ey + 11), f"{eval_:.2f}%", font=get_font(15, True), fill=ecol, anchor="lm")
 
-        draw_text_fit(d, (28, 260), "Q5 High-Motion 10-Verb Calibration Error (15-bin ECE, -84%):", 840, 16, True, INK, "lm")
+        draw_text_fit(d, (28, 260), "Q5 High-Motion 10-Verb Calibration Error (15-bin ECE, -83% vs. ResNet-50):", 840, 16, True, INK, "lm")
         ece_rows = [("Swin-T (1-f)", 0.0312, RED), ("ResNet-50 (1-f)", 0.0298, GRAY_LINE), ("M5 Online EMA", 0.0055, BLUE_LIGHT), ("M5 Offline bi-EMA", 0.0051, BLUE)]
         for ci, (clab, cval, ccol) in enumerate(ece_rows):
             cx = 28 + ci * 212
@@ -509,9 +524,9 @@ def gen_clip09(duration_s: float):
         gx0, gy0, gw, gh = 84, 480, 765, 246
         d.rectangle([gx0, gy0, gx0 + gw, gy0 + gh], fill=WHITE, outline=BORDER, width=2)
         p0 = gx0 + int((0.20 - 0.05) / 0.95 * gw)
-        p1 = gx0 + int((0.55 - 0.05) / 0.95 * gw)
+        p1 = gx0 + int((0.50 - 0.05) / 0.95 * gw)
         d.rectangle([p0, gy0 + 2, p1, gy0 + gh - 2], fill=ACC_SOFT)
-        draw_text_fit(d, ((p0 + p1) // 2, gy0 + 22), "Flat Plateau a in [0.20, 0.55] (<0.3 AP var.)", p1 - p0 - 10, 14, True, BLUE, "mm")
+        draw_text_fit(d, ((p0 + p1) // 2, gy0 + 22), "Offline: 0.3 AP range for a in [0.20, 0.50]", p1 - p0 - 10, 14, True, BLUE, "mm")
         n_pts = max(2, int(round(grow * len(gains))))
         for arr, col in [(off_i_curve, BLUE), (on_i_curve, BLUE_LIGHT)]:
             pts = [(gx0 + int((gains[i] - 0.05) / 0.95 * gw), gy0 + gh - int((max(arr[i], 86.0) - 86.0) / 11.5 * gh)) for i in range(n_pts)]
@@ -544,13 +559,18 @@ def gen_clip09(duration_s: float):
 
 
 def main():
+    """Render every clip of this file, or only those named on the command line (e.g. clip02 clip04)."""
     manifest = json.loads((HERE / "build/manifest.json").read_text(encoding="utf-8"))
     durs = {s["clip"]: float(s["duration"]) + 0.5 for s in manifest["slides"] if s.get("clip")}
-    gen_clip05(durs.get("clip05_motion_drop_blur", 38.0))
-    gen_clip06(durs.get("clip06_six_routes_and_hazard", 38.0))
-    gen_clip07(durs.get("clip07_vid02_45s_timeline", 36.0))
-    gen_clip08(durs.get("clip08_clinical_triplet_gallery", 36.0))
-    gen_clip09(durs.get("clip09_ablation_and_sota", 38.0))
+    for gen, clip, default in (
+        (gen_clip05, "clip05_motion_drop_blur", 38.0),
+        (gen_clip06, "clip06_six_routes_and_hazard", 38.0),
+        (gen_clip07, "clip07_vid02_45s_timeline", 36.0),
+        (gen_clip08, "clip08_clinical_triplet_gallery", 36.0),
+        (gen_clip09, "clip09_ablation_and_sota", 38.0),
+    ):
+        if len(sys.argv) < 2 or clip.split("_")[0] in sys.argv[1:]:
+            gen(durs.get(clip, default))
 
 
 if __name__ == "__main__":

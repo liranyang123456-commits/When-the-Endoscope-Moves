@@ -31,6 +31,24 @@ CORNERS = np.array([[0, 0], [WIMG, 0], [WIMG, HIMG], [0, HIMG]], np.float32)
 TEXTURES: list[np.ndarray] = []      # real CholecT50 frames (BGR, 240x320 uint8)
 
 
+TRAIN_SUBJECTS, EVAL_SUBJECTS = ("P2",), ("P1", "P3")      # flat StereoMIS pools, split by subject
+
+
+def worker_state() -> dict:
+    """Everything a rendering worker needs. Linux workers inherit it by fork;
+    spawned workers (Windows) have to receive it through ``set_worker_state``."""
+    return {"textures": TEXTURES, "calib": {k: getattr(SS, k) for k in (
+        "MEDIAN_STEP_PX", "LEVEL_SCALE", "ROT_PER_PX", "LOGZ_PER_PX", "LOG_SIGMA")}}
+
+
+def set_worker_state(state: dict) -> None:
+    global TEXTURES
+    TEXTURES = state["textures"]
+    for k, v in state["calib"].items():
+        setattr(SS, k, v)
+    cv2.setNumThreads(1)
+
+
 def frame_files(root) -> list[Path]:
     files: list[Path] = []
     for vd in sorted(Path(root, "data").glob("VID*")):
@@ -39,14 +57,22 @@ def frame_files(root) -> list[Path]:
 
 
 def load_textures(root, n: int = 384, part: str = "train") -> int:
-    """Fill the module-level TEXTURES pool. ``part`` selects a disjoint half of
-    the real frame list so that evaluation textures are never trained on."""
+    """Fill the module-level TEXTURES pool. ``part`` selects a disjoint part of
+    the real frames so that evaluation textures are never trained on: halves of
+    the CholecT50 frame list, or disjoint subjects of a flat StereoMIS folder
+    written by scripts/build_sim_textures.py (``<sequence>_<frame>.png``)."""
     global TEXTURES
-    files = frame_files(root)
-    half = len(files) // 2
-    pool = files[:half] if part == "train" else files[half:]
+    if (Path(root) / "index.json").exists():
+        keep = TRAIN_SUBJECTS if part == "train" else EVAL_SUBJECTS
+        pool = [f for f in sorted(Path(root).glob("*.png")) if f.name.split("_")[0] in keep]
+    else:
+        files = frame_files(root)
+        half = len(files) // 2
+        pool = files[:half] if part == "train" else files[half:]
+    if not pool:
+        raise FileNotFoundError(f"no {part} textures under {root}")
     TEXTURES = []
-    for i in np.linspace(0, len(pool) - 1, n).astype(int):
+    for i in np.linspace(0, len(pool) - 1, min(n, len(pool))).astype(int):
         t = cv2.imread(str(pool[i]), cv2.IMREAD_COLOR)
         if t is not None:
             TEXTURES.append(cv2.resize(t, (WIMG, HIMG), interpolation=cv2.INTER_AREA))

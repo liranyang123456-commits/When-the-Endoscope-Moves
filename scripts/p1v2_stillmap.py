@@ -20,16 +20,18 @@ stageA_raft.py). Farneback saturates near 20 px and cannot follow the camera on 
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from multiprocessing import Pool
+from multiprocessing.pool import ThreadPool
 from pathlib import Path
 
 import cv2
 import numpy as np
 import torch
 
-sys.path.insert(0, "/data/egomotion/code/src")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from egomotion import stillnet  # noqa: E402
 from egomotion.stillnet import StillNet, off_to_pts, track  # noqa: E402
 
@@ -41,7 +43,7 @@ CS = stillnet.CORNERS.astype(np.float32)
 YY, XX = np.mgrid[0:HIMG, 0:WIMG].astype(np.float64)
 _A = _B = _TRK = _OFF = _WARPS = None       # _WARPS: {name: (N,3,3) float64 or None rows}
 _FLOW = None                                 # (N,H,W,2) float16 RAFT flows, precomputed before the worker pool
-FLOW = __import__("os").environ.get("STILLMAP_FLOW", "farneback")
+FLOW = os.environ.get("STILLMAP_FLOW", "farneback")
 assert FLOW in ("farneback", "raft"), FLOW
 
 
@@ -94,7 +96,8 @@ def _one(i):
 
 
 def learned_nets(d: Path, tag: str):
-    """Stillness masks and ego warps of every trained network (CPU; the GPU is shared)."""
+    """Stillness masks and ego warps of every trained network."""
+    dev = os.environ.get("STILLMAP_DEV", "cpu")          # "cuda" when the GPU is not shared
     masks, warps = {}, {}
     ck = d / "ckpt"
     if not ck.exists():
@@ -102,15 +105,15 @@ def learned_nets(d: Path, tag: str):
     torch.set_num_threads(max(1, NW))
     for f in sorted(ck.glob("*_s*.pt")):
         v, s = f.stem.rsplit("_s", 1)
-        net = StillNet(mode=v)
-        net.load_state_dict(torch.load(f, map_location="cpu"))
+        net = StillNet(mode=v).to(dev)
+        net.load_state_dict(torch.load(f, map_location=dev))
         net.eval()
         M = np.zeros((len(_OFF), HIMG, WIMG), bool)
         W = np.zeros((len(_OFF), 3, 3), np.float64)
         with torch.no_grad():
             for i in range(0, len(_OFF), 32):
                 x = np.concatenate([_A[i:i + 32], _B[i:i + 32]], 3).astype(np.float32) / 255.0
-                m, p = net(torch.from_numpy(x.transpose(0, 3, 1, 2)))
+                m, p = net(torch.from_numpy(x.transpose(0, 3, 1, 2)).to(dev))
                 M[i:i + 32] = m.cpu().numpy() > 0.5
                 for k in range(len(p)):
                     W[i + k] = cv2.getPerspectiveTransform(CS, off_to_pts(p[k].cpu().numpy()).astype(np.float32))
@@ -151,7 +154,8 @@ def main(d: Path, tag: str = ""):
         print(f"RAFT flows for {N} pairs ({time.time()-t0:.0f}s)", flush=True)
     nw, nt = len(_WARPS), len(TAUS)
     R = np.zeros((N, 2 * nt * 4 + 1 + nw * nt * 4))
-    with Pool(NW) as pool:
+    # the arrays are inherited by fork; without fork use threads (OpenCV and NumPy release the GIL)
+    with (ThreadPool if os.name == "nt" else Pool)(NW) as pool:
         for i, row in pool.imap_unordered(_one, range(N), chunksize=16):
             R[i] = row
     print(f"residuals computed ({time.time()-t0:.0f}s)", flush=True)

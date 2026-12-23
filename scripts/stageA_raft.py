@@ -31,6 +31,7 @@ Usage:
 from __future__ import annotations
 
 import csv
+import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -40,7 +41,6 @@ import cv2
 import numpy as np
 import torch
 
-sys.path.insert(0, "/data/egomotion/code/src")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from egomotion.ego_estimator import (aperture_mask, corner_displacement, dense_fit,  # noqa: E402
                                      linear_part_magnitudes, mean_displacement, resize_to_height)
@@ -51,7 +51,7 @@ cv2.setNumThreads(2)
 torch.backends.cudnn.benchmark = True
 WORK_H, STEP, TIGHT, LOOSE = 240, 8, 1.0, 3.0
 FB = (0.5, 3, 21, 3, 5, 1.2, 0)
-WEIGHTS = "/data/egomotion/data/pretrained/raft_large.pth"
+WEIGHTS = os.environ.get("RAFT_WEIGHTS", "/data/egomotion/data/pretrained/raft_large.pth")
 COLS = ["video", "frame", "valid_frac", "n_pts", "flow_med", "flow_p25", "flow_p90", "static_share",
         "d_ok", "d_inl", "d_share1", "d_share2", "d_share3", "d_disp", "d_mdisp", "d_rot", "d_zoom", "res_med",
         "L_ok", "L_inl", "L_disp", "L_mdisp", "L_rot", "L_zoom", "fail"]

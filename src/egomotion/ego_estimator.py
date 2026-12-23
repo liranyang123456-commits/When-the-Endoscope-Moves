@@ -77,6 +77,31 @@ def estimate_ego_motion(prev_gray: np.ndarray, gray: np.ndarray,
         if len(pts0) < min_inliers:
             return EgoMotionEstimate(False, np.nan, np.nan, np.nan, 0.0, len(pts0), None)
 
+    return _fit_tracks(pts0, pts1, ransac_thresh, min_inliers)
+
+
+def ego_motion_draws(prev_gray: np.ndarray, gray: np.ndarray, n_draws: int, seed: int,
+                     valid: np.ndarray | None = None, ransac_thresh: float = 3.0,
+                     min_inliers: int = 20) -> list[EgoMotionEstimate]:
+    """``n_draws`` independent RANSAC draws of :func:`estimate_ego_motion` on the same tracks.
+
+    OpenCV seeds its RANSAC with a constant, so one call is one fixed draw, and that
+    draw changes with the OpenCV version and with sub-pixel changes of the tracks.
+    Shuffling the correspondences gives independent draws of the same estimator.
+    """
+    pts0, pts1 = _track_points(prev_gray, gray, valid=valid)
+    if pts0 is None:
+        return [EgoMotionEstimate(False, np.nan, np.nan, np.nan, 0.0, 0, None)] * n_draws
+    rng = np.random.default_rng(seed)
+    out = []
+    for _ in range(n_draws):
+        o = rng.permutation(len(pts0))
+        out.append(_fit_tracks(pts0[o], pts1[o], ransac_thresh, min_inliers))
+    return out
+
+
+def _fit_tracks(pts0: np.ndarray, pts1: np.ndarray, ransac_thresh: float,
+                min_inliers: int) -> EgoMotionEstimate:
     H, inl = cv2.findHomography(pts0, pts1, cv2.RANSAC, ransac_thresh)
     n = len(pts0)
     if H is None or inl is None:
@@ -279,4 +304,37 @@ def dense_fit(prev_gray: np.ndarray, gray: np.ndarray, work_h: int = 240,
     else:
         out.update(L_H=None, L_ok=False, L_inlier_ratio=0.0, L_disp=np.nan,
                    L_mean_disp=np.nan, L_zoom=np.nan, L_rot=np.nan)
+    return out
+
+
+def dense_homography_draws(prev_gray: np.ndarray, gray: np.ndarray, n_draws: int, seed: int,
+                           work_h: int = 240, step: int = 8,
+                           ransac_thresh: float = 1.0) -> list[np.ndarray | None]:
+    """``n_draws`` independent RANSAC draws of the tight :func:`dense_fit` homography
+    (same flow, lattice and thresholds; see :func:`ego_motion_draws`)."""
+    h, w = prev_gray.shape[:2]
+    s = work_h / h
+    rw = int(round(w * s))
+    a = cv2.resize(prev_gray, (rw, work_h), interpolation=cv2.INTER_AREA)
+    b = cv2.resize(gray, (rw, work_h), interpolation=cv2.INTER_AREA)
+    va = cv2.resize(aperture_mask(prev_gray), (rw, work_h), interpolation=cv2.INTER_NEAREST)
+    vb = cv2.resize(aperture_mask(gray), (rw, work_h), interpolation=cv2.INTER_NEAREST)
+    valid = (va > 0) & (vb > 0)
+    if valid.sum() < 200:
+        return [None] * n_draws
+    fv = cv2.calcOpticalFlowFarneback(a, b, None, 0.5, 3, 21, 3, 5, 1.2, 0)
+    yy, xx = np.mgrid[step // 2:work_h:step, step // 2:rw:step]
+    ok = valid[yy.ravel(), xx.ravel()]
+    p0 = np.stack([xx.ravel()[ok], yy.ravel()[ok]], 1).astype(np.float64)
+    p1 = p0 + fv[yy.ravel()[ok], xx.ravel()[ok]].astype(np.float64)
+    if len(p0) < 20:
+        return [None] * n_draws
+    S = np.diag([1.0 / s, 1.0 / s, 1.0])
+    rng = np.random.default_rng(seed)
+    out = []
+    for _ in range(n_draws):
+        o = rng.permutation(len(p0))
+        H, _ = cv2.findHomography(p0[o], p1[o], cv2.RANSAC, ransac_thresh, maxIters=3000,
+                                  confidence=0.995)
+        out.append(S @ H @ np.linalg.inv(S) if H is not None and np.isfinite(H).all() else None)
     return out

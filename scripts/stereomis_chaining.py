@@ -28,10 +28,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "src"))
 import stereomis_gt as g  # noqa: E402
-from egomotion.ego_estimator import aperture_mask, dense_fit, estimate_ego_motion  # noqa: E402
+from egomotion.ego_estimator import aperture_mask, dense_homography_draws, ego_motion_draws  # noqa: E402
 
 SEQS = ("P1", "P2_0", "P2_1", "P2_2", "P2_3", "P2_4", "P2_5", "P2_7", "P2_8", "P3")
 DTS = (0.05, 1 / 6, 0.5, 1.0)
+N_DRAWS = 20                     # independent RANSAC draws per fit (see stereomis_trajectory.py)
 
 
 def _boot(df: pd.DataFrame, fn, n: int = 500, block_s: float = 60.0, seed: int = 0):
@@ -71,7 +72,8 @@ def run_sequence(seq_name: str) -> list[dict]:
     valid_indices = []
     for idx, a in enumerate(starts):
         a = int(a)
-        if not HASMASK[idx] or a not in al1.index or (a + dl) not in poses or (a + G + dl) not in poses:
+        if (not HASMASK[idx] or a not in al1.index or (a + dl) not in poses or (a + G + dl) not in poses
+                or not g.is_synced(seq_name, a, a + G)):
             sub_chains.append([])
             continue
         pts = list(range(a, a + G, step))
@@ -98,19 +100,15 @@ def run_sequence(seq_name: str) -> list[dict]:
     cap.release()
 
     edges = {(pts[j], pts[j + 1]) for pts in sub_chains if pts for j in range(len(pts) - 1)}
+    I = np.eye(3)
     H_sp, ok_sp, H_fb = {}, {}, {}
     for u, v in edges:
         if u in fdict and v in fdict:
-            ap = aperture_mask(fdict[u])
-            est = estimate_ego_motion(fdict[u], fdict[v], valid=ap)
-            if est.ok and est.H is not None and np.isfinite(est.H).all():
-                H_sp[(u, v)] = est.H
-                ok_sp[(u, v)] = 1
-            else:
-                H_sp[(u, v)] = np.eye(3)
-                ok_sp[(u, v)] = 0
-            fb = dense_fit(fdict[u], fdict[v])
-            H_fb[(u, v)] = fb["H"] if (fb.get("H") is not None and np.isfinite(fb["H"]).all()) else np.eye(3)
+            est = ego_motion_draws(fdict[u], fdict[v], N_DRAWS, u, valid=aperture_mask(fdict[u]))
+            good = [e.ok and e.H is not None and np.isfinite(e.H).all() for e in est]
+            H_sp[(u, v)] = [e.H if ok else I for e, ok in zip(est, good)]
+            ok_sp[(u, v)] = float(np.mean(good))
+            H_fb[(u, v)] = [I if H is None else H for H in dense_homography_draws(fdict[u], fdict[v], N_DRAWS, u)]
 
     out_rows = []
     for idx in valid_indices:
@@ -125,19 +123,19 @@ def run_sequence(seq_name: str) -> list[dict]:
         sel = VIEW[idx] & TIS[idx] & np.isfinite(D[idx]) & np.isfinite(Fc).all(-1)
         if int(sel.sum()) < 500:
             continue
-        Hc_sp = np.eye(3)
-        Hc_fb = np.eye(3)
-        steps_accepted = 0
-        for j in range(len(pts) - 1):
-            edge = (pts[j], pts[j + 1])
-            Hc_sp = H_sp.get(edge, np.eye(3)) @ Hc_sp
-            Hc_fb = H_fb.get(edge, np.eye(3)) @ Hc_fb
-            steps_accepted += ok_sp.get(edge, 0)
-        Hc_sp = Hc_sp / Hc_sp[2, 2]
-        Hc_fb = Hc_fb / Hc_fb[2, 2]
         e_id = float(np.linalg.norm(Fc, axis=-1)[sel].mean())
-        e_chain_sp = float(np.linalg.norm(g.homography_flow(Hc_sp) - Fc, axis=-1)[sel].mean())
-        e_chain_fb = float(np.linalg.norm(g.homography_flow(Hc_fb) - Fc, axis=-1)[sel].mean())
+        steps = [(pts[j], pts[j + 1]) for j in range(len(pts) - 1)]
+        steps_accepted = sum(ok_sp.get(e, 0) for e in steps)
+
+        def chain_err(H, k):
+            Hc = I
+            for e in steps:
+                Hc = H[e][k] @ Hc if e in H else Hc
+            return float(np.linalg.norm(g.homography_flow(Hc / Hc[2, 2]) - Fc, axis=-1)[sel].mean())
+
+        d_sp = [chain_err(H_sp, k) for k in range(N_DRAWS)]
+        d_fb = [chain_err(H_fb, k) for k in range(N_DRAWS)]
+        e_chain_sp, e_chain_fb = float(np.mean(d_sp)), float(np.mean(d_fb))
         r1 = al1.loc[a]
         if isinstance(r1, pd.DataFrame):
             r1 = r1.iloc[0]
@@ -158,6 +156,7 @@ def run_sequence(seq_name: str) -> list[dict]:
             "e_chain_sparse_20hz": e_chain_sp,
             "e_chain_fb_20hz": e_chain_fb,
             "e_hfloor": float(r1["e_hfloor"]),
+            **{f"sp_draw{k}": x for k, x in enumerate(d_sp)},
         })
     return out_rows
 
@@ -179,7 +178,7 @@ def summarize_skills(df: pd.DataFrame, cols: dict[str, str]) -> dict:
 def velocity_analysis(base: Path) -> dict:
     dfs = [pd.read_csv(f) for f in sorted((base / "results/stereomis/gt1s_aligned").glob("aligned_*.csv"))]
     P = pd.concat(dfs, ignore_index=True)
-    P = P[(P["n_px"] >= 500) & (P["has_mask"] == 1) & (P["seq"] != "P2_6")].copy()
+    P = g.drop_unsynced(P[(P["n_px"] >= 500) & (P["has_mask"] == 1) & (P["seq"] != "P2_6")]).copy()
     P["dt"] = P["dt_s"].map(lambda x: min(DTS, key=lambda d: abs(d - x)))
     P["fps"] = P["gap"] / P["dt_s"]
     P["cam_vel"] = P["cam_med"] / P["dt_s"]
@@ -217,8 +216,10 @@ def main():
             print(f"{seq_name}: {len(r)} valid 1-s chains ({time.time() - t0:.1f}s)", flush=True)
             rows.extend(r)
     df = pd.DataFrame(rows)
-    out_dir = base / "results/stereomis/gt1s_aligned"
-    df.to_csv(out_dir / "chaining_1s.csv", index=False)
+    out_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else base / "results/stereomis/gt1s_aligned"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    draw_cols = [c for c in df if c.startswith("sp_draw")]
+    df.drop(columns=draw_cols).to_csv(out_dir / "chaining_1s.csv", index=False)
 
     cols = {
         "sparse_1s_direct": "e_sparse_1s",
@@ -230,6 +231,10 @@ def main():
     }
     res = {
         "n_pairs": int(len(df)),
+        "opencv": cv2.__version__,
+        "ransac_draws": N_DRAWS,
+        # SD over draws of the data-set mean error of the 20-Hz sparse chain (px)
+        "single_draw_sd_px": float(df[draw_cols].mean().std(ddof=1)),
         "sequences": sorted(df["seq"].unique().tolist()),
         "camera_moving_ge2px": summarize_skills(df[df["cam_med"] >= 2], cols),
         "camera_fast_ge30px": summarize_skills(df[df["cam_med"] >= 30], cols),

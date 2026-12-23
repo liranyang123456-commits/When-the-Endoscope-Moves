@@ -1,33 +1,39 @@
-"""SimTraj-Bench: Multi-frame Continuous Camera & Instrument Trajectory + Motion Pattern Benchmark.
+"""SimTraj-Bench: camera and instrument trajectories in 20-frame simulated clips.
 
-Extends Simulator v3 (surg_sim.py) to 20-frame (5-second) continuous surgical video clips
-across all 6 articulated instrument motion patterns (sweep, grasp_cycle, pull,
-dissect_oscillate, insert, withdraw) and 3 camera motion regimes (calm L1, moderate L2,
-fast L3) under realistic non-rigid background deformation.
+Renders 20-frame clips (4 frames per second of simulated time, 5 s) with Simulator v3
+(surg_sim.py): six instrument motion patterns (sweep, grasp_cycle, pull,
+dissect_oscillate, insert, withdraw), three camera speeds (L1-L3 below) and three
+camera policies (follows, independent, anti), over a tissue background image.
 
 Evaluates:
-  1. Continuous camera trajectory ATE / FDE & Skill (Identity vs. 1-s direct sparse vs.
-     video-rate chained sparse homographies).
-  2. Ego-motion-compensated surgical instrument tip trajectory ATE & Stabilization Skill
-     (raw camera-frame trajectory vs. 1-s compensated vs. chained-warp compensated vs. oracle).
-  3. 6-class surgical instrument motion-pattern recognition accuracy from extracted tip
-     trajectory kinematics (velocity, acceleration, path length, bounding box, curvature,
-     radial extension) before vs. after camera ego-motion compensation, across camera
-     policies (follows, independent, anti) to test both M1 and M2 in trajectory space.
+  1. Camera ATE / FDE and skill: identity, homographies fitted over 1-s gaps and
+     composed, and homographies fitted between consecutive frames and chained.
+  2. Instrument centroid / tip ATE before and after compensation.
+  3. Six-class motion-pattern recognition from centroid kinematics (24-d descriptor,
+     ridge classifier), raw vs. chained-compensated vs. oracle-compensated.
 
-Outputs:
-  results/simtraj/summary.json
-  results/simtraj/sample_clip.npz
+Backgrounds are real tissue: StereoMIS frames written by build_sim_textures.py. For
+recognition, training and test backgrounds come from different subjects (P2 / P1+P3).
+Every recognition number is the mean over --seeds independent train/test draws.
+There is no fallback: a missing or empty texture directory is an error.
+
+  python scripts/build_sim_textures.py data/sim_textures/toolfree
+  python scripts/simtraj_bench.py --textures data/sim_textures/toolfree --out results/simtraj
+
+Outputs: <out>/summary.json, <out>/sample_clip.npz
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
 from pathlib import Path
 
-import cv2
+from concurrent.futures import ProcessPoolExecutor
 import zlib
+
+import cv2
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
@@ -40,25 +46,27 @@ N_FRAMES = 20
 HIMG, WIMG = 240, 320
 
 
-def load_textures(base: Path) -> list[np.ndarray]:
-    """Load real laparoscopic tissue textures from available local frames."""
-    tex = []
-    for p in sorted((base / "data/smoke/data").rglob("*.png")):
+# Per-step displacement at L2 (px at 240-px height), level scales, lognormal sigma
+# and probability of a jerky reframing step. Steps are 0.25 s apart.
+MOTION = {"MEDIAN_STEP_PX": 4.2, "LEVEL_SCALE": {1: 0.55, 2: 1.0, 3: 1.85},
+          "LOG_SIGMA": 0.45, "JERK_P": 0.10}
+TEST_SUBJECTS = ("P1_", "P3_")     # StereoMIS subjects kept for recognition test clips
+
+
+def load_textures(folder: Path) -> dict[str, list[np.ndarray]]:
+    """Background images in ``folder``: all of them, and the subject-disjoint halves."""
+    named = []
+    for p in sorted(folder.rglob("*.png")):
         im = cv2.imread(str(p), cv2.IMREAD_COLOR)
         if im is not None:
-            tex.append(cv2.resize(im, (WIMG, HIMG), interpolation=cv2.INTER_AREA))
-    if len(tex) < 8:
-        # Also sample real endoscopic frames from StereoMIS if smoke has few
-        for p in sorted((base / "data/raw").glob("stereomis*.jpg")):
-            im = cv2.imread(str(p), cv2.IMREAD_COLOR)
-            if im is not None:
-                tex.append(cv2.resize(im, (WIMG, HIMG), interpolation=cv2.INTER_AREA))
-    if not tex:
-        rng = np.random.default_rng(0)
-        for _ in range(12):
-            t = rng.integers(80, 180, (HIMG, WIMG, 3), dtype=np.uint8)
-            tex.append(cv2.GaussianBlur(t, (9, 9), 2.5))
-    return tex
+            named.append((p.name, cv2.resize(im, (WIMG, HIMG), interpolation=cv2.INTER_AREA)))
+    if len(named) < 8:
+        raise SystemExit(f"need at least 8 background images in {folder}; run build_sim_textures.py")
+    te = [im for n, im in named if n.startswith(TEST_SUBJECTS)]
+    tr = [im for n, im in named if not n.startswith(TEST_SUBJECTS)]
+    if not te or not tr:              # pools without subject names (e.g. procedural)
+        tr, te = [im for _, im in named[::2]], [im for _, im in named[1::2]]
+    return {"all": [im for _, im in named], "train": tr, "test": te}
 
 
 def extract_mask_tip_and_centroid(mask: np.ndarray):
@@ -225,99 +233,122 @@ def run_clip(cfg: SS.SceneConfig, texture: np.ndarray):
     }
 
 
+def _init():
+    cv2.setNumThreads(1)
+    for k, v in MOTION.items():
+        setattr(SS, k, v)
+
+
+def _job(args):
+    cfg, texture = args
+    return run_clip(cfg, texture)
+
+
+def spread(textures: list, i: int, seed: int) -> np.ndarray:
+    """Background of clip i; the stride visits all images of the pool."""
+    return textures[(i * 7 + seed * 13) % len(textures)]
+
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--textures", default=str(HERE.parent / "data/sim_textures/toolfree"))
+    ap.add_argument("--out", default=str(HERE.parent / "results/simtraj"))
+    ap.add_argument("--seeds", type=int, default=5)
+    ap.add_argument("--rec-levels", type=int, nargs="+", default=[2, 3])
+    ap.add_argument("--workers", type=int, default=12)
+    a = ap.parse_args()
     t0 = time.time()
-    base = Path(__file__).resolve().parents[1]
-    # Calibrate to RAFT CholecT50 statistics (scaled gently for 4-Hz clip steps)
-    SS.MEDIAN_STEP_PX = 4.2
-    SS.LEVEL_SCALE = {1: 0.55, 2: 1.0, 3: 1.85}
-    SS.LOG_SIGMA = 0.45
-    SS.JERK_P = 0.10
-    textures = load_textures(base)
-    print(f"Loaded {len(textures)} background textures for SimTraj-Bench", flush=True)
+    tex = load_textures(Path(a.textures))
+    print(f"{len(tex['all'])} backgrounds ({len(tex['train'])} train / {len(tex['test'])} test)", flush=True)
+    pool = ProcessPoolExecutor(a.workers, initializer=_init)
 
-    # 1. Trajectory reconstruction benchmark across 3 camera speed levels (L1, L2, L3)
-    traj_by_lvl = {}
-    sample_saved = None
+    # 1. trajectories, 60 clips per level and seed
+    traj_by_lvl, sample = {}, None
     for lvl in (1, 2, 3):
-        recs = []
-        for i in range(60):
-            pat = PATTERNS[i % len(PATTERNS)]
-            cfg = SS.SceneConfig(
-                seed=1000 * lvl + i, n_frames=N_FRAMES, ego_level=lvl,
-                static_ratio=0.5, deform=SS.DEFORMS[1 + (i % 3)],
-                deform_mag=1.8, layout=SS.LAYOUTS[i % 4],
-                instruments=[pat], img_size=(HIMG, WIMG),
-                cam_policy="independent", still_jitter=0.5,
-            )
-            out = run_clip(cfg, textures[i % len(textures)])
-            if out is not None:
-                recs.append(out)
-                if lvl == 2 and pat == "dissect_oscillate" and sample_saved is None and out["cam_ate_id"] > 18:
-                    sample_saved = out
-        e_id = float(np.mean([r["cam_ate_id"] for r in recs]))
-        e_1s = float(np.mean([r["cam_ate_1s"] for r in recs]))
-        e_ch = float(np.mean([r["cam_ate_ch"] for r in recs]))
-        iraw = float(np.mean([r["inst_ate_raw"] for r in recs]))
-        i1s = float(np.mean([r["inst_ate_1s"] for r in recs]))
-        ich = float(np.mean([r["inst_ate_ch"] for r in recs]))
-        traw = float(np.mean([r["tip_ate_raw"] for r in recs]))
-        tch = float(np.mean([r["tip_ate_ch"] for r in recs]))
+        jobs = []
+        for s in range(a.seeds):
+            for i in range(60):
+                jobs.append((SS.SceneConfig(
+                    seed=100000 * s + 1000 * lvl + i, n_frames=N_FRAMES, ego_level=lvl,
+                    static_ratio=0.5, deform=SS.DEFORMS[1 + (i % 3)],
+                    deform_mag=1.8, layout=SS.LAYOUTS[i % 4],
+                    instruments=[PATTERNS[i % len(PATTERNS)]], img_size=(HIMG, WIMG),
+                    cam_policy="independent", still_jitter=0.5), spread(tex["all"], i, s)))
+        recs = [r for r in pool.map(_job, jobs, chunksize=4) if r is not None]
+        if lvl == 2:
+            sample = next((r for (c, _), r in zip(jobs, recs) if r["cam_ate_id"] > 18
+                           and c.instruments[0] == "dissect_oscillate"), None) if len(recs) == len(jobs) else None
+        m = {k: float(np.mean([r[k] for r in recs])) for k in
+             ("step_ok", "cam_ate_id", "cam_ate_1s", "cam_ate_ch", "cam_fde_id", "cam_fde_1s", "cam_fde_ch",
+              "inst_ate_raw", "inst_ate_1s", "inst_ate_ch", "tip_ate_raw", "tip_ate_ch")}
         traj_by_lvl[f"L{lvl}"] = {
-            "n_clips": len(recs),
-            "step_ok_rate": float(np.mean([r["step_ok"] for r in recs])),
-            "cam_ate_id_px": e_id, "cam_ate_1s_px": e_1s, "cam_ate_chained_px": e_ch,
-            "cam_skill_1s": 1.0 - e_1s / e_id, "cam_skill_chained": 1.0 - e_ch / e_id,
-            "inst_ate_raw_px": iraw, "inst_ate_1s_px": i1s, "inst_ate_chained_px": ich,
-            "inst_skill_1s": 1.0 - i1s / iraw, "inst_skill_chained": 1.0 - ich / iraw,
-            "tip_ate_raw_px": traw, "tip_ate_chained_px": tch,
-            "tip_skill_chained": 1.0 - tch / traw,
+            "n_clips": len(recs), "n_rendered": len(jobs), "step_ok_rate": m["step_ok"],
+            "cam_ate_id_px": m["cam_ate_id"], "cam_ate_1s_px": m["cam_ate_1s"], "cam_ate_chained_px": m["cam_ate_ch"],
+            "cam_fde_id_px": m["cam_fde_id"], "cam_fde_1s_px": m["cam_fde_1s"], "cam_fde_chained_px": m["cam_fde_ch"],
+            "cam_skill_1s": 1 - m["cam_ate_1s"] / m["cam_ate_id"],
+            "cam_skill_chained": 1 - m["cam_ate_ch"] / m["cam_ate_id"],
+            "inst_ate_raw_px": m["inst_ate_raw"], "inst_ate_1s_px": m["inst_ate_1s"],
+            "inst_ate_chained_px": m["inst_ate_ch"],
+            "inst_skill_1s": 1 - m["inst_ate_1s"] / m["inst_ate_raw"],
+            "inst_skill_chained": 1 - m["inst_ate_ch"] / m["inst_ate_raw"],
+            "tip_ate_raw_px": m["tip_ate_raw"], "tip_ate_chained_px": m["tip_ate_ch"],
+            "tip_skill_chained": 1 - m["tip_ate_ch"] / m["tip_ate_raw"],
         }
-        print(f"L{lvl} ({len(recs)} clips): cam ATE {e_id:.1f}->{e_ch:.1f} (1s {e_1s:.1f}), inst ATE {iraw:.1f}->{ich:.1f} (skill {1-ich/iraw:.2f})", flush=True)
+        print(f"L{lvl} ({len(recs)}/{len(jobs)} clips): cam {m['cam_ate_id']:.2f} -> 1s {m['cam_ate_1s']:.2f}, "
+              f"chained {m['cam_ate_ch']:.2f}; tool {m['inst_ate_raw']:.2f} -> {m['inst_ate_ch']:.2f} "
+              f"[{time.time() - t0:.0f}s]", flush=True)
 
-    # 2. 6-class instrument motion-pattern recognition across camera policies (follows / indep / anti)
-    pools = {}
-    for pol, n_tr, n_te in (("follows", 180, 90), ("independent", 180, 90), ("anti", 0, 90)):
-        for split_name, n_cnt, base_seed in (("train", n_tr, 10000), ("test", n_te, 20000)):
-            if n_cnt == 0:
-                continue
-            Xr, Xc, Xg, Y = [], [], [], []
-            for i in range(n_cnt):
-                pid = i % len(PATTERNS)
-                cfg = SS.SceneConfig(
-                    seed=base_seed + zlib.crc32(pol.encode()) % 997 + i * 7, n_frames=N_FRAMES, ego_level=2,
-                    static_ratio=0.55, deform=SS.DEFORMS[1 + (i % 3)], deform_mag=1.5,
-                    layout=SS.LAYOUTS[i % 4], instruments=[PATTERNS[pid]],
-                    img_size=(HIMG, WIMG), cam_policy=pol, policy_beta=0.9, still_jitter=0.5,
-                )
-                out = run_clip(cfg, textures[i % len(textures)])
-                if out is not None:
-                    Xr.append(out["feat_raw"]); Xc.append(out["feat_ch"]); Xg.append(out["feat_gt"]); Y.append(pid)
-            pools[f"{pol}/{split_name}"] = {"raw": np.stack(Xr), "chained": np.stack(Xc), "oracle": np.stack(Xg), "y": np.array(Y)}
-            print(f"Pool {pol}/{split_name}: {len(Y)} clips [{time.time()-t0:.1f}s]", flush=True)
+    # 2. six-class recognition across camera policies
+    rec_by_lvl = {}
+    for lvl in a.rec_levels:
+        accs, n_clips = {}, {}
+        for s in range(a.seeds):
+            feats = {}
+            for split, pols, n, base in (("train", ("follows", "independent"), 180, 10000),
+                                         ("test", ("independent", "follows", "anti"), 90, 20000)):
+                for pol in pols:
+                    jobs = [(SS.SceneConfig(
+                        seed=1000000 * s + base + zlib.crc32(pol.encode()) % 997 + i * 7, n_frames=N_FRAMES,
+                        ego_level=lvl, static_ratio=0.55, deform=SS.DEFORMS[1 + (i % 3)], deform_mag=1.5,
+                        layout=SS.LAYOUTS[i % 4], instruments=[PATTERNS[i % len(PATTERNS)]],
+                        img_size=(HIMG, WIMG), cam_policy=pol, policy_beta=0.9, still_jitter=0.5),
+                        spread(tex[split], i, s)) for i in range(n)]
+                    out = [(i % len(PATTERNS), r) for i, r in enumerate(pool.map(_job, jobs, chunksize=4)) if r]
+                    feats[split, pol] = {k: np.stack([r[f] for _, r in out]) for k, f in
+                                         (("raw", "feat_raw"), ("chained", "feat_ch"), ("oracle", "feat_gt"))}
+                    feats[split, pol]["y"] = np.array([y for y, _ in out])
+                    n_clips.setdefault(f"{split}/{pol}", []).append(len(out))
+            for tr in ("follows", "independent"):
+                for k in ("raw", "chained", "oracle"):
+                    for te in ("independent", "follows", "anti"):
+                        A, B = feats["train", tr], feats["test", te]
+                        accs.setdefault((tr, k, te), []).append(ridge_classify(A[k], A["y"], B[k], B["y"]))
+        res = {tr: {k: {te: {"mean": round(float(np.mean(accs[tr, k, te])), 4),
+                             "sd": round(float(np.std(accs[tr, k, te], ddof=1)), 4) if a.seeds > 1 else None,
+                             "per_seed": [round(v, 4) for v in accs[tr, k, te]]}
+                        for te in ("independent", "follows", "anti")}
+                    for k in ("raw", "chained", "oracle")} for tr in ("follows", "independent")}
+        rec_by_lvl[f"L{lvl}"] = {"accuracy": res, "n_clips_per_seed": n_clips}
+        for k in ("raw", "chained", "oracle"):
+            print(f"rec L{lvl} {k:8s}", {f"{tr[:3]}>{te[:3]}": res[tr][k][te]["mean"] for tr in res for te in res[tr][k]},
+                  f"[{time.time() - t0:.0f}s]", flush=True)
 
-    motion_rec = {}
-    for tr_pol in ("follows", "independent"):
-        motion_rec[tr_pol] = {}
-        for feat_k in ("raw", "chained", "oracle"):
-            motion_rec[tr_pol][feat_k] = {}
-            for te_pol in ("independent", "follows", "anti"):
-                acc = ridge_classify(pools[f"{tr_pol}/train"][feat_k], pools[f"{tr_pol}/train"]["y"],
-                                     pools[f"{te_pol}/test"][feat_k], pools[f"{te_pol}/test"]["y"])
-                motion_rec[tr_pol][feat_k][te_pol] = round(acc, 4)
-
-    out_dir = base / "results/simtraj"
+    out_dir = Path(a.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    res = {"n_frames": N_FRAMES, "patterns": PATTERNS, "trajectory_by_level": traj_by_lvl, "motion_recognition_acc": motion_rec}
-    (out_dir / "summary.json").write_text(json.dumps(res, indent=2))
-    if sample_saved is not None:
-        np.savez_compressed(
-            out_dir / "sample_clip.npz",
-            raw_c=sample_saved["raw_c"], gt_c=sample_saved["gt_c"], ch_c=sample_saved["ch_c"],
-            cam_gt_xy=sample_saved["cam_gt_xy"], cam_ch_xy=sample_saved["cam_ch_xy"],
-        )
-    print("\n=== SimTraj-Bench Summary ===")
-    print(json.dumps(res, indent=2))
+    tex_name = Path(a.textures).resolve()
+    try:
+        tex_name = tex_name.relative_to(HERE.parent)
+    except ValueError:
+        pass
+    summary = {"n_frames": N_FRAMES, "frame_rate_hz": 4, "patterns": PATTERNS, "seeds": a.seeds,
+               "textures": tex_name.as_posix(), "n_textures": {k: len(v) for k, v in tex.items()},
+               "camera": {k.lower(): v for k, v in MOTION.items()},
+               "trajectory_by_level": traj_by_lvl, "motion_recognition": rec_by_lvl}
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+    if sample is not None:
+        np.savez_compressed(out_dir / "sample_clip.npz",
+                            **{k: sample[k] for k in ("raw_c", "gt_c", "ch_c", "cam_gt_xy", "cam_ch_xy")})
+    print("wrote", out_dir / "summary.json", f"{time.time() - t0:.0f}s")
 
 
 if __name__ == "__main__":

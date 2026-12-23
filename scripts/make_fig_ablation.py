@@ -1,213 +1,122 @@
-"""Reviewer-Grade Fusion Ablation, Calibration & Sensitivity 4-Panel Figure.
+"""Internal ablation curves of MAF on CholecT50 (Fig. S9), drawn 1:1 at print size.
 
-Generates paper/figs/fig_ablation.pdf and .png from
-results/fusion_and_hazard/reviewer_ablation.json:
-  (a) Equal-Budget (M=3) & 7-Subset Backbone Ablation (CholecT50 Offline AP)
-  (b) Temporal Filter Family Comparison on Q5 Stationary vs. Q5 Transition Frames
-      (directly verifying Proposition 3: S2+ hazard-boost vs. S1 constant vs. S2- collapse)
-  (c) Probability Calibration Reliability Audit (Brier Score & 15-Bin ECE on Q5)
-  (d) Broad Hyperparameter Sensitivity Plateau over EMA / bi-EMA Gain a in [0.05, 1.0]
+(a) Backbone subsets, offline: instrument, verb and triplet AP (mean +- sd over five folds), one panel per task.
+(b) Temporal filter families on Q5 stationary vs. transition frames (pooled instrument AP, M5 stream).
+(c) Q5 calibration: Brier score and 15-bin ECE (x100) for instruments and verbs, one panel per task.
+(d) Temporal gain sweep on the M5 stream: instrument and verb AP, one panel per task.
+Data: results/fusion_and_hazard/reviewer_ablation.json.
 """
 from __future__ import annotations
 
 import json
-from pathlib import Path
-import numpy as np
-import matplotlib
-matplotlib.use("Agg")
+
 import matplotlib.pyplot as plt
+import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-IN_JSON = ROOT / "results/fusion_and_hazard/reviewer_ablation.json"
-OUT_PDF = ROOT / "paper/figs/fig_ablation.pdf"
-OUT_PNG = ROOT / "paper/figs/fig_ablation.png"
+import figstyle as fs
 
-plt.rcParams.update({
-    "font.family": "DejaVu Sans",
-    "font.size": 7.5,
-    "axes.titlesize": 8.3,
-    "axes.labelsize": 7.6,
-    "xtick.labelsize": 6.8,
-    "ytick.labelsize": 6.8,
-    "legend.fontsize": 6.5,
-    "pdf.fonttype": 42,
-    "ps.fonttype": 42,
-})
-
-C_NAVY = "#0f2942"
-C_BLUE = "#165db8"
-C_ORANGE = "#d95f18"
-C_TEAL = "#0a7c66"
-C_VIOLET = "#6d28d9"
-C_RED = "#c82333"
-C_SLATE = "#64748b"
+SUB = [("r50_1seed", "R50"), ("r50_3seed_homog_M3", "3$\\times$R50 ($M$=3)"), ("cnx_1seed", "CNX-T"), ("swin_1seed", "Swin-T"),
+       ("pair_cnx_swin", "MAF-Lite (M2)"), ("hetero_M3_1each", "MAF (M3)"), ("full_M5_3r50_cnx_swin", "MAF-Full (M5)")]
+FILT = [("single_frame", "single frame"), ("motion_disc_S2minus_m30", "motion-disc. $S_2^-$"), ("causal_median", "causal median"),
+        ("causal_boxcar", "causal boxcar"), ("causal_ema_S1", "causal EMA $S_1$"), ("prop3_hazard_boost_S2plus_fix", "hazard boost $S_2^+$"),
+        ("offline_gaussian", "offline Gaussian"), ("offline_bi_ema", "offline bi-EMA")]
+CAL = [("r50_s0", "R50"), ("cnx_s0", "CNX-T"), ("swin_s0", "Swin-T"), ("f3_s0", "M5, 1-f"), ("f3_on", "M5 online"), ("f3_off", "M5 offline")]
 
 
-def build():
-    d = json.loads(IN_JSON.read_text())
-    fig, axes = plt.subplots(2, 2, figsize=(11.8, 7.2), dpi=300)
-    fig.patch.set_facecolor("white")
-    plt.subplots_adjust(left=0.065, right=0.945, top=0.935, bottom=0.085, wspace=0.28, hspace=0.38)
+def main():
+    d = json.loads((fs.ROOT / "results/fusion_and_hazard/reviewer_ablation.json").read_text(encoding="utf-8"))
+    fs.setup()
+    H = 4.05
+    fig = plt.figure(figsize=(fs.TEXT_W, H))
+    top, bot, h1, h2 = 0.590, 0.085, 0.335, 0.335
 
-    # -----------------------------------------------------------------
-    # (a) Equal-Budget (M=3) & Subset Backbone Ablation (Offline, T50)
-    # -----------------------------------------------------------------
-    ax = axes[0, 0]
-    sub_keys = [
-        ("r50_1seed__offline", "R50\n(1s)"),
-        ("r50_3seed_homog_M3__offline", "3x R50\n(Hom. M=3)"),
-        ("cnx_1seed__offline", "CNX-T\n(1s)"),
-        ("swin_1seed__offline", "Swin-T\n(1s)"),
-        ("pair_cnx_swin__offline", "MAF-Lite\n(M2)"),
-        ("hetero_M3_1each__offline", "MAF\n(M3)"),
-        ("full_M5_3r50_cnx_swin__offline", "MAF-Full\n(M5)"),
-    ]
-    xs = np.arange(len(sub_keys))
-    w = 0.26
-    vi = [d["subsets_cholect50"][k]["i"]["mean"] * 100 for k, _ in sub_keys]
-    vv = [d["subsets_cholect50"][k]["v"]["mean"] * 100 for k, _ in sub_keys]
-    vivt = [d["subsets_cholect50"][k]["ivt"]["mean"] * 100 for k, _ in sub_keys]
+    # (a) subsets
+    y = np.arange(len(SUB))
+    for c, (task, name) in enumerate((("i", "instrument"), ("v", "verb"), ("ivt", "triplet"))):
+        ax = fig.add_axes([0.108 + c * 0.133, top, 0.120, h1])
+        m = np.array([d["subsets_cholect50"][k + "__offline"][task]["mean"] for k, _ in SUB]) * 100
+        s = np.array([d["subsets_cholect50"][k + "__offline"][task]["sd"] for k, _ in SUB]) * 100
+        ours = y >= 4
+        for sel, col in ((~ours, fs.GRAY_D), (ours, fs.OURS2)):
+            ax.errorbar(m[sel], y[sel], xerr=s[sel], fmt="o", ms=4.0, color=col, elinewidth=0.8, mec="white", mew=0.4, zorder=3)
+        for yi, v in zip(y, m):
+            ax.annotate(f"{v:.1f}", (v, yi), xytext=(0, 3.4), textcoords="offset points", ha="center", va="bottom", fontsize=6.5)
+        lo, hi = (m - s).min(), (m + s).max()
+        ax.set_xlim(lo - 0.06 * (hi - lo), hi + 0.06 * (hi - lo))
+        ax.set_ylim(len(SUB) - 0.5, -0.75)
+        ax.set_yticks(y); ax.set_yticklabels([n for _, n in SUB] if c == 0 else [])
+        ax.tick_params(axis="y", length=0)
+        ax.xaxis.set_major_locator(plt.MaxNLocator(3, integer=True))
+        ax.set_xlabel(f"{name} AP (%)", labelpad=1)
+        fs.grid(ax, "x")
+        print("  (a)", task, m.round(1).tolist())
+        if c == 0:
+            ax.set_title("(a) Backbone subsets, offline", loc="left", pad=4, x=-0.80)
 
-    b1 = ax.bar(xs - w, vi, w, color=C_BLUE, label=r"Instr. $\mathrm{AP}_I$", edgecolor="white", lw=0.4)
-    b2 = ax.bar(xs, vv, w, color=C_TEAL, label=r"Verb $\mathrm{AP}_V$", edgecolor="white", lw=0.4)
-    b3 = ax.bar(xs + w, vivt, w, color=C_VIOLET, label=r"Triplet $\mathrm{AP}_{IVT}$", edgecolor="white", lw=0.4)
-    for bars in (b1, b2, b3):
-        for bar in bars:
-            h = bar.get_height()
-            ax.text(bar.get_x() + bar.get_width() / 2, h + 1.0, f"{h:.1f}",
-                    ha="center", va="bottom", fontsize=5.4, rotation=90, color="#1e293b")
+    # (b) filters on Q5 stationary / transition frames
+    ax = fig.add_axes([0.655, top, 0.335, h1])
+    y = np.arange(len(FILT))
+    st = np.array([d["temporal_filters_q5_stat"][k]["mean"] for k, _ in FILT]) * 100
+    tr = np.array([d["temporal_filters_q5_trans"][k]["mean"] for k, _ in FILT]) * 100
+    ax.hlines(y, tr, st, color=fs.GRAY, lw=1.0, zorder=2)
+    ax.plot(st, y, "o", ms=4.6, color=fs.INK, mec="white", mew=0.4, zorder=3, label="stationary frames")
+    ax.plot(tr, y, "D", ms=4.4, color=fs.BASE, mec="white", mew=0.4, zorder=3, label="tool-transition frames")
+    for yi, a, b in zip(y, st, tr):
+        ax.annotate(f"{a:.1f}", (a, yi), xytext=(5, 0), textcoords="offset points", ha="left", va="center", fontsize=6.5)
+        ax.annotate(f"{b:.1f}", (b, yi), xytext=(-5, 0), textcoords="offset points", ha="right", va="center", fontsize=6.5)
+    print("  (b) stat", st.round(1).tolist(), "trans", tr.round(1).tolist())
+    ax.set_xlim(48, 98); ax.set_ylim(len(FILT) - 0.5, -0.6)
+    ax.set_yticks(y); ax.set_yticklabels([n for _, n in FILT]); ax.tick_params(axis="y", length=0)
+    ax.set_xticks([50, 60, 70, 80, 90])
+    ax.set_xlabel("pooled instrument AP on Q5 (%)", labelpad=1)
+    ax.set_title("(b) Temporal filters, Q5", loc="left", pad=4, x=-0.36)
+    ax.legend(loc="lower right", bbox_to_anchor=(1.02, 0.985), ncol=2, handletextpad=0.1, columnspacing=0.8, borderaxespad=0.1)
+    fs.grid(ax, "x")
 
-    ax.set_xticks(xs)
-    ax.set_xticklabels([lbl for _, lbl in sub_keys], fontsize=6.2)
-    ax.set_ylim(25, 125)
-    ax.set_ylabel("CholecT50 Offline Video-Wise AP (%)")
-    ax.set_title("(a) Equal-Budget (M=3) & Architecture Subset Ablation", fontweight="bold", color=C_NAVY, pad=6)
-    ax.grid(axis="y", ls="--", alpha=0.35)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.legend(loc="upper center", ncol=3, frameon=True, facecolor="white", framealpha=0.94, bbox_to_anchor=(0.5, 1.01))
-    ax.annotate(
-        "Het. vs. Hom. (M=3): +1.30% I (p=0.030, 5/5) | +4.37% V onl. (p=0.006)",
-        xy=(5 - w, vi[5] + 6.5), xytext=(0.15, 108.5),
-        fontsize=5.55, fontweight="bold", color=C_NAVY,
-        bbox=dict(boxstyle="round,pad=0.25", fc="#fef9c3", ec="#ca8a04", lw=0.75),
-        arrowprops=dict(arrowstyle="->", color="#a16207", lw=1.0, connectionstyle="arc3,rad=-0.06"),
-    )
+    # (c) calibration on Q5
+    y = np.arange(len(CAL))
+    for c, task in enumerate(("instrument", "verb")):
+        ax = fig.add_axes([0.108 + c * 0.200, bot, 0.185, h2])
+        q = d["calibration_brier_ece"][task]
+        for key, lab, mk, col in (("brier", "Brier score", "o", fs.GRAY_D), ("ece", "15-bin ECE", "D", fs.ALT)):
+            v = np.array([q[k]["Q5"][key] for k, _ in CAL]) * 100
+            ax.hlines(y + (-0.20 if key == "brier" else 0.20), 0, v, color=col, lw=1.0, zorder=2)
+            ax.plot(v, y + (-0.20 if key == "brier" else 0.20), mk, ms=4.0, color=col, mec="white", mew=0.4, label=lab, zorder=3)
+            for yi, x in zip(y, v):
+                ax.annotate(f"{x:.2f}", (x, yi + (-0.20 if key == "brier" else 0.20)), xytext=(4, 0), textcoords="offset points",
+                            ha="left", va="center", fontsize=6.5)
+            print("  (c)", task, key, v.round(2).tolist())
+        ax.set_xlim(0, 7.6); ax.set_ylim(len(CAL) - 0.5, -0.5)
+        ax.set_xticks([0, 2, 4, 6])
+        ax.set_yticks(y); ax.set_yticklabels([n for _, n in CAL] if c == 0 else []); ax.tick_params(axis="y", length=0)
+        ax.set_xlabel(f"{task} error ($\\times$100)", labelpad=1)
+        fs.grid(ax, "x")
+        if c == 0:
+            ax.set_title("(c) Calibration, Q5", loc="left", pad=4, x=-0.52)
+        else:
+            ax.legend(loc="lower right", bbox_to_anchor=(1.02, 0.985), ncol=2, handletextpad=0.1, columnspacing=0.8, borderaxespad=0.1)
 
-    # -----------------------------------------------------------------
-    # (b) Temporal Filter Family Comparison on Q5 Stationary vs. Transition
-    # -----------------------------------------------------------------
-    ax = axes[0, 1]
-    f_items = [
-        ("single_frame", "Single Frame"),
-        ("motion_disc_S2minus_m30", "Motion-Disc. S2-"),
-        ("causal_median", "Causal Median"),
-        ("causal_boxcar", "Causal Boxcar"),
-        ("causal_ema_S1", "Causal EMA (S1)"),
-        ("prop3_hazard_boost_S2plus_fix", "Hazard Boost (S2+)"),
-        ("offline_gaussian", "Offline Gaussian"),
-        ("offline_bi_ema", "Offline bi-EMA"),
-    ]
-    ys = np.arange(len(f_items))
-    q5_stat = [d["temporal_filters_q5_stat"][k]["mean"] * 100 for k, _ in f_items]
-    q5_trans = [d["temporal_filters_q5_trans"][k]["mean"] * 100 for k, _ in f_items]
-    bh = 0.36
-    ax.barh(ys + bh / 2, q5_stat, bh, color=C_BLUE, alpha=0.88, label=r"Q5 Stationary ($y_t=y_{t-1}$)", edgecolor="white", lw=0.4)
-    ax.barh(ys - bh / 2, q5_trans, bh, color=C_ORANGE, alpha=0.92, label=r"Q5 Transition ($y_t\neq y_{t-1}$)", edgecolor="white", lw=0.4)
-    for i, (st, tr) in enumerate(zip(q5_stat, q5_trans)):
-        ax.text(st + 0.6, i + bh / 2, f"{st:.1f}%", va="center", ha="left", fontsize=6.0, color=C_NAVY)
-        ax.text(tr + 0.6, i - bh / 2, f"{tr:.1f}%", va="center", ha="left", fontsize=6.0,
-                fontweight="bold" if i in (1, 5, 7) else "normal",
-                color=C_RED if i == 1 else (C_TEAL if i in (5, 7) else "#7c2d12"))
-    ax.set_yticks(ys)
-    ax.set_yticklabels([lbl for _, lbl in f_items], fontsize=6.5)
-    ax.set_xlim(48, 103)
-    ax.set_ylim(-0.65, len(f_items) + 0.55)
-    ax.set_xlabel("CholecT50 Q5 (>58.3 px/s) Pooled Instrument AP (%)")
-    ax.set_title("(b) Temporal Filter Families on High-Motion Q5 Stationary vs. Transitions", fontweight="bold", color=C_NAVY, pad=6)
-    ax.grid(axis="x", ls="--", alpha=0.35)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.legend(loc="upper center", ncol=2, frameon=True, facecolor="white", framealpha=0.94, bbox_to_anchor=(0.5, 1.00))
-
-    # -----------------------------------------------------------------
-    # (c) Calibration Reliability Audit: Brier Score & 15-Bin ECE (Q5)
-    # -----------------------------------------------------------------
-    ax = axes[1, 0]
-    c_models = [("r50_s0", "R50"), ("cnx_s0", "CNX-T"), ("swin_s0", "Swin-T"),
-                ("f3_s0", "M5\n(1-f)"), ("f3_on", "M5\nOnline"), ("f3_off", "M5\nOffline")]
-    xc = np.arange(len(c_models))
-    wc = 0.20
-    cal_i = d["calibration_brier_ece"]["instrument"]
-    cal_v = d["calibration_brier_ece"]["verb"]
-    i_br_q5 = [cal_i[k]["Q5"]["brier"] * 100 for k, _ in c_models]
-    i_ece_q5 = [cal_i[k]["Q5"]["ece"] * 100 for k, _ in c_models]
-    v_br_q5 = [cal_v[k]["Q5"]["brier"] * 100 for k, _ in c_models]
-    v_ece_q5 = [cal_v[k]["Q5"]["ece"] * 100 for k, _ in c_models]
-
-    ax.bar(xc - 1.5 * wc, i_br_q5, wc, color=C_BLUE, label="Instr. Brier (Q5)", edgecolor="white", lw=0.4)
-    ax.bar(xc - 0.5 * wc, i_ece_q5, wc, color="#60a5fa", label="Instr. ECE (Q5)", edgecolor="white", lw=0.4)
-    ax.bar(xc + 0.5 * wc, v_br_q5, wc, color=C_TEAL, label="Verb Brier (Q5)", edgecolor="white", lw=0.4)
-    ax.bar(xc + 1.5 * wc, v_ece_q5, wc, color="#34d399", label="Verb ECE (Q5)", edgecolor="white", lw=0.4)
-    for idx_m in (0, 3, 5):
-        ax.text(xc[idx_m] - 0.5 * wc, i_ece_q5[idx_m] + 0.10, f"{i_ece_q5[idx_m]:.2f}", ha="center", va="bottom", fontsize=5.5, color=C_BLUE)
-        ax.text(xc[idx_m] + 1.5 * wc, v_ece_q5[idx_m] + 0.10, f"{v_ece_q5[idx_m]:.2f}", ha="center", va="bottom", fontsize=5.5, fontweight="bold", color=C_TEAL)
-    ax.set_xticks(xc)
-    ax.set_xticklabels([lbl for _, lbl in c_models], fontsize=6.6)
-    ax.set_ylim(0, 6.45)
-    ax.set_ylabel("High-Motion Q5 Calibration Error (×100, Lower is Better)")
-    ax.set_title("(c) High-Motion Q5 Probabilistic Calibration (Brier & 15-Bin ECE)", fontweight="bold", color=C_NAVY, pad=6)
-    ax.grid(axis="y", ls="--", alpha=0.35)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.legend(loc="upper right", ncol=2, frameon=True, facecolor="white", framealpha=0.94)
-    ax.annotate(
-        "Verb Q5 ECE cut 6x (3.12 -> 0.51)",
-        xy=(5 + 1.5 * wc, v_ece_q5[5] + 0.34), xytext=(2.85, 4.48),
-        fontsize=5.65, fontweight="bold", color=C_TEAL,
-        bbox=dict(boxstyle="round,pad=0.25", fc="#ecfdf5", ec=C_TEAL, lw=0.75),
-        arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.0, connectionstyle="arc3,rad=0.16"),
-    )
-
-    # -----------------------------------------------------------------
-    # (d) Hyperparameter Sensitivity Sweep over Gain a in [0.05, 1.0]
-    # -----------------------------------------------------------------
-    ax = axes[1, 1]
-    a_vals = [float(k) for k in d["gain_sensitivity"]["on_i"].keys()]
-    on_i = [d["gain_sensitivity"]["on_i"][str(a)]["mean"] * 100 for a in a_vals]
-    off_i = [d["gain_sensitivity"]["off_i"][str(a)]["mean"] * 100 for a in a_vals]
-    on_v = [d["gain_sensitivity"]["on_v"][str(a)]["mean"] * 100 for a in a_vals]
-    off_v = [d["gain_sensitivity"]["off_v"][str(a)]["mean"] * 100 for a in a_vals]
-
-    ax.axvspan(0.20, 0.55, color="#ecfdf5", alpha=0.75, zorder=0, label="Stable plateau (a in [0.20, 0.55])")
-    ax.plot(a_vals, off_i, "-o", color=C_TEAL, lw=1.9, ms=4.5, label=r"Offline bi-EMA $\mathrm{AP}_I$ (left)")
-    ax.plot(a_vals, on_i, "--s", color=C_BLUE, lw=1.7, ms=4.2, label=r"Online EMA $\mathrm{AP}_I$ (left)")
-    ax.set_ylim(78, 97.5)
-    ax.set_xlabel("Temporal Smoothing Gain $a$ (1.0 = Single Frame)")
-    ax.set_ylabel(r"Instrument $\mathrm{AP}_I$ (%)", color=C_NAVY)
-    ax.tick_params(axis="y", labelcolor=C_NAVY)
-    ax.grid(True, ls="--", alpha=0.35)
-    ax.spines["top"].set_visible(False)
-
-    ax2 = ax.twinx()
-    ax2.plot(a_vals, off_v, "-^", color=C_VIOLET, lw=1.8, ms=4.5, label=r"Offline bi-EMA $\mathrm{AP}_V$ (right)")
-    ax2.plot(a_vals, on_v, ":d", color=C_ORANGE, lw=1.7, ms=4.2, label=r"Online EMA $\mathrm{AP}_V$ (right)")
-    ax2.set_ylim(54, 74.5)
-    ax2.set_ylabel(r"Action Verb $\mathrm{AP}_V$ (%)", color=C_VIOLET)
-    ax2.tick_params(axis="y", labelcolor=C_VIOLET)
-    ax2.spines["top"].set_visible(False)
-    ax.set_title("(d) Temporal Gain Sensitivity Plateau on MAF-Full (M5)", fontweight="bold", color=C_NAVY, pad=6)
-
-    h1, l1 = ax.get_legend_handles_labels()
-    h2, l2 = ax2.get_legend_handles_labels()
-    ax.legend(h1 + h2, l1 + l2, loc="lower right", fontsize=5.8, frameon=True, facecolor="white", framealpha=0.92)
-
-    OUT_PDF.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT_PDF, bbox_inches="tight", pad_inches=0.04)
-    fig.savefig(OUT_PNG, bbox_inches="tight", pad_inches=0.04, dpi=240)
-    plt.close(fig)
-    print(f"Wrote {OUT_PDF} and {OUT_PNG}")
+    # (d) gain sweep
+    g = d["gain_sensitivity"]
+    a = [float(k) for k in g["on_i"]]
+    for c, (t, name) in enumerate((("i", "instrument"), ("v", "verb"))):
+        ax = fig.add_axes([0.590 + c * 0.220, bot, 0.180, h2])
+        ax.axvspan(0.20, 0.50, color="#EEF1F4", lw=0, zorder=0)
+        for key, lab, mk, col in (("off_", "offline bi-EMA", "D", fs.OURS2), ("on_", "online EMA", "o", fs.OURS)):
+            v = np.array([g[key + t][str(x)]["mean"] for x in a]) * 100
+            ax.plot(a, v, "-" + mk, ms=3.6, lw=1.2, color=col, mec="white", mew=0.4, label=lab, zorder=3)
+            print("  (d)", t, key, dict(zip(a, v.round(2).tolist())))
+        ax.set_xlim(0, 1.04); ax.set_xticks([0, 0.2, 0.5, 1.0]); ax.set_xticklabels(["0", "0.2", "0.5", "1"])
+        ax.set_xlabel("smoothing gain $a$", labelpad=1)
+        ax.set_ylabel(f"{name} AP (%)", labelpad=1)
+        fs.grid(ax)
+        if c == 0:
+            ax.set_title("(d) Gain sweep, M5", loc="left", pad=4, x=-0.26)
+        else:
+            ax.legend(loc="lower right", bbox_to_anchor=(1.03, 0.985), ncol=2, handletextpad=0.4, columnspacing=0.8, handlelength=1.6,
+                      borderaxespad=0.1)
+    fs.save(fig, "fig_ablation")
 
 
 if __name__ == "__main__":
-    build()
+    main()

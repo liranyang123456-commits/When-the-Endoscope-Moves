@@ -1,0 +1,13 @@
+{
+ "_note": "Camera calibration of simulator v3 (RAFT, CholecT50). median_step_px and level_scale are copied from results/p2v3_raft/p2v2_results.json; rot_deg_per_px, logz_per_px and log_sigma are reconstructed and reproduce the published per-alpha true displacements of results/p1v3/p1v2_analysis.json within 0.1%.",
+ "median_step_px_sim": 12.314160823822021,
+ "level_scale": {
+  "1": 0.560601662356382,
+  "2": 1.0,
+  "3": 1.8587960108062573,
+  "4": 3.292687413936451
+ },
+ "rot_deg_per_px": 0.05055195211003857,
+ "logz_per_px": 0.001038476586184547,
+ "log_sigma": 0.45
+}

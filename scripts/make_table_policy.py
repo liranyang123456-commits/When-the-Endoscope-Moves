@@ -10,8 +10,8 @@ from __future__ import annotations
 import json
 import sys
 
-COMP = [("raw", "none / raw flow", None), ("comp_pred", "learned regressor", "ego_err_pred_px"),
-        ("comp_ransac", "blind RANSAC", "ego_err_ransac_px"), ("comp_oracle", "true warp", 0.0)]
+COMP = [("raw", "Raw flow", None), ("comp_pred", "StillNet", "ego_err_pred_px"),
+        ("comp_ransac", "Blind RANSAC", "ego_err_ransac_px"), ("comp_oracle", "True warp", 0.0)]
 TESTS = ("independent/test", "follows/test", "anti/test")
 
 
@@ -22,7 +22,8 @@ def main():
     for k, tr in enumerate(("follows", "independent")):
         if k:
             out.append("\\midrule")
-        out.append(f"\\multirow{{4}}{{*}}{{{tr}}}")
+        name = {"follows": "Follows", "independent": "Indep."}[tr]
+        out.append(f"\\multirow{{4}}{{*}}{{{name}}}")
         for v, label, e in COMP:
             if e is None:
                 lab = label
@@ -30,7 +31,7 @@ def main():
                 lab = f"{label} (0\\,px)"
             else:
                 lab = f"{label} ({pools[tr + '/test'][e]:.1f}\\,px)"
-            cells = [f"{acc[f'{tr}|{v}'][t]['mean']:.3f}{{\\tiny$\\pm$.{round(acc[f'{tr}|{v}'][t]['sd'] * 1000):03d}}}"
+            cells = [f"{acc[f'{tr}|{v}'][t]['mean']:.3f}{{\\scriptsize$\\pm$.{round(acc[f'{tr}|{v}'][t]['sd'] * 1000):03d}}}"
                      for t in TESTS]
             out.append(f" & {lab} & " + " & ".join(cells) + "\\\\")
     print("\n".join(out))

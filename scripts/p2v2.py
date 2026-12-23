@@ -26,9 +26,11 @@ Output: <out>/p2v2_results.json
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from multiprocessing import Pool
+from multiprocessing.pool import ThreadPool
 from pathlib import Path
 
 import cv2
@@ -37,7 +39,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-sys.path.insert(0, "/data/egomotion/code/src")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import egomotion.surg_sim as SS  # noqa: E402
 from egomotion import stillnet  # noqa: E402
 from egomotion.ego_estimator import apply_h  # noqa: E402
@@ -58,8 +60,13 @@ TEX: dict[str, list] = {}
 OUT.mkdir(parents=True, exist_ok=True)
 CS = stillnet.CORNERS.astype(np.float64)
 _A = _B = None
-FLOW = __import__("os").environ.get("P2_FLOW", "farneback")
+FLOW = os.environ.get("P2_FLOW", "farneback")
 assert FLOW in ("farneback", "raft"), FLOW
+
+
+def _render_init(state, tex):
+    stillnet.set_worker_state(state)
+    TEX.update(tex)
 
 
 def _render(args):
@@ -95,7 +102,7 @@ def build_pool(policy: str, split: str, n: int) -> dict:
     INST = np.zeros((n, HIMG, WIMG), bool); G = np.zeros((n, 3, 3), np.float32)
     Y = np.zeros(n, np.int64)
     t0 = time.time()
-    with Pool(NW) as pool:
+    with Pool(NW, initializer=_render_init, initargs=(stillnet.worker_state(), TEX)) as pool:
         for k, r in enumerate(pool.imap(_render, jobs, chunksize=16)):
             A[k], B[k] = r[0], r[1]; FX[k], FY[k] = r[2], r[3]; INST[k] = r[4]
             G[k], Y[k] = r[5], r[6]
@@ -152,7 +159,7 @@ def ransac_warps(A, B) -> np.ndarray:
     n = len(A)
     edges = list(range(0, n, 256)) + [n]
     out = np.zeros((n, 3, 3), np.float32)
-    with Pool(NW) as pool:
+    with (ThreadPool if os.name == "nt" else Pool)(NW) as pool:     # threads where fork is unavailable
         for a, res in pool.imap_unordered(_ransac_job, list(zip(edges[:-1], edges[1:]))):
             out[a:a + len(res)] = res
     return out
@@ -205,7 +212,7 @@ def predict_offsets(net, P, n, bs=48):
 
     try:
         return run(net, DEV)
-    except torch.OutOfMemoryError:
+    except torch.cuda.OutOfMemoryError:
         torch.cuda.empty_cache()
         print("   GPU full: ego prediction on CPU", flush=True)
         import copy

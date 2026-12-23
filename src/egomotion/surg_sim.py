@@ -1,6 +1,6 @@
 """S1 layered surgical scene simulator with exact per-pixel motion GT.
 
-Layers (back-to-front): background tissue (real CholecT50 frame texture),
+Layers (back-to-front): background tissue (a real endoscopic frame, see build_sim_textures.py),
 articulated instruments. Camera ego-motion is exact per layer (in-plane
 components are homography-exact; the near instrument layer receives 1.4x
 translation parallax, default none). Scene motion (deformation, instrument
@@ -15,6 +15,10 @@ calibrated quantity (median = ``MEDIAN_STEP_PX`` at level 2, scaled by
 reframing, and rotation / zoom grow proportionally to the step. v1 drew the
 drift phase afresh for every frame, which made the motion between consecutive
 frames ~5x smaller than the calibration claimed.
+
+Still set (v3.1, 2026-12-23): the deformation is now gated and sampled in tissue
+coordinates, like the GT mask. Before, it was gated by the unwarped rigid mask in
+frame coordinates, so after camera motion part of the "still" pixels deformed.
 
 Usage (library): from surg_sim import SceneConfig, render_clip
 """
@@ -347,27 +351,28 @@ def render_clip(cfg: SceneConfig, texture: np.ndarray):
         H = ego_Hs[i]
         # scene motion: deformation on the NON-rigid part of background
         inst_xy = (instruments[0].cx, instruments[0].cy) if instruments else None
+        # Reference (tissue) coordinates of every frame pixel. The deformation and
+        # the rigid set are attached to the tissue, so both are read at H^-1 x;
+        # gating the deformation by rigid(x) instead would let pixels labelled
+        # still in the GT mask below deform.
+        Hinv = np.linalg.inv(H).astype(np.float32)
+        pix = np.stack([xx, yy, ones], -1).astype(np.float32) @ Hinv.T
+        ref_x, ref_y = pix[..., 0] / pix[..., 2], pix[..., 1] / pix[..., 2]
+        smask = cv2.remap(rigid.astype(np.float32), ref_x, ref_y,
+                          cv2.INTER_NEAREST, borderValue=0.0)
         dfield = deformation_field(cfg, fields, t, h, w, inst_xy)
-        scene_disp = dfield * (1.0 - rigid.astype(np.float32))[..., None]
+        dfield = cv2.remap(dfield, ref_x, ref_y, cv2.INTER_LINEAR,
+                           borderMode=cv2.BORDER_REFLECT101)
+        scene_disp = dfield * (1.0 - smask)[..., None]
         if cfg.still_jitter > 0:
             jit = cfg.still_jitter * np.stack([_smooth_noise(h, w, rng, 12),
                                                _smooth_noise(h, w, rng, 12)], -1)
-            scene_disp = scene_disp + jit * rigid.astype(np.float32)[..., None]
+            scene_disp = scene_disp + jit * smask[..., None]
         # apply camera + scene motion by inverse mapping (reference -> frame)
-        src_x = xx - scene_disp[..., 0]
-        src_y = yy - scene_disp[..., 1]
-        Hinv = np.linalg.inv(H).astype(np.float32)
-        pix = np.stack([xx, yy, ones], -1).astype(np.float32) @ Hinv.T
-        map_x = (pix[..., 0] / pix[..., 2] + (src_x - xx)).astype(np.float32)
-        map_y = (pix[..., 1] / pix[..., 2] + (src_y - yy)).astype(np.float32)
+        map_x = (ref_x - scene_disp[..., 0]).astype(np.float32)
+        map_y = (ref_y - scene_disp[..., 1]).astype(np.float32)
         frame = cv2.remap(texture, map_x, map_y, cv2.INTER_LINEAR,
                           borderMode=cv2.BORDER_REFLECT101)
-        # GT still mask in FRAME coordinates.
-        # (pixel x is still iff it comes from rigid tissue: rigid(H^-1 x);
-        # v1 sampled rigid(H x), warping the mask in the wrong direction)
-        smask = cv2.remap(rigid.astype(np.float32), pix[..., 0] / pix[..., 2],
-                          pix[..., 1] / pix[..., 2],
-                          cv2.INTER_NEAREST, borderValue=0.0)
         # instruments drawn on top (camera warp scaled by inst_parallax)
         imask = np.zeros((h, w), bool)
         for ins in instruments:

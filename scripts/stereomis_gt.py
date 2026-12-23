@@ -221,6 +221,26 @@ def video_of(seq: Path) -> Path:
     return v[0]
 
 
+def unsynced_frames(seq: str) -> list:
+    """Frame ranges [first, end) whose released kinematics do not belong to the video (stereomis_sync_check.py)."""
+    p = Path(__file__).resolve().parents[1] / "results/stereomis/sync_check.json"
+    return json.loads(p.read_text())["unsynced"].get(seq, [])
+
+
+def is_synced(seq: str, first: int, last: int) -> bool:
+    """True if no frame of first..last lies in an unsynchronized range."""
+    return all(last < f0 or first >= f1 for f0, f1 in unsynced_frames(seq))
+
+
+def drop_unsynced(df):
+    """Rows of a pair table (columns seq, a, gap) whose frames are synchronized."""
+    bad = np.zeros(len(df), bool)
+    for s in df["seq"].unique():
+        for f0, f1 in unsynced_frames(s):
+            bad |= ((df["seq"] == s) & (df["a"] < f1) & (df["a"] + df["gap"] >= f0)).to_numpy()
+    return df[~bad]
+
+
 def tool_mask(seq: Path, idx: int, rect: Rectifier):
     """Tissue mask (True = not instrument) on the 240 grid, from the nearest annotated frame.
 

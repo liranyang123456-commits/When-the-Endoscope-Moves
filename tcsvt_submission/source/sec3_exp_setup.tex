@@ -2,10 +2,10 @@
 \section{Experiments}\label{sec:experiments}
 %==============================================================================
 
-We evaluate the dual-regime thesis of \textbf{Motion-Aware Fusion (MAF)} in strict order: implementation environment (Sec.~\ref{sec:env}), multi-source datasets and splits (Sec.~\ref{sec:datasets}), metrics and statistical testing (Sec.~\ref{sec:metrics}), proposed variants and the E1--E9 roadmap (Sec.~\ref{sec:roadmap}), and experiment-by-experiment results (Secs.~\ref{sec:e1}--\ref{sec:e9}). Extended tables, diagnostic figures, and 11 methodological safeguards appear in the Supplementary Material PDF; live flow, trajectory, and probability timelines appear in Supplementary Video~S1.
+We describe the environment, data, metrics, and MAF variants (Secs.~\ref{sec:env}--\ref{sec:roadmap}) and then report experiments E1--E9 (Secs.~\ref{sec:e1}--\ref{sec:e9}). Extended tables, diagnostic figures, and 11 methodological safeguards appear in the Supplementary Material PDF; live timelines appear in Supplementary Video~S1.
 
 \subsection{Implementation Environment and Training Protocol}\label{sec:env}
-All training, optical-flow extraction, 2.5-D simulation, latency profiling, and statistical tests ran on Ubuntu Linux compute nodes equipped with an NVIDIA A100-PCIE-40GB GPU (driver 595.71.05), up to 96 logical CPU threads, and 91~GiB RAM. Software versions are Python~3.10.12, PyTorch~2.6.0 (CUDA~12.4), \texttt{torchvision}~0.21.0 (ImageNet-1K weights and RAFT-large~\cite{teed2020raft}), OpenCV~4.11.0 (Shi--Tomasi, pyramidal Lucas--Kanade, Farneback~\cite{farneback2003}, and 8-DOF RANSAC), NumPy~2.2.6, and SciPy~1.15.2. At $320\times 240$ working resolution, RAFT-large processes 113 pairs/s on one A100 GPU, completing all 100{,}801 CholecT50 pairs in $\sim$15~min.
+Recognition, optical-flow, and latency experiments ran on Ubuntu nodes with an NVIDIA A100-PCIE-40GB GPU, up to 96 CPU threads, and 91~GiB RAM; the simulator experiments (E3, E4) and 5-s StereoMIS trajectories ran on an RTX~2080~Ti workstation (PyTorch~2.2.0; OpenCV~5.1.0, or 4.10.0 for E3). The A100 nodes use Python~3.10.12, PyTorch~2.6.0 (CUDA~12.4), \texttt{torchvision}~0.21.0 (ImageNet-1K weights and RAFT-large~\cite{teed2020raft}), OpenCV~4.11.0 (Shi--Tomasi, pyramidal Lucas--Kanade, Farneback~\cite{farneback2003}, and 8-DOF RANSAC), NumPy~2.2.6, and SciPy~1.15.2. At $320\times 240$ working resolution, RAFT-large processes 113 pairs/s on one A100 GPU, completing all 100{,}801 CholecT50 pairs in $\sim$15~min.
 
 In Stage~1 of MAF (Sec.~\ref{sec:method-rec}), ResNet-50 (23.78M params; 3 seeds $\times$ 5 folds $=15$ runs), ConvNeXt-T (27.92M; 5 folds), and Swin-T (27.62M; 5 folds) are initialized from ImageNet-1K and fine-tuned at $448\times 448$ with AdamW (learning rate $10^{-4}$, 5 epochs, loss~\eqref{eq:bce}), using no optical flow during training or inference. Checkpoints are selected on validation verb AP (sensitivity to instrument-AP selection is $-0.04$ points; Supplementary Material Sec.~S-I). Post-hoc parameters---simplex weights $\mathbf{w}$, EMA/bi-EMA gains $a\in\{0.05,\dots,0.70\}$, discounting scale $m_0\in\{10,20,30,45,60,90,135,200\}$~px, multi-scale $(a_{\mathrm{slow}},a_{\mathrm{fast}},\beta_{\mathrm{ms}})$, \texttt{hCal} $(\zeta,g_0,\omega_I,\omega_V,\omega_T)$, and RTAD weight $\beta_{\mathrm{rtad}}$---are selected strictly on each fold's 5 validation videos without touching test folds.
 
@@ -16,7 +16,7 @@ Because clinical action datasets lack 3-D camera poses while robotic pose corpor
 \centering
 \caption{Experimental Datasets, Sample Counts, Annotations, and Roles Across Experiments E1--E9.}
 \label{tab:datasets}
-\renewcommand{\arraystretch}{0.78}
+\renewcommand{\arraystretch}{0.88}
 \setlength{\tabcolsep}{3.0pt}
 \scriptsize
 \resizebox{\textwidth}{!}{%
@@ -35,8 +35,8 @@ In-vivo porcine da~Vinci~Xi stereo video with 6-DoF kinematics, stereo disparity
 Kinematic flow validation, stationary organ drift, and \textbf{MAF-Track} 20-Hz camera/tool trajectory stabilization (E2)\\
 \midrule
 Simulator~v3 \& SimTraj-Bench (Ours) &
-Procedural 2.5-D scenes: held-out CholecT50 tissue textures, articulated tools (6 motion classes), tissue warps, camera warps, exact still masks $\Rset$ &
-3{,}072-pair grid $\times$ 3 jitter levels (9{,}216 pairs) + 6{,}144 parallax controls; 12k/3k policy pairs; 180 20-f clips ($L1$--$L3$) + 540/270 6-class clips &
+Procedural 2.5-D scenes: StereoMIS tissue backgrounds (disjoint train/test subjects), articulated tools (6 motion classes), tissue warps, camera warps, exact still masks $\Rset$ &
+3{,}072-pair grid $\times$ 3 jitter levels (9{,}216 pairs) + 6{,}144 parallax controls; 12k/3k policy pairs; 900 20-f clips ($L1$--$L3$); 6-class sets of 180/90 train/test clips per policy ($L2$, $L3$; 5 draws) &
 Spatial-support \& jitter bounds (E3); steering-policy shortcut (M2), 20-f \textbf{MAF-Track} stabilization \& 6-class action recognition (E4)\\
 \bottomrule
 \end{tabular}}
@@ -44,22 +44,22 @@ Spatial-support \& jitter bounds (E3); steering-policy shortcut (M2), 20-f \text
 
 \emph{CholecT50/T45:} On the official 5-fold split~\cite{nwoye2022splits} (35 train, 5 val, 10 test videos/fold), all 100{,}801 pairs (excluding 12 resolution jumps in \texttt{VID78--80}) are resized to 480-px height and aperture-masked ($\Om$), yielding 97{,}766 valid pairs without RANSAC rejection. RAFT-large (12 iters, $320\times240$ rescaled to 480-px) gives median flow $m_t$, static share ($<2$~px), coherent share $c_\tau$ ($\tau\in\{2,4,6\}$~px), residual median, and corner shift $d_{\mathrm{disp}}$.
 
-\emph{StereoMIS:} Sweeping integer clock offsets $|\delta|\le 30$ frames aligns da~Vinci~Xi kinematics to RGB frames, retaining 10 synchronized sequences (480-px height). Semi-global stereo matching yields physical camera flow $F_{\mathrm{cam}}$ on tissue pixels across $\Delta t\in\{1/20,1/6,0.5,1\}$~s (3{,}156 pairs, $\ge 500$ depth pixels), 789 20-Hz 1-s chains, and 180 non-overlapping 5-s windows (68 with continuously visible tools).
+\emph{StereoMIS:} Sweeping integer clock offsets $|\delta|\le 30$ frames aligns da~Vinci~Xi kinematics to RGB frames, retaining 10 synchronized sequences (480-px height). Semi-global stereo matching yields physical camera flow $F_{\mathrm{cam}}$ on tissue pixels across $\Delta t\in\{1/20,1/6,0.5,1\}$~s (3{,}156 pairs, $\ge 500$ depth pixels), 789 20-Hz 1-s chains, and 180 non-overlapping 5-s windows (68 with $\ge$20 tool samples). Nominal 20-Hz chains use the nearest integer frame step (17.6--20.0~Hz).
 
-\emph{Simulator~v3 and SimTraj-Bench:} Held-out CholecT50 backgrounds pair with articulated tools (6 classes: \texttt{sweep}, \texttt{grasp-cycle}, \texttt{pull}, \texttt{dissect-oscillate}, \texttt{insert}, \texttt{withdraw}), tissue deformation on $(1-\alpha)$ pixels ($\{0.5,1.0\}\times$ camera), and lognormal 8-DOF camera warps ($\sigma=0.45$; $L1$--$L4$ calibrated to CholecT50 tool-present p25/50/75/90: 13.8, 24.6, 45.8, 81.1~px at 480-px height). Six axes vary level, pattern, $\alpha\in[0,1]$, deformation, $\Rset$ layout, and steering (\emph{independent}, \emph{follows}, \emph{anti}). Estimators: Identity, Blind/Oracle/Predicted RANSAC, and StillNet (U-Net, 3k steps). SimTraj-Bench provides 180 20-f clips ($L1$--$L3$) and 540/270 $L3$ clips (Supplementary Fig.~S1).
+\emph{Simulator~v3 and SimTraj-Bench:} StereoMIS tissue backgrounds (training: subject P2; testing: P1, P3) pair with articulated tools (6 classes: \texttt{sweep}, \texttt{grasp-cycle}, \texttt{pull}, \texttt{dissect-oscillate}, \texttt{insert}, \texttt{withdraw}), tissue deformation on $(1-\alpha)$ pixels ($\{0.5,1.0\}\times$ camera), and lognormal 4-DOF similarity camera warps ($\sigma=0.45$; $L1$--$L4$ calibrated to CholecT50 tool-present p25/50/75/90: 13.8, 24.6, 45.8, 81.1~px at 480-px height). Six axes vary level, pattern, $\alpha\in[0,1]$, deformation, $\Rset$ layout, and steering (\emph{independent}, \emph{follows}, \emph{anti}). Estimators: Identity, Blind/Oracle/Predicted RANSAC, and StillNet (U-Net, 3k steps). SimTraj-Bench renders 20-f clips (4 simulated frames/s, 240-px height) with median steps of 2.3/4.2/7.8~px ($L1$--$L3$): 300 trajectory clips per level, and 180/90 train/test clips per policy at $L2$ and $L3$ over 5 independent draws (Supplementary Fig.~S1).
 
 \subsection{Evaluation Metrics and Statistical Testing}\label{sec:metrics}
-Table~\ref{tab:metrics} defines all metrics and desirability directions ($\uparrow$ higher, $\downarrow$ lower). To avoid shrinkage estimators scoring artificially well without helping over no-op compensation, every warp or trajectory estimator $\hat{H}$ (with mandatory fallback $\hat{H}=I_3$ on gate failure) is evaluated by zero-motion-normalized skill:
+Table~\ref{tab:metrics} defines all metrics and desirability directions ($\uparrow$ higher, $\downarrow$ lower). Every warp or trajectory estimator $\hat{H}$ (with mandatory fallback $\hat{H}=I_3$ on gate failure) is evaluated by zero-motion-normalized skill:
 \begin{equation}\label{eq:skill}
   \mathrm{Skill}(\hat{H}) = 1 - \frac{\mathrm{err}(\hat{H})}{\mathrm{err}(I_3)},
 \end{equation}
-where $\mathrm{err}(\cdot)$ is mean endpoint error or trajectory ATE ($1$ = exact recovery, $0$ = no compensation, $<0$ = worse than raw). All main recognition comparisons use official \texttt{ivtmetrics} video-wise AP (patched for \texttt{scikit-learn}$\ge$1.6), because pooled global AP lowers verb and triplet scores by 5.3 and 8.4 points on identical predictions. Because consecutive frames inside a surgery are autocorrelated, every contrast reports paired fold-level two-sided Student-$t$ tests ($n=5$, $\mathrm{df}=4$, 95\% CI multiplier $2.776$) alongside within-video sign-flip permutation tests ($n=50$, $2\times 10^4$ draws) and video-cluster 95\% bootstrap CIs; in E7, a 1-fps motion route passes only if it beats its control on instrument AP at fold $p<0.05$, wins $\ge 4/5$ folds, matches sign across 50 videos, and beats appearance alone.
+where $\mathrm{err}(\cdot)$ is mean endpoint error or trajectory ATE ($1$ = exact recovery, $0$ = no compensation, $<0$ = worse than raw). All main recognition comparisons use official \texttt{ivtmetrics} video-wise AP (patched for \texttt{scikit-learn}$\ge$1.6), because pooled global AP lowers verb and triplet scores by 5.3 and 8.4 points on identical predictions. Because consecutive frames inside a surgery are autocorrelated, every contrast reports paired fold-level two-sided Student-$t$ tests ($n=5$, $\mathrm{df}=4$, 95\% CI multiplier $2.776$) alongside within-video sign-flip permutation tests ($n=50$, $2\times 10^4$ draws) and video-cluster 95\% bootstrap CIs; in E7, a 1-fps motion route passes only if it beats its control on instrument AP at fold $p<0.05$, wins $\ge 4/5$ folds, matches sign across videos, and beats appearance.
 
 \begin{table}[!t]
 \centering
 \caption{Evaluation Metrics, Definitions, and Desirability Directions.}
 \label{tab:metrics}
-\renewcommand{\arraystretch}{0.78}
+\renewcommand{\arraystretch}{0.88}
 \setlength{\tabcolsep}{2.8pt}
 \scriptsize
 \resizebox{\linewidth}{!}{%
@@ -88,7 +88,7 @@ Table~\ref{tab:ours_guide} lists exact budgets ($M$), A100 batch-1 \texttt{bf16}
 \centering
 \caption{Proposed MAF Variants With Exact Model Budgets ($M$), Batch-1 \texttt{bf16} A100 Latency at $448^2$, and Functional Roles.}
 \label{tab:ours_guide}
-\renewcommand{\arraystretch}{0.78}
+\renewcommand{\arraystretch}{0.88}
 \setlength{\tabcolsep}{2.8pt}
 \scriptsize
 \resizebox{\textwidth}{!}{%
@@ -100,8 +100,8 @@ Variant (Ours) & Backbones ($M$) & Params & Stage-3 / Stage-4 module & Mode & FP
 \textbf{MAF-Lite} (\texttt{M2}) & CNX-T + Swin-T (2) & 55.54M & Simplex + EMA/bi-EMA + \texttt{hCal} & On/Off & \textbf{45.0} & High-speed; top $\mathrm{AP}_{IVT}$ among MAF variants (E9)\\
 \textbf{MAF} (\texttt{M3}) & 1$\times$R50+CNX-T+Swin-T (3) & 79.32M & Simplex + EMA/bi-EMA + \texttt{hCal} & On/Off & 33.3 & Equal-budget 3-family comparison vs.~3$\times$R50 (E9)\\
 \textbf{MAF-Full} (\texttt{M5}) & 3$\times$R50+CNX-T+Swin-T (5) & 126.88M & Simplex + EMA/bi-EMA + \texttt{hCal} & On/Off & 21.9 & Base 5-ckpt stream for operator/filter/ECE audits (E8, E9)\\
-\textbf{MAF-Full MS} (\texttt{M5s}) & 3$\times$R50+CNX-T+Swin-T (5) & 126.88M & Simplex + 2-scale bi-EMA~\eqref{eq:ms-biema} + \texttt{hCal} & Offline & 21.9 & Highest overall $\mathrm{AP}_I$ and $\mathrm{AP}_V$ (E9)\\
-\textbf{MAF-Full + RTAD} (\texttt{M5+R}) & 3$\times$R50+CNX-T+Swin-T (5) & 126.88M & Above + RTAD blend~\eqref{eq:rtad-blend} & On/Off & $\sim$21.8 & Highest online $\mathrm{AP}_I$, $\mathrm{AP}_V$, $\mathrm{AP}_T$ (E9)\\
+\textbf{MAF-Full MS} (\texttt{M5s}) & 3$\times$R50+CNX-T+Swin-T (5) & 126.88M & Simplex + 2-scale bi-EMA~\eqref{eq:ms-biema} + \texttt{hCal} & Offline & 21.9 & Best offline MAF $\mathrm{AP}_I$ (E9)\\
+\textbf{MAF-Full + RTAD} (\texttt{M5+R}) & 3$\times$R50+CNX-T+Swin-T (5) & 126.88M & Above + RTAD blend~\eqref{eq:rtad-blend} & On/Off & $\sim$21.8 & Best online MAF $\mathrm{AP}_I$, $\mathrm{AP}_V$, $\mathrm{AP}_T$ (E9)\\
 \bottomrule
 \end{tabular}}
 \end{table*}

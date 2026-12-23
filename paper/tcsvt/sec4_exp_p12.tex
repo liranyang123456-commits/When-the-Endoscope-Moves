@@ -4,13 +4,13 @@
 
 \subsection{Clinical 1-fps Motion Census (E1) and Video-Rate MAF-Track Stabilization (E2)}\label{sec:e1}\label{sec:e2}
 
-\emph{E1 (1-fps global warps lack rigid support).} To test Condition~1 and the 1-fps assumption from the title and abstract, we measure apparent motion across 97{,}766 valid interior-aperture CholecT50 pairs without RANSAC rejection (Table~\ref{tab:real}; Supplementary Fig.~S2), median displacement reaches 25.7~px (5.4\% of frame height; tool-absent pairs double to 50.2~px), yet video medians cluster tightly ($\mathrm{ICC}=0.04$). One 8-DOF homography captures only $c_4=0.44$ (majority in 38.1\%, residual 5.7~px), static pixels vanish (0.000), and sparse LK+RANSAC rejects 61.3\% of pairs. Controls confirm physical origin: noise floor 0.028~px, DOF monotonicity ($c_4=0.36/0.42/0.44$), and Farneback saturation near 20~px (median 11 vs.~25.7~px).
+\emph{E1 (1-fps global warps lack rigid support).} We test Condition~1 on 97{,}766 valid interior-aperture CholecT50 pairs without RANSAC rejection (Table~\ref{tab:real}; Supplementary Fig.~S2). Median displacement reaches 25.7~px (5.4\% of frame height; tool-absent pairs double to 50.2~px), yet video medians cluster tightly ($\mathrm{ICC}=0.04$). One 8-DOF homography captures only $c_4=0.44$ (majority in 38.1\%, residual 5.7~px), static pixels vanish (0.000), and sparse LK+RANSAC rejects 61.3\% of pairs. Controls confirm physical origin: noise floor 0.028~px, DOF monotonicity ($c_4=0.36/0.42/0.44$), and Farneback saturation near 20~px (median 11 vs.~25.7~px).
 
 \begin{table}[!t]
 \centering
 \caption{Unfiltered 1-fps Apparent Motion Census on CholecT50 (97{,}766 Valid Pairs, RAFT at 480-px Height; Brackets: 95\% CI or IQR).}
 \label{tab:real}
-\renewcommand{\arraystretch}{0.78}
+\renewcommand{\arraystretch}{0.88}
 \setlength{\tabcolsep}{3.0pt}
 \scriptsize
 \begin{tabular}{lc}
@@ -32,86 +32,85 @@ Noise floor / $c_4$ (4 / 6 / 8 DOF) & 0.028~px / 0.36 / 0.42 / 0.44\\
 \end{tabular}
 \end{table}
 
-\emph{E2 (velocity dominance and 5-s MAF-Track stabilization on StereoMIS).} To test Proposition~1 ($v_{\mathrm{cam}}>v_{\mathrm{tis}}$) and Regime~I chaining (Sec.~\ref{sec:method-track}) against ground-truth 6-DoF motion, we align da~Vinci~Xi kinematics to RGB video (correcting a systematic $\delta=-3$-frame, $\sim$50~ms lag in 7/9 moving sequences, lowering residual error from 0.31 to 0.22; sequence \texttt{P2\_6} excluded at $\rho=0.16$). On moving pairs ($\ge$10~px), RAFT tracks physical $F_{\mathrm{cam}}$ closely (ratio 1.03--1.04, Spearman $\rho=0.86$--0.90), while 3-D parallax leaves a 0.17--0.21 residual (planar skill ceiling $\sim$0.80). Four findings verify~\eqref{eq:vel-dom} and \textbf{MAF-Track} (Table~\ref{tab:traj}, Fig.~\ref{fig:trajectory}a--c; Supplementary Fig.~S3):
+\emph{E2 (velocity dominance and 5-s MAF-Track stabilization on StereoMIS).} To test Proposition~1 ($v_{\mathrm{cam}}>v_{\mathrm{tis}}$) and Regime~I chaining (Sec.~\ref{sec:method-track}) against ground-truth 6-DoF motion, we align da~Vinci~Xi kinematics to RGB video (the video lags by $\delta=-3$ frames, $\sim$50~ms, in 7/9 moving sequences; on the same 1{,}238 moving pairs, correcting it lowers the median kinematic residual from 0.30 to 0.22 of the camera motion; \texttt{P2\_6} fails the photometric sync check in 7 of 10 blocks and is excluded). On moving pairs ($\ge$10~px), RAFT tracks physical $F_{\mathrm{cam}}$ closely over 1/6--1~s (ratio 1.03--1.05, Spearman $\rho=0.90$--0.91, residual 0.17--0.20), and 3-D parallax costs little: the best homography to $F_{\mathrm{cam}}$ itself keeps skill 0.94. Four findings verify~\eqref{eq:vel-dom} and \textbf{MAF-Track} (Table~\ref{tab:traj}, Fig.~\ref{fig:trajectory}a--c; Supplementary Fig.~S3):
 \begin{enumerate}
 \setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}\setlength{\topsep}{1.5pt}
-  \item \emph{Organ drift mimics camera warps.} On stationary-scope frames ($<2$~px), tissue drifts 0.7, 1.5, 3.5, and 6.3~px over $1/20, 1/6, 0.5, 1$~s (IQR 1.6--19~px at 1~s) while one homography fits $c_4=1.00, 1.00, 0.94, 0.88$.
-  \item \emph{Direct 1-s warps fail on 75.5\% of CholecT50.} At $1/20$~s, warps earn skill 0.60--0.69; over 1~s, dense fits score $-2.0$ (2--10~px) and $0.00$ (10--30~px), turning positive only at $\ge$30~px (0.61/0.78) where sparse RANSAC fails 67--99\%. By observed RAFT flow, direct 1-s warps stay negative below 50~px ($-0.62$ to $-0.02$, 75.5\% of CholecT50) and turn positive only at $\ge$50~px (0.43/0.71).
-  \item \emph{20-Hz MAF-Track fixes track loss, not slow drift.} Chaining lifts step acceptance from 35.5\% to 99.6\% and active 1-s skill ($\ge$30~px, $n=276$) from 0.052 to \textbf{0.766} (dense: 0.753; RAFT: 0.741; all $\ge$2~px: 0.645 vs.~0.616). On slow steps, chaining stays $-1.80$ (2--10~px) and 0.03 (10--30~px) because drift (6.3--12.9~px/s) violates~\eqref{eq:vel-dom}.
-  \item \emph{5-s trajectories.} Across 180 windows (Table~\ref{tab:traj}, Fig.~\ref{fig:trajectory}a--c), \textbf{MAF-Track} cuts camera ATE by \textbf{60.1\%} (FDE $-59.2\%$, moving $-67.2\%$, fast $-68.6\%$), tool centroid ATE by \textbf{31.3\%} (moving $-38.5\%$), and tip ATE by \textbf{36.5\%}; calm windows ($<$30~px) drift linearly (camera $2.67\to14.51$~px, tool $1.24\to10.32$~px).
+  \item \emph{Organ drift mimics camera warps.} On stationary-scope frames ($<2$~px), tissue drifts 0.7, 1.5, 3.5, and 6.3~px over $1/20, 1/6, 0.5, 1$~s (IQR 1.5--19~px at 1~s) while one homography fits $c_4=1.00, 1.00, 0.94, 0.89$.
+  \item \emph{Direct 1-s warps fail on 75.4\% of CholecT50.} At $1/20$~s, warps earn skill 0.59--0.72; over 1~s, dense RAFT fits score $-2.0$ (2--10~px) and $0.03$ (10--30~px), rising only at $\ge$30~px (0.63/0.79) where sparse RANSAC fails 66--99\%. By observed RAFT flow, these dense 1-s fits stay negative below 50~px ($-0.79$ to $-0.02$, 75.4\% of CholecT50) and turn positive only at $\ge$50~px (0.46/0.71); sparse fits never exceed 0.35.
+  \item \emph{20-Hz MAF-Track fixes track loss, not slow drift.} Chaining lifts step acceptance from 35.8\% to 99.6\% and active 1-s skill ($\ge$30~px, $n=272$) from 0.053 to \textbf{0.777} (dense: 0.767; RAFT: 0.752; all $\ge$2~px: 0.658 vs.~0.628). On slow steps, chaining stays $-1.80$ (2--10~px) and 0.08 (10--30~px) because drift (6.3--13.2~px/s) violates~\eqref{eq:vel-dom}.
+  \item \emph{5-s trajectories.} Across 180 windows (Table~\ref{tab:traj}, Fig.~\ref{fig:trajectory}a--c), \textbf{MAF-Track} cuts camera ATE by \textbf{66.5\%} (FDE $-66.3\%$, moving $-74.3\%$, fast $-76.3\%$), tool centroid ATE by \textbf{59.0\%} (moving $-72.8\%$), and tip ATE by \textbf{65.7\%}; calm windows ($<$30~px) drift linearly (camera $2.42\to14.29$~px, tool $1.28\to10.30$~px).
 \end{enumerate}
 
 \begin{table*}[!t]
 \centering
-\caption{Continuous Trajectory Stabilization Comparing Uncompensated Paths, 1-s Direct Homographies, and \textbf{MAF-Track (Ours)} on StereoMIS (5-s Windows) and SimTraj-Bench (20-f Clips). ATE/FDE in px ($\downarrow$); Skill and Step ok ($\uparrow$).}
+\caption{Continuous Trajectory Stabilization Comparing Uncompensated Paths, 1-s Direct Homographies, and \textbf{MAF-Track (Ours)} on StereoMIS (5-s Windows) and SimTraj-Bench (20-f Clips). ATE/FDE in px at 480-px (StereoMIS) or 240-px (SimTraj) Height ($\downarrow$); Skill in Parentheses and Step ok ($\uparrow$); SimTraj Skill Is $+0.96$ to $+0.99$ for Every Entry.}
 \label{tab:traj}
-\renewcommand{\arraystretch}{0.78}
+\renewcommand{\arraystretch}{0.90}
 \setlength{\tabcolsep}{3.0pt}
 \scriptsize
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccc}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llccccc@{}}
 \toprule
-Benchmark & Target and regime & Uncomp.~ATE $\downarrow$ & 1-s direct (Skill $\uparrow$) & \textbf{MAF-Track} sparse (Skill $\uparrow$) & \textbf{MAF-Track} dense (Skill $\uparrow$) & Step ok $\uparrow$\\
+Benchmark & Target and regime & Uncompensated & 1-s direct & \textbf{MAF-Track} sparse & \textbf{MAF-Track} dense & Step ok\\
 \midrule
-\multirow{7}{*}{StereoMIS (5~s)}
- & Camera ATE, all ($n=180$) & 104.44 & 103.21 ($+0.012$) & \textbf{41.64 ($+0.601$)} & 42.25 ($+0.595$) & 99.7\%\\
- & Camera FDE, all ($n=180$) & 163.30 & 160.11 ($+0.020$) & \textbf{66.71 ($+0.592$)} & 69.00 ($+0.577$) & 99.7\%\\
- & Camera ATE, moving $\ge$30~px ($n=82$) & 226.07 & 219.15 ($+0.031$) & \textbf{74.07 ($+0.672$)} & 78.02 ($+0.655$) & 99.7\%\\
- & Camera ATE, fast $\ge$80~px ($n=65$) & 271.56 & 264.20 ($+0.027$) & \textbf{85.23 ($+0.686$)} & 91.88 ($+0.662$) & 99.7\%\\
- & Instrument centroid, all ($n=68$) & 74.50 & 95.85 ($-0.287$) & 51.14 ($+0.313$) & \textbf{50.77 ($+0.318$)} & 99.7\%\\
- & Instrument centroid, moving ($n=30$) & 167.29 & 216.26 ($-0.293$) & \textbf{102.85 ($+0.385$)} & 104.57 ($+0.375$) & 99.7\%\\
- & Instrument distal tip, all ($n=68$) & 69.55 & -- & \textbf{44.15 ($+0.365$)} & -- & 99.7\%\\
+\multirow{7}{*}{StereoMIS}
+ & Camera ATE, all ($n=180$) & 96.52 & 95.20 ($+0.014$) & \textbf{32.31 ($+0.665$)} & 33.22 ($+0.656$) & 99.7\%\\
+ & Camera FDE, all ($n=180$) & 151.00 & 147.18 ($+0.025$) & \textbf{50.96 ($+0.663$)} & 54.00 ($+0.642$) & 99.7\%\\
+ & Camera ATE, moving $\ge$30~px ($n=81$) & 211.54 & 204.20 ($+0.035$) & \textbf{54.33 ($+0.743$)} & 58.98 ($+0.721$) & 99.7\%\\
+ & Camera ATE, fast $\ge$80~px ($n=62$) & 260.21 & 252.41 ($+0.030$) & \textbf{61.69 ($+0.763$)} & 68.99 ($+0.735$) & 99.7\%\\
+ & Instrument centroid, all ($n=63$) & 42.24 & 46.74 ($-0.107$) & \textbf{17.33 ($+0.590$)} & 17.85 ($+0.577$) & 99.7\%\\
+ & Instrument centroid, moving ($n=26$) & 100.52 & 109.77 ($-0.092$) & \textbf{27.34 ($+0.728$)} & 31.71 ($+0.685$) & 99.7\%\\
+ & Instrument distal tip, all ($n=63$) & 42.83 & -- & \textbf{14.71 ($+0.657$)} & -- & 99.7\%\\
 \midrule
-\multirow{3}{*}{SimTraj-Bench (20-f)}
- & $L1$ cam / inst / tip ($n=60$) & 16.99 / 14.20 / 14.30 & 0.59 / 0.43 / -- ($+0.97$) & 2.02 / 1.78 / 1.53 ($+0.88$/$+0.87$/$+0.89$) & -- & 100.0\%\\
- & $L2$ cam / inst / tip ($n=60$) & 32.42 / 27.12 / 27.24 & 0.90 / 0.74 / -- ($+0.97$) & 2.17 / 1.77 / 1.60 ($+0.93$/$+0.93$/$+0.94$) & -- & 99.8\%\\
- & $L3$ cam / inst / tip ($n=60$) & 56.33 / 47.76 / 47.97 & 6.86 / 5.51 / -- ($+0.88$) & \textbf{2.71 / 1.82 / 1.85 ($+0.95$/$+0.96$/$+0.96$)} & -- & 99.6\%\\
+\multirow{3}{*}{SimTraj-Bench}
+ & $L1$ cam / inst / tip ($n=300$) & 17.65 / 14.81 / 14.82 & \textbf{0.41 / 0.29 / --} & 0.64 / 0.53 / 0.48 & -- & 99.5\%\\
+ & $L2$ cam / inst / tip ($n=300$) & 32.11 / 27.23 / 27.22 & \textbf{0.58 / 0.40 / --} & 0.78 / 0.65 / 0.60 & -- & 99.7\%\\
+ & $L3$ cam / inst / tip ($n=281$) & 56.55 / 47.85 / 47.93 & 1.40 / 1.06 / -- & \textbf{1.34 / 0.99 / 1.01} & -- & 99.4\%\\
 \bottomrule
-\end{tabular}}
+\end{tabular*}
 \end{table*}
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.73\columnwidth]{fig_trajectory.pdf}
-\caption{Stabilization and kinematic recognition with \textbf{MAF-Track}. \textbf{(a)}~StereoMIS camera path (\texttt{P2\_1@f6971}; ATE $584.2\to71.6$~px). \textbf{(b)}~Tissue-frame tool centroid ($388.5\to90.7$~px). \textbf{(c)}~5-s skill ($\uparrow$) across all, moving, and fast windows. \textbf{(d)}~SimTraj-Bench $L3$ 6-class accuracy ($\uparrow$): 51.7--58.3\% raw to 85.0--93.9\% chained (oracle: 91.1--97.8\%).}
+\includegraphics[width=\columnwidth]{fig_trajectory.pdf}
+\caption{Stabilization and kinematic recognition with \textbf{MAF-Track}. \textbf{(a)}~StereoMIS camera path (\texttt{P2\_1@f6971}; ATE $584.2\to71.4$~px). \textbf{(b)}~Tissue-frame tool centroid ($388.5\to101.4$~px). \textbf{(c)}~5-s skill ($\uparrow$) across all, moving, and fast windows. \textbf{(d)}~SimTraj-Bench 6-class accuracy ($\uparrow$) at camera levels $L2$/$L3$ (bars: mean; whiskers: range over the six train/test steering-policy pairs).}
 \label{fig:trajectory}
 \end{figure}
 
-\subsection{Spatial-Support Bounds (E3) and SimTraj-Bench Action Recovery (E4)}\label{sec:e3}\label{sec:e4}
+\subsection{Spatial-Support Bounds (E3) and SimTraj-Bench (E4)}\label{sec:e3}\label{sec:e4}
 
-\emph{E3 (still-set conditioning and jitter on Simulator~v3).} To verify Condition~1 (Eq.~\eqref{eq:gm-bound}) where exact rigid masks $\Rset$ are known, we sweep $\alpha\in[0,1]$ (Supplementary Table~S10, Fig.~S4, Sec.~S-I): Blind RANSAC drops from 0.76 to 0.18 (pass rate $94\%\to66\%$), crossing StillNet (overall 0.487 vs.~0.467) near $\alpha\approx0.4$ inside CholecT50's $c_4$ IQR (0.31--0.58). Providing exact $\Rset$ collapses RANSAC pass rates ($91\%\to38\%/18\%/1\%$ at $\alpha=0.3/0.2/0.1$), trailing blind fallback (0.14 vs.~0.40 at $\alpha=0.3$) and confirming~\eqref{eq:gm-bound}. Adding 1--2~px tissue jitter cuts Blind RANSAC overall skill from 0.47 to 0.41/0.31 and blocks stillness segmentation (IoU 0.259 vs.~0.218 trivial); $0.5\times/2.0\times$ parallax preserves the $\alpha\approx0.4$ crossover.
+\emph{E3 (still-set conditioning and jitter on Simulator~v3).} To probe Condition~1 (Eq.~\eqref{eq:gm-bound}) where the exact rigid set $\Rset$ is known, we sweep $\alpha$ from 1 to 0 on 3{,}072 pairs with held-out backgrounds (mean displacement 29.7~px; Supplementary Table~S10, Fig.~S4, Sec.~S-I). Blind RANSAC skill falls from 0.80 to 0.36 and its pass rate from 97\% to 71\%. Fitting only on $\Rset$ (with the blind fit as fallback) helps while enough support is left (overall 0.641 vs.~0.601, 95\% CI of the gain 0.032--0.048; at most $+$0.10, at $\alpha=0.4$), but the $\Rset$ fit itself passes for only 88\%, 54\%, 5\%, and 0\% of pairs at $\alpha=0.4$, 0.2, 0.1, and 0, as~\eqref{eq:gm-bound} predicts. This collapse starts below CholecT50's $c_4$ IQR (0.31--0.58), and even at $\alpha=0$ the same gate rejects only 29\% of simulated pairs vs.~61.3\% on CholecT50 (E1), so scarce rigid support alone does not explain the 1-fps failures. Tissue jitter of 1 and 2~px lowers blind skill to 0.556 and 0.459 and removes the benefit of knowing $\Rset$ ($+$0.017 and $-$0.017), whereas $0.5\times$/$2.0\times$ parallax leaves it intact ($+$0.043/$+$0.044). StillNet transfers poorly to held-out backgrounds (0.287 overall) and stays below Blind RANSAC at every $\alpha$; stillness segmentation barely beats the all-still baseline (IoU at $\alpha=0.3$: 0.276 blind, 0.246 learned, 0.218 trivial).
 
-\emph{E4 (steering shortcuts and 20-f recognition).} To test mechanism M2 (camera-policy shortcut) and verify that MAF-Track restores downstream action cues, we evaluate Axis~A6 (Supplementary Table~S2, Fig.~S6), a linear probe on raw tool flow trained under \emph{follows} scores 0.263 in-distribution but collapses to 0.187 under \emph{anti} (chance 0.167), confirming M2; oracle subtraction stays at 0.281--0.286, while StillNet recovers only 34\% of the $+0.095$ oracle gain. On 20-f SimTraj-Bench clips (Table~\ref{tab:traj}, Fig.~\ref{fig:trajectory}d), \textbf{MAF-Track} cuts camera/tool ATE by 88.1--96.2\% (2.71/1.82/1.85~px at $L3$) and lifts 6-class accuracy by \textbf{$+$24.4 to $+$43.3~pp} (50.0--58.9\% raw to 83.3--94.4\%; policy-avg.~85.0--93.9\% vs.~91.1--97.8\% oracle).
+\emph{E4 (steering shortcuts and 20-f recognition).} To test mechanism M2 (camera-policy shortcut), we vary Axis~A6 (Supplementary Table~S2, Fig.~S6): a linear probe on raw tool flow trained under \emph{follows} scores 0.266 in-distribution but falls to 0.195 under \emph{anti} (chance 0.167), confirming M2. Removing the true warp gives 0.260--0.275 under all three policies. Under \emph{anti}, Blind RANSAC recovers 81\% of this $+$0.079 gain, but StillNet, whose 23.4-px residual error is close to no compensation (28.3~px), only 4\%: compensation helps only if the warp is accurate. On 20-f SimTraj-Bench clips (Table~\ref{tab:traj}, Fig.~\ref{fig:trajectory}d), whose planar textured backgrounds favor any homography tracker, \textbf{MAF-Track} cuts camera/tool ATE by 96.4--97.9\% and lifts 6-class accuracy by \textbf{$+$35.5 to $+$46.5~pp} (39.3--54.7\% raw to 78.1--96.9\%; oracle 80.5--96.9\%). Direct 1-s fits stay slightly more accurate at $L1$/$L2$ (0.41/0.58 vs.~0.64/0.78~px); chaining wins narrowly at $L3$ (1.34 vs.~1.40~px), and clearly on low-texture procedural backgrounds (4.73 vs.~10.89~px; Supplementary Sec.~S-I).
 
-\subsection{High-Motion Recognition Loss (E5) and Blur Attribution (E6)}\label{sec:e5}\label{sec:e6}
+\subsection{High-Motion Loss (E5) and Blur Attribution (E6)}\label{sec:e5}\label{sec:e6}
 
-\emph{E5 (cross-architecture Q1$\to$Q5 clinical degradation).} To quantify how active camera motion harms clinical recognition across architecture families (mechanism M1), we partition all 293{,}307 CholecT50 test-frame predictions of 15 ResNet-50 runs into 1-s RAFT motion quintiles Q1--Q5 (boundaries 12.3, 20.4, 32.5, 58.3~px); single-frame recognition falls monotonically (Fig.~\ref{fig:motioninst}). Pooled ResNet-50 instrument AP drops \textbf{10.0~pp} from 0.893 (Q1) to 0.793 (Q5) (per-fold video-wise AP 91.1\% to 80.7\%; ROC-AUC 0.972 to 0.939; tool-present-only AP $-8.3$~pp despite the Q5 prevalence dip to 81.5\% vs.~91.6--95.9\%). Macro verb AP drops \textbf{7.2~pp} (59.0\% to 51.8\%; verb AUC falls from Q3 to Q5 in 35/50 videos, $p=6.5\times 10^{-4}$). ConvNeXt-T and Swin-T show the same pattern (Sec.~\ref{sec:e9}): pooled instrument AP drops \textbf{8.5~pp} (0.937 to 0.852) and \textbf{9.5~pp} (0.935 to 0.840), and verb AP drops \textbf{6.5~pp} on both. Four confound controls isolate visual camera-motion failure on ResNet-50: (i)~Q5$<$Q1 AUC inside \textbf{47/50} videos ($-0.030$, permutation $p=5\times 10^{-5}$); (ii)~drop inside every intra-aperture sharpness tertile (0.977$\to$0.953, 0.972$\to$0.943, 0.958$\to$0.916; Fig.~\ref{fig:motioninst}c); (iii)~drop outside $\pm$1-s tool transitions (0.974$\to$0.950, 43/50, $p=5\times 10^{-5}$); and (iv)~global corner shift $d_{\mathrm{disp}}$ ($>$47.1~px worse in 48/50, $p=5\times 10^{-5}$) drives the drop while local residual flow changes AUC by $\le 0.010$. Slender-shafted tools suffer steepest losses (\texttt{scissors} Q1$\to$Q5: R50 .757$\to$.553, CNX .832$\to$.671, Swin .832$\to$.615; Supplementary Table~S7), and frozen CLIP drops 8.5~pp (0.448$\to$0.363).
+\emph{E5 (cross-architecture Q1$\to$Q5 clinical degradation).} To quantify mechanism M1, we partition all 293{,}307 CholecT50 test-frame predictions of 15 ResNet-50 runs into 1-s RAFT motion quintiles Q1--Q5 (boundaries 12.3, 20.4, 32.5, 58.3~px); single-frame recognition falls monotonically (Fig.~\ref{fig:motioninst}). Pooled ResNet-50 instrument AP drops \textbf{10.0~pp} from 0.893 (Q1) to 0.793 (Q5) (per-fold video-wise AP 91.1\% to 80.7\%; ROC-AUC 0.972 to 0.939; tool-present-only AP $-8.3$~pp despite the Q5 prevalence dip to 81.5\% vs.~91.6--95.9\%). Macro verb AP drops \textbf{7.2~pp} (59.0\% to 51.8\%; verb AUC falls from Q3 to Q5 in 35/50 videos, $p=6.5\times 10^{-4}$). ConvNeXt-T and Swin-T show the same pattern (Sec.~\ref{sec:e9}): pooled instrument AP drops \textbf{8.5~pp} (0.937 to 0.852) and \textbf{9.5~pp} (0.935 to 0.840), and verb AP drops \textbf{6.5~pp} on both. Four confound controls isolate visual camera-motion failure on ResNet-50: (i)~Q5$<$Q1 AUC inside \textbf{47/50} videos ($-0.030$, permutation $p=5\times 10^{-5}$); (ii)~drop inside every intra-aperture sharpness tertile (0.977$\to$0.953, 0.972$\to$0.943, 0.958$\to$0.916; Fig.~\ref{fig:motioninst}c); (iii)~drop outside $\pm$1-s tool transitions (0.974$\to$0.950, 43/50, $p=5\times 10^{-5}$); and (iv)~global corner shift $d_{\mathrm{disp}}$ ($>$47.1~px worse in 48/50, $p=5\times 10^{-5}$) drives the drop while local residual flow changes AUC by $\le 0.010$. Slender-shafted tools suffer steepest losses (\texttt{scissors} Q1$\to$Q5: R50 .757$\to$.553, CNX .832$\to$.671, Swin .832$\to$.615; Supplementary Table~S7), and frozen CLIP drops 8.5~pp (0.448$\to$0.363).
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.73\columnwidth]{fig_motion_instrument.pdf}
+\includegraphics[width=\columnwidth]{fig_motion_instrument.pdf}
 \caption{CholecT50 instrument AP under ego-motion (Q1--Q5). \textbf{(a)}~Per-instrument pooled AP ($\uparrow$): Q1 calm vs.~Q5 fast and EMA recovery. \textbf{(b)}~Per-fold AP ($\uparrow$) comparing R50, Swin-T, CNX-T vs.~MAF-Full Online/Offline (\texttt{M5}). \textbf{(c)}~Sharpness-tertile ROC-AUC ($\uparrow$) drops within every band.}
 \label{fig:motioninst}
 \end{figure}
 
-\emph{E6 (causal exposure-blur isolation).} To determine whether the E5 drop stems from 2-D exposure blur or 3-D perspective/rim cropping (M1), uniform synthetic linear blur ($L=3$--$24$~px at $448^2$) degrades ResNet-50 from 89.2\% to 59.1\%, and 25.2\% burst blur cuts corrupted-frame AP from 86.9\% to 73.3\% (12~px) and 57.0\% (24~px) (Supplementary Fig.~S7). Because synthetic bursts are independent of tool transitions, constant EMA ($S_1$) lifts burst AP to 85.6\%/79.5\% and oracle blur discounting adds only $-0.1$/$+1.2$~pp, a positive control for~\eqref{eq:optgain}. On clinical CholecT50, however, Q5 frames retain 89.8\% of median Q1 sharpness (a 1-px kernel drops it to 67\%), implying a median blur equivalent of 0.27~px and an integrated AP budget of \textbf{0.7~pp} (CI 0.5--1.1), i.e., \textbf{$\sim$7\%} of the 10.0-pp Q5 drop. Retraining all 5 folds with 2--16~px blur augmentation lifts synthetic 12-px burst AP from 73.3\% to 85.4\% yet leaves real CholecT50 flat (89.09\% vs.~89.18\%, $p=0.82$; Q5 AUC still drops in 46/50 videos, $p=5\times 10^{-5}$). Thus $\sim$93\% of clinical Q5 loss reflects 3-D perspective and rim cropping (M1).
+\emph{E6 (causal exposure-blur isolation).} Uniform synthetic linear blur ($L=3$--$24$~px at $448^2$) degrades ResNet-50 from 89.2\% to 59.1\%, and 25.2\% burst blur cuts corrupted-frame AP from 86.9\% to 73.3\% (12~px) and 57.0\% (24~px) (Supplementary Fig.~S7). Because synthetic bursts are independent of tool transitions, constant EMA ($S_1$) lifts burst AP to 85.6\%/79.5\% and oracle blur discounting adds only $-0.1$/$+1.2$~pp, a positive control for~\eqref{eq:optgain}. On clinical CholecT50, however, Q5 frames retain 89.8\% of median Q1 sharpness (a 1-px kernel drops it to 67\%), implying a median blur equivalent of 0.27~px and an integrated AP budget of \textbf{0.7~pp} (CI 0.5--1.1), i.e., \textbf{$\sim$7\%} of the 10.0-pp Q5 drop. Retraining all 5 folds with 2--16~px blur augmentation lifts synthetic 12-px burst AP from 73.3\% to 85.4\% yet leaves real CholecT50 flat (89.09\% vs.~89.18\%, $p=0.82$; Q5 AUC still drops in 46/50 videos, $p=5\times 10^{-5}$). Thus $\sim$93\% of the Q5 loss is not explained by blur, consistent with 3-D perspective change and rim cropping (M1).
 
 \subsection{Six-Route 1-fps Motion-Fusion Audit (E7)}\label{sec:e7}
 
-To test whether any 1-fps camera-motion fusion rescues recognition, Table~\ref{tab:audit_compact} summarizes our controlled audit of six canonical 1-fps motion-fusion routes (R1--R6) against identical-capacity, identical-split, and within-video shuffled controls (complete TCN, CLIP probe, pretext, and 2-D shift results in Supplementary Tables~S3--S6 and Fig.~S10). Not a single route passes the acceptance criterion (Sec.~\ref{sec:metrics}). In particular, adding any 1-fps flow descriptor or FiLM gate inside a 127-frame causal TCN leaves instrument AP within $\pm 0.07$~pp (FiLM: $-0.10$~pp, 0/5 folds, $p=0.02$), while parameter-free causal EMA ($S_1$) on the same ResNet-50 scores reaches \textbf{92.9\%} I / \textbf{65.2\%} V ($+1.1$/$+0.9$~pp over the trained TCN). Training the same TCN on out-of-fold logits (diagnostic upper bound; Supplementary Sec.~S-II) yields $90.31\pm 2.18\%$ (91.17\% raw flow, 90.76\% warp-subtracted), still trailing $S_1$. Strengthening fixed-aperture ego-motion pretraining (R5, pretext error/identity 0.35, 0.24, 0.17) monotonically \emph{degrades} downstream instrument AP down to $-0.118$ ($p<0.001$, 0/5 folds; verb $-0.079$), eroding fine shaft cues in early layers, whereas synthetic test-time 2-D shifts up to 16~px (at 240-px height) change AP by only $-0.009$.
+Table~\ref{tab:audit_compact} summarizes our controlled audit of six 1-fps motion-fusion routes (R1--R6) against identical-capacity, identical-split, and within-video shuffled controls (complete TCN, CLIP probe, pretext, and 2-D shift results in Supplementary Tables~S3--S6 and Fig.~S10). None passes the acceptance criterion (Sec.~\ref{sec:metrics}). In particular, adding any 1-fps flow descriptor or FiLM gate inside a 127-frame causal TCN leaves instrument AP within $\pm 0.07$~pp (FiLM: $-0.10$~pp, 0/5 folds, $p=0.02$), while parameter-free causal EMA ($S_1$) on the same ResNet-50 scores reaches \textbf{92.9\%} I / \textbf{65.2\%} V ($+1.1$/$+0.9$~pp over the trained TCN). Training the same TCN on out-of-fold logits (diagnostic upper bound; Supplementary Sec.~S-II) yields $90.31\pm 2.18\%$ (91.17\% raw flow, 90.76\% warp-subtracted), still trailing $S_1$. Strengthening fixed-aperture ego-motion pretraining (R5, pretext error/identity 0.35, 0.24, 0.17) monotonically \emph{degrades} downstream instrument AP down to $-0.118$ ($p<0.001$, 0/5 folds; verb $-0.079$), eroding fine shaft cues in early layers, whereas test-time 2-D shifts up to 16~px (240-px height) cost only $0.009$ AP.
 
 \begin{table}[!t]
 \centering
-\caption{Summary of Controlled Audits of Six 1-fps Camera-Motion Fusion Routes (R1--R6) on CholecT50 / Sim.~v3 (Pass = Sec.~\ref{sec:metrics} Criterion).}
+\caption{Controlled Audits of Six 1-fps Camera-Motion Fusion Routes (R1--R6) on CholecT50 / Sim.~v3 (Pass = Sec.~\ref{sec:metrics} Criterion).}
 \label{tab:audit_compact}
 \setlength{\tabcolsep}{3pt}
 \scriptsize
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{3.0cm}c}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{3.6cm}c}
 \toprule
 Route & Fusion mechanism & Primary contrast vs.~control & Pass\\
 \midrule
-R1 (Sim.~v3) & Post-hoc 1-s warp sub.~on flow & 20--26~px err.~loses 66\% of oracle gain & No\\
+R1 (post-hoc) & 1-s warp sub.~on pooled flow & OOF TCN: 90.76 vs.~91.17 raw flow ($-.41$, 1/5); Sim.: RANSAC/StillNet keep 81/4\% of true-warp gain & No\\
 R2 (CLIP) & StillNet 128-d enc.~$+$ CLIP & 0.4330 vs.~0.4392 random ctrl (alone .350/.363) & No\\
 R3 (U-Net) & StillNet ego-init vs.~random & 0.559 vs.~0.565 ($-0.005$, $p=.25$, 1/5) & No\\
 R4 (TCN, 150r) & Flow/grid/homog./FiLM in TCN & 91.7--91.9 vs.~91.8 app.~($S_1$ EMA: 92.9); FiLM $-.10$ ($p=.02$) & No\\

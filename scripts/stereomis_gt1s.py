@@ -421,11 +421,14 @@ def _block(sub, boot_n):
 
 
 def stage_summary(csv_dir: Path, out_json: Path):
-    import pandas as pd
-    P = pd.concat([pd.read_csv(f) for f in sorted(csv_dir.glob("gt1s_*.csv"))], ignore_index=True)
     import os
+    import pandas as pd
+    from stereomis_gt import drop_unsynced
+    P = pd.concat([pd.read_csv(f) for f in sorted(csv_dir.glob(os.environ.get("CSV_GLOB", "gt1s_*.csv")))],
+                  ignore_index=True)
     excl = [s for s in os.environ.get("EXCLUDE", "").split(",") if s]
-    P = P[(P["n_px"] >= 500) & (P["has_mask"] == 1) & ~P["seq"].isin(excl)].copy()
+    P = P[(P["n_px"] >= 500) & (P["has_mask"] == 1) & ~P["seq"].isin(excl)]
+    P = drop_unsynced(P).copy()                           # kinematics that do not belong to the video
     P["dt"] = P["dt_s"].map(lambda x: min(DTS, key=lambda d: abs(d - x)))
     res = {"n_rows": int(len(P)), "sequences": sorted(P["seq"].unique().tolist()), "excluded": excl, "by_gap": {}}
     for dt, sub in P.groupby("dt"):
