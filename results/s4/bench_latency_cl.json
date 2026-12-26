@@ -1,0 +1,27 @@
+{
+ "resnet50": {
+  "params_M": 23.78,
+  "lat_ms_med": 6.478,
+  "lat32_ms_med": 0.73
+ },
+ "convnext_tiny": {
+  "params_M": 27.92,
+  "lat_ms_med": 5.811,
+  "lat32_ms_med": 1.277
+ },
+ "swin_t": {
+  "params_M": 27.62,
+  "lat_ms_med": 12.589,
+  "lat32_ms_med": 1.884
+ },
+ "timm:convnext_base": {
+  "params_M": 87.7,
+  "lat_ms_med": 11.808,
+  "lat32_ms_med": 4.436
+ },
+ "timm:swin_base_patch4_window7_224": {
+  "params_M": 86.88,
+  "lat_ms_med": 20.804,
+  "lat32_ms_med": 3.171
+ }
+}

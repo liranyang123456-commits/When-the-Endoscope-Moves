@@ -148,7 +148,7 @@ def main():
     pw, ph, sk = 0.56, 0.20, 0.15
     layers = [(grid, "camera warp $W_H$", "SE(3), dominant"),
               (sim_m, "organ drift $S$", "6.3–13.2 px/s"),
-              (tool_only, "tool motion", "articulation, parallax")]
+              (tool_only, "tool motion", "articulation")]
     for i, (img, nm, note) in enumerate(layers):
         yy = ya + 0.88 - i * 0.26
         c = plane(img, xl + 0.07, yy, pw, ph, sk, z=3 + 3 * (2 - i))
@@ -184,7 +184,7 @@ def main():
 
     chain, cam = D["chain"], D["traj"]["camera_ate_all"]
     metrics = (("Valid warps", chain["sparse_1s_pass"] * 100, chain["chain_20hz_step_pass"] * 100, 100, "{:.1f}%"),
-               ("5-s camera skill", cam["sparse_1s"]["skill"], cam["sparse_20hz"]["skill"], 1.0, "{:.2f}"))
+               ("5-s path skill", cam["sparse_1s"]["skill"], cam["sparse_20hz"]["skill"], 1.0, "{:.2f}"))
     nx = xr0 + 0.06
     cw = (wr - 0.12 - 0.42 - 0.06) / 2
     for m, nm in enumerate(("1-s", "chained")):
@@ -214,7 +214,7 @@ def main():
     panel(xb, 0.03, wb, hb, "2B  Clinical 1 fps: fuse and filter scores, not flow (MAF)", BLUE_BG)
     ex, ew = xb + 0.06, 1.24
     rbox(ex, 0.09, ew, hb - 0.32, fc=CARD, r=0.035, z=1)
-    rows = (("ResNet-50", "CNN", C_R), ("ConvNeXt-T", "large-kernel CNN", C_C), ("Swin-T", "vision Transformer", C_S))
+    rows = (("ResNet-50", "CNN", C_R), ("ConvNeXt-T/B", "large kernels", C_C), ("Swin-T/B", "Transformer", C_S))
     ys = [0.95, 0.69, 0.43]
     for y, (nm, fam, col) in zip(ys, rows):
         bx = ex + 0.07
@@ -294,7 +294,7 @@ def main():
     text(cols[0], ty, "Instrument AP", color=fs.SLATE)
     for x, s in zip(cols[1:], ("online", "offline")):
         text(x, ty, s, ha="right")
-    for j, (nm, on, off) in enumerate((("CholecT50", "95.4", "96.0"), ("CholecT45", "96.0", "96.6"))):
+    for j, (nm, on, off) in enumerate((("CholecT50", "96.2", "96.6"), ("CholecT45", "96.3", "96.8"))):
         yy = ty - 0.18 - j * 0.17
         text(cols[0], yy, nm, size=6.8)
         text(cols[1], yy, on, size=7.6, ha="right", fontweight="bold", color=fs.OURS)

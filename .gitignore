@@ -137,3 +137,8 @@ Thumbs.db
 submission/build/
 submission/frames/
 submission/clips/
+# S4 (Base encoders): 5-fold metrics and Table III latency
+!results/s4/
+results/s4/*
+!results/s4/s4_eval.json
+!results/s4/bench_latency_cl.json

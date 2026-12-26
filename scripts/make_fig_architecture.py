@@ -101,7 +101,7 @@ def main_figure():
 
     # 2 encoders
     x, w = xs[1], ws[1]
-    rows = (("ResNet-50", "23.8M, 2048-d", C_R), ("ConvNeXt-T", "27.9M, 768-d", C_C), ("Swin-T", "27.6M, 768-d", C_S))
+    rows = (("ResNet-50", "23.8M, 2048-d", C_R), ("ConvNeXt-T/B", "27.9/87.7M", C_C), ("Swin-T/B", "27.6/86.9M", C_S))
     rh, pitch = 0.52, 0.575
     for r, (nm, spec, col) in enumerate(rows):
         y = y0 + ph - 0.24 - rh - r * pitch
@@ -128,17 +128,17 @@ def main_figure():
     c.text(x + 0.56, ym, "Σ", size=8, fontweight="bold")
     c.arrow((x + 0.65, ym), (x + 0.79, ym), ms=5, lw=0.8)
     c.cuboid(x + 0.81, ym - 0.24, 0.10, 0.44, "#CFE3DF", d=0.045)
-    c.text(x + 0.885, ym + 0.37, "T × 131", size=6.5)
+    c.text(x + 0.885, ym + 0.37, r"$N_{\mathrm{f}}$ × 131", size=6.5)
     c.text(x + w / 2, y0 + ph - 0.33, r"$p=\sum_k w_k\,p_k$", size=7.2)
     import json
     tp = json.loads((fs.ROOT / "results/fusion_and_hazard/multibackbone_summary.json").read_text())["tuned_params"]
     wm = np.mean([tp[f]["f3_online"]["i"]["w"] for f in tp], axis=0)
     c.card(x + 0.06, y0 + 0.07, w - 0.12, 0.53)
-    c.text(x + w / 2, y0 + 0.475, "mean tool weight (online)", size=6.5, color=fs.SLATE)
+    c.text(x + w / 2, y0 + 0.475, "mean tool weight", size=6.5, color=fs.SLATE)
     for k, (nm, col, v) in enumerate(zip(("R50", "CNX", "Swin"), (C_R, C_C, C_S), wm)):
         yy = y0 + 0.34 - k * 0.10
         c.text(x + 0.12, yy, nm, ha="left")
-        bx0, bw0 = x + 0.42, w - 0.42 - 0.30
+        bx0, bw0 = x + 0.42, w - 0.42 - 0.36
         c.bg.add_patch(Rectangle((bx0, yy - 0.035), bw0 * v / max(wm), 0.07, fc=col, ec=fs.SLATE, lw=0.3, zorder=5))
         c.text(x + w - 0.12, yy, f"{v:.2f}", ha="right", fontweight="bold")
 

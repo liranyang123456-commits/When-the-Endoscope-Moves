@@ -25,22 +25,22 @@
 
 \graphicspath{{figs/}{../figs/}}
 
-\setlength{\textfloatsep}{1.8pt plus 0.6pt minus 0.5pt}
-\setlength{\dbltextfloatsep}{1.8pt plus 0.6pt minus 0.5pt}
-\setlength{\floatsep}{1.8pt plus 0.6pt minus 0.5pt}
-\setlength{\dblfloatsep}{1.8pt plus 0.6pt minus 0.5pt}
-\setlength{\abovecaptionskip}{0.8pt}
-\setlength{\belowcaptionskip}{0.4pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{2pt}
 \setlength{\aboverulesep}{0.6pt}
 \setlength{\belowrulesep}{0.6pt}
 \setlength{\cmidrulesep}{0.4pt}
-\setlength{\abovedisplayskip}{1.7pt plus 0.5pt minus 0.4pt}
-\setlength{\belowdisplayskip}{1.7pt plus 0.5pt minus 0.4pt}
-\setlength{\abovedisplayshortskip}{1.5pt plus 0.8pt}
-\setlength{\belowdisplayshortskip}{1.5pt plus 0.8pt}
+\setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{2pt plus 1pt}
+\setlength{\belowdisplayshortskip}{3pt plus 1pt}
 \setlength{\jot}{1.5pt}
 \makeatletter
-\def\IEEEbibitemsep{-0.5pt}
+\def\IEEEbibitemsep{0pt plus 0.5pt}
 \makeatother
 
 \renewcommand{\topfraction}{0.92}
@@ -81,7 +81,7 @@
 \maketitle
 
 \begin{abstract}
-Active endoscopic camera motion mixes 3-D ego-motion with instrument articulation and deformable organ drift, impairing surgical video analysis. Existing pipelines assume that a 1-fps background homography decouples camera motion and that down-weighting fast frames lowers temporal error. Both assumptions fail in clinical laparoscopy, revealing ego-motion decoupling boundaries governed by sampling rate, organ drift, and transition-hazard coupling. We derive 3-D parallax bounds, Gauss--Markov spatial-support limits, a velocity-dominance condition, and a corruption--transition hazard law explaining why motion discounting lags during tool exchanges. Guided by these boundaries, we propose Motion-Aware Fusion (MAF) with dual-regime temporal filtering. At video rate ($\ge$20~Hz), CPU-only MAF-Track chains gated homographies to cut 5-s StereoMIS camera and tool trajectory errors by 66.5\% and 59.0--72.8\% without deep flow, lifting 6-class simulated action accuracy from 39.3--54.7\% to 78.1--96.9\%. On CholecT50, exposure blur explains only $\sim$7\% of the fast-motion recognition loss, and six 1-fps warp-fusion routes fail. For 1-fps recognition, flow-free MAF combines CNN, ConvNeXt, and Transformer scores with hazard-aware filtering and hierarchical calibration. On official 5-fold splits of CholecT50/T45, MAF runs at 21.9--45.0~FPS, matches the best reported online instrument AP (95.4\%/96.0\%), and exceeds all compared methods offline (96.0\%/96.6\%). Its online triplet AP (39.0\%/40.1\%) still trails the best reported causal results by 2.3--3.6~pp.
+A laparoscope rarely stays still, so each video frame mixes camera motion with tool and tissue motion. Surgical video methods usually respond in one of two ways: they subtract a homography fitted between frames, or they trust fast frames less when smoothing over time. We show when each remedy works. We bound the depth parallax that a homography leaves behind, derive the conditions under which it recovers the camera motion, and derive the optimal gain of a temporal filter when noise and label changes both depend on motion. The analysis separates two regimes, which Motion-Aware Fusion (MAF) treats differently. At video rate ($\ge$20~Hz), MAF-Track chains gated homographies on a CPU. It reduces 5-s camera and tool trajectory errors by 66.5\% and 59.0--72.8\% on robotic video and raises six-class action accuracy on simulated clips from 39.3--54.7\% to 78.1--96.9\%. At the 1-fps rate of clinical benchmarks, fast motion costs 8.5--10.0 points of instrument average precision (AP), six motion-fusion routes fail to recover it, and tool changes become 5.3 times more frequent, so slowing the filter is harmful. There, MAF uses no optical flow: it fuses the scores of diverse encoders, filters them with a constant or zero-phase gain, and calibrates action triplets. On the official folds of CholecT50/CholecT45, its instrument AP exceeds all compared methods online (96.2\%/96.3\%) and offline (96.6\%/96.8\%) at 14.2--30.7 frames/s, and it leads on 23 of 24 tabulated APs, including online triplet AP (42.0\%/43.4\%).
 \end{abstract}
 
 \begin{IEEEkeywords}

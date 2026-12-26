@@ -154,23 +154,22 @@ def render_slide_frame(
             draw_text_fit(d, (sx + sw // 2, CONTENT_Y + 31), "Key Benchmark Takeaways", sw - 24, 21, True, INK, "mm")
             takeaways = [
                 ("Online (causal) regime:", True, BLUE),
-                ("• I: 95.4 vs 95.3 / 96.0 vs 95.7", False, INK),
-                ("   on par with the best tabulated", False, MUTED),
-                ("• T50: leads V; trails T, IV, IT, IVT", False, INK),
-                ("• T45: leads T, IV, IT; trails V, IVT", False, INK),
+                ("• I: 96.2 vs 95.3 / 96.3 vs 95.7", False, INK),
+                ("   highest tabulated (MAF-XL)", False, MUTED),
+                ("• IVT: 42.0 vs 40.3 / 43.4 vs 40.9", False, INK),
+                ("• trails only T on T50 (52.5 vs 53.1)", False, INK),
                 ("", False, INK),
                 ("Offline (whole-video) regime:", True, BLUE),
-                ("• I: 96.0 / 96.6, highest tabulated", False, INK),
-                ("• T50: trails IT by 0.4", False, INK),
-                ("• T45: trails V, IV, IT, IVT by 0.5-1.7", False, INK),
+                ("• I: 96.6 / 96.8, highest tabulated", False, INK),
+                ("• IVT: 42.8 vs 40.3 / 44.6 vs 43.4", False, INK),
+                ("• leads all 12 values", False, INK),
                 ("", False, INK),
-                ("Offline triplet AP (IVT):", True, BLUE),
-                ("• T50: 40.4 vs 40.3 (SDSwin)", False, INK),
-                ("• T45: 41.7 vs 43.4 (CC-Ens+)", False, INK),
+                ("Encoders:", True, BLUE),
+                ("• Base (M2B): 30.7 FPS, one A100", False, INK),
+                ("• same fusion, filter and hCal", False, INK),
                 ("", False, INK),
-                ("Two 2026 preprints with higher triplet", False, MUTED),
-                ("AP are not ranked here (see paper).", False, MUTED),
-                ("*Chal. = Challenge split (non-comp.)", False, MUTED),
+                ("Two 2026 preprints reach up to 0.5", False, MUTED),
+                ("higher triplet AP (see paper).", False, MUTED),
             ]
             ty = CONTENT_Y + 86
             for ln, bld, col in takeaways:
@@ -331,10 +330,10 @@ def build_pptx():
                 _add_tb(
                     sl, sx + 16, CONTENT_Y + 24, sw - 32, CH - 50,
                     "Key Takeaways\n\n"
-                    "• Online I: 95.4 vs 95.3 (T50), 96.0 vs 95.7 (T45): on par with the best tabulated\n"
-                    "• Online, other metrics: T50 leads V only; T45 leads T, IV, IT\n"
-                    "• Offline I: 96.0 / 96.6, highest tabulated\n"
-                    "• Offline IVT: T50 40.4 vs 40.3 (SDSwin); T45 41.7 vs 43.4 (CC-Ens+)",
+                    "• Online I: 96.2 vs 95.3 (T50), 96.3 vs 95.7 (T45): highest tabulated\n"
+                    "• Online IVT: 42.0 vs 40.3 (T50), 43.4 vs 40.9 (T45); trails only T on T50\n"
+                    "• Offline I: 96.6 / 96.8, highest tabulated; leads all 12 offline values\n"
+                    "• Base encoders (M2B, 30.7 FPS); same fusion, filter and hCal",
                     12.5, False, INK, False,
                 )
             elif kind == "end":

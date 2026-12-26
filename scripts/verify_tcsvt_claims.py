@@ -11,8 +11,10 @@ from __future__ import annotations
 import csv
 import json
 import re
+import sys
 from pathlib import Path
 
+sys.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(__file__).resolve().parents[1]
 P = ROOT / "paper" / "tcsvt"
 R = ROOT / "results"
@@ -64,6 +66,22 @@ def ap(d: dict, keys=("i", "v", "t", "iv", "it", "ivt"), sd=True, n=1) -> list[s
     return [f"{d[k]['mean']*100:.{n}f}" + (f"±{d[k]['sd']*100:.1f}" if sd else "") for k in keys]
 
 
+S4 = None
+
+
+def s4_ap(st: str, mode: str, ds: str) -> dict:
+    """5-fold mean and sample SD of one Base-encoder stream set (results/s4/s4_eval.json, scripts/s4_eval.py)."""
+    import numpy as np
+    global S4
+    S4 = S4 or load("s4/s4_eval.json")
+    tag = "t50" if ds in ("cholect50", "t50") else "t45"
+    out = {}
+    for c in ("i", "v", "t", "iv", "it", "ivt"):
+        x = np.array([S4[k][st][mode][tag][c] for k in sorted(S4, key=int)])
+        out[c] = {"mean": float(x.mean()), "sd": float(x.std(ddof=1)), "folds": x}
+    return out
+
+
 def main() -> int:
     # ---------------------------------------------------------------- citations, references, hygiene
     for t, bib in ((MAIN, "refs_tcsvt.bib"), (SUPP, "refs_supp.bib")):
@@ -105,16 +123,13 @@ def main() -> int:
     f, g = f_fast, _ = sm["camera_fast_ge30px"], sm["camera_moving_ge2px"]
     sk = lambda d, k, n=3: f"{d[k]['skill']:.{n}f}"
     says("E2 step acceptance", f"from {g['sparse_1s_pass']*100:.1f}\\% to {g['chain_20hz_step_pass']*100:.1f}\\%")
-    says("E2 fast skill", f"$n={f['n']}$) from {sk(f,'sparse_1s_direct')} to \\textbf{{{sk(f,'sparse_20hz_chained')}}} "
-         f"(dense: {sk(f,'farneback_20hz_chained')}; RAFT: {sk(f,'raft_1s_direct')}; all $\\ge$2~px: "
-         f"{sk(g,'sparse_20hz_chained')} vs.~{sk(g,'raft_1s_direct')})")
+    says("E2 fast skill", f"rises from {sk(f,'sparse_1s_direct')} to {sk(f,'sparse_20hz_chained')}, slightly above RAFT on a GPU ({sk(f,'raft_1s_direct')})")
     b = sm["by_true_camera_px"]
     says("E2 slow chaining", f"${b['2-10']['sparse_20hz_chained']['skill']:.2f}$ (2--10~px) and "
-         f"{b['10-30']['sparse_20hz_chained']['skill']:.2f} (10--30~px)")
+         f"{b['10-30']['sparse_20hz_chained']['skill']:.2f} (10--30~px)", SUPP)
     co = load("stereomis/clock_offset.json")
     says("E2 clock offset", f"in {co['n_offset_minus3']}/{co['moving_sequences']} moving sequences; on the same {co['n_pairs']:,}".replace(",", "{,}")
-         + f" moving pairs, correcting it lowers the median kinematic residual from {co['median_ratio_delta0']:.2f} to {co['median_ratio_aligned']:.2f}")
-    says("E2 P2_6 sync", f"fails the photometric sync check in {co['P2_6_sync_blocks_failed']} of {co['P2_6_sync_blocks_judged']} blocks")
+         + f" moving pairs, correcting it lowers the median kinematic residual from {co['median_ratio_delta0']:.2f} to {co['median_ratio_aligned']:.2f}", SUPP)
     tr = load("stereomis/trajectory/summary.json")
     for label, key, dense in (("Camera ATE, all", "camera_ate_all", 1), ("Camera FDE, all", "camera_fde_all", 1),
                               ("Camera ATE, moving", ("camera_ate_by_speed", "moving_ge30px"), 1),
@@ -135,15 +150,15 @@ def main() -> int:
     cam, tool, spd = tr["camera_ate_all"], tr["instrument_traj_all"], tr["camera_ate_by_speed"]
     pc = lambda d: f"{s20(d)['skill']*100:.1f}\\%"
     lo, hi = pc(tool), pc(tr["instrument_traj_by_speed"]["moving_ge30px"])
-    says("E2 item 4 camera", f"\\textbf{{{pc(cam)}}} (FDE $-{pc(tr['camera_fde_all'])}$, moving $-{pc(spd['moving_ge30px'])}$, "
-         f"fast $-{pc(spd['fast_ge80px'])}$)")
-    says("E2 item 4 tool", f"tool centroid ATE by \\textbf{{{lo}}} (moving $-{hi}$), and tip ATE by \\textbf{{{pc(tr['instrument_traj_tip_all'])}}}")
+    says("E2 path errors", f"lowers the camera path error by {pc(cam)} ({pc(spd['moving_ge30px'])} in moving windows), the tool centroid error by "
+         f"{lo} ({hi} in moving windows), and the tool tip error by {pc(tr['instrument_traj_tip_all'])}")
     cc, ct = spd["calm_lt30px"], tr["instrument_traj_by_speed"]["calm_lt30px"]
-    says("E2 item 4 calm", f"(camera ${cc['baseline_err_px']:.2f}\\to{s20(cc)['err_px']:.2f}$~px, "
-         f"tool ${ct['baseline_err_px']:.2f}\\to{s20(ct)['err_px']:.2f}$~px)")
-    says("C2 trajectories", f"5-s camera ATE $-{pc(cam)}$, tool ATE $-{lo}$ to $-{hi}$")
-    says("Tool windows", f"{tr['n_windows']} non-overlapping 5-s windows ({tr['n_inst_windows']} with")
-    for f, txt in (("README.md", "**{}–{}**"), ("docs/cover_letter_tcsvt.md", "**{}–{}**"),
+    says("E2 calm windows", f"from {cc['baseline_err_px']:.2f} to {s20(cc)['err_px']:.2f}~px for the camera and from "
+         f"{ct['baseline_err_px']:.2f} to {s20(ct)['err_px']:.2f}~px for the tool")
+    for name in ("Intro", "Conclusion"):
+        says(f"{name} path errors", f"trajectory errors by {pc(cam)} and {lo[:-2]}--{hi}" if name == "Intro" else f"path error by {pc(cam)}")
+    says("Table I windows", f"{tr['n_windows']} 5-s windows ({tr['n_inst_windows']} with tools)")
+    for f, txt in (("README.md", "**{}–{}**"), ("docs/cover_letter_tcsvt.md", "−{} (−{} in moving windows)"),
                    ("submission/content.py", "-{} to -{} tool ATE")):
         want = txt.format(lo.replace("\\", ""), hi.replace("\\", ""))
         check(f"Tool ATE in {f}", want in (ROOT / f).read_text(encoding="utf-8"), want)
@@ -205,23 +220,18 @@ def main() -> int:
     dif = lambda t: est[t]["oracle R -> blind  MINUS  blind RANSAC"]["skill_diff"]
     sk = lambda a, k: ba[a]["est"][k]["skill"]
     okr = lambda a, k: 100 * ba[a]["est"][k]["ok_rate"]
-    says("E3 pairs", f"{e3['']['n']:,}".replace(",", "{,}") + " pairs with held-out backgrounds")
-    says("E3 mean displacement", f"mean displacement {e3['']['overall']['true_disp']:.1f}~px")
-    says("E3 blind skill range", f"falls from {sk('1', B):.2f} to {sk('0', B):.2f} and its pass rate from {okr('1', B):.0f}\\% to {okr('0', B):.0f}\\%")
-    says("E3 oracle gain", f"overall {est[''][O]['skill']:.3f} vs.~{est[''][B]['skill']:.3f}, 95\\% CI of the gain {dif('')[1]:.3f}--{dif('')[2]:.3f}")
-    gain = {a: sk(a, O) - sk(a, B) for a in ba}
-    top = max(gain, key=gain.get)
-    says("E3 largest oracle gain", f"at most $+${gain[top]:.2f}, at $\\alpha={top}$")
+    says("E3 pairs", f"{e3['']['n']:,}".replace(",", "{,}") + " pairs with unseen backgrounds")
+    says("E3 blind skill range", f"falls from {sk('1', B):.2f} to {sk('0', B):.2f}")
+    says("E3 oracle gain", f"({est[''][O]['skill']:.3f} vs.~{est[''][B]['skill']:.3f} overall, 95\\% CI of the gain {dif('')[1]:.3f}--{dif('')[2]:.3f})")
     says("E3 oracle pass rates", ", ".join(f"{okr(a, OI):.0f}\\%" for a in ("0.4", "0.2", "0.1")) + f", and {okr('0', OI):.0f}\\% of pairs")
-    says("E3 rejected at alpha 0 vs CholecT50", f"rejects only {100 - okr('0', B):.0f}\\% of simulated pairs vs.~{(1 - sa['coverage']['sparse_ok']) * 100:.1f}\\% on CholecT50")
+    says("E3 rejected at alpha 0 vs CholecT50", f"rejects only {100 - okr('0', B):.0f}\\% of fits, against {(1 - sa['coverage']['sparse_ok']) * 100:.1f}\\% on CholecT50")
     says("E3 jitter skill", f"lowers blind skill to {est['_j1'][B]['skill']:.3f} and {est['_j2'][B]['skill']:.3f}")
-    says("E3 jitter gain", f"$+${dif('_j1')[0]:.3f} and $-${-dif('_j2')[0]:.3f}")
-    says("E3 parallax gain", f"$+${dif('_p05')[0]:.3f}/$+${dif('_p20')[0]:.3f}")
+    check("E3 jitter cancels the oracle gain, parallax does not", max(dif("_j1")[0], dif("_j2")[0]) < 0.015 and min(dif("_p05")[0], dif("_p20")[0]) > 0.03)
     says("E3 StillNet overall", f"({est[''][L]['skill']:.3f} overall)")
     check("E3 StillNet below blind RANSAC at every alpha", all(sk(a, L) < sk(a, B) for a in ba))
     sm = load("p1v5/p1v2_stillmap_raft.json")["by_alpha"]["0.3"]
     iou = lambda pre: max(v["iou"] for k, v in sm.items() if isinstance(v, dict) and k.startswith(pre))
-    says("E3 stillness IoU", f"{iou('blind RANSAC'):.3f} blind, {iou('learned mask'):.3f} learned, {iou('trivial'):.3f} trivial")
+    says("E3 stillness IoU", f"{iou('blind RANSAC'):.3f} blind, {iou('learned mask'):.3f} learned, {iou('trivial'):.3f} trivial", SUPP)
     sub = load("p1v5/p1v2_by_subject.json")
     pair = lambda k: "/".join(f"{sub[s]['skill'][k][1]:.3f}" for s in ("P1", "P3"))
     says("S-I split by subject", f"RANSAC {pair(B)}, still-set fit with blind fallback {pair(O)}, StillNet {pair(L)}", SUPP)
@@ -229,16 +239,13 @@ def main() -> int:
     # ---------------------------------------------------------------- E4 camera-policy shift, Route R1
     pol = load("p2v5_raft/p2v2_results.json")
     acc = lambda v, t: pol["acc"][f"follows|{v}"][f"{t}/test"]["mean"]
-    says("M2 shortcut", f"scores {acc('raw', 'follows'):.3f} in-distribution but falls to {acc('raw', 'anti'):.3f} under")
+    says("M2 shortcut", f"scores {acc('raw', 'follows'):.3f} under the training policy and {acc('raw', 'anti'):.3f} under the opposite one")
     tw = [acc("comp_oracle", t) for t in ("independent", "follows", "anti")]
-    says("M2 true warp", f"gives {min(tw):.3f}--{max(tw):.3f} under all three policies")
+    says("M2 true warp", f"it scores {min(tw):.3f}--{max(tw):.3f} under all policies")
     g = acc("comp_oracle", "anti") - acc("raw", "anti")
     share = {v: 100 * (acc(v, "anti") - acc("raw", "anti")) / g for v in ("comp_ransac", "comp_pred")}
-    says("M2 recovery RANSAC", f"Blind RANSAC recovers {share['comp_ransac']:.0f}\\% of this $+${g:.3f} gain")
-    pt = pol["pools"]["anti/test"]
     sg = lambda x: f"{x:.0f}" if x >= 0 else f"$-${-x:.0f}"
-    says("M2 recovery StillNet", f"whose {pt['ego_err_pred_px']:.1f}-px residual error is close to no compensation ({pt['true_disp']:.1f}~px), "
-         + (f"only {sg(share['comp_pred'])}\\%" if share["comp_pred"] >= 0.5 else f"recovers none of it ({sg(share['comp_pred'])}\\%)"))
+    says("M2 recovery", f"Blind RANSAC recovers {share['comp_ransac']:.0f}\\% of this gain and StillNet none of it ({sg(share['comp_pred'])}\\%)")
     says("Table VI R1", f"RANSAC/StillNet keep {share['comp_ransac']:.0f}/{sg(share['comp_pred'])}\\% of true-warp gain")
     itr, ite = pol["pools"]["independent/train"], pol["pools"]["independent/test"]
     says("S-I StillNet generalization", f"rises from {itr['ego_err_pred_px']:.1f}\\,px on training backgrounds to {ite['ego_err_pred_px']:.1f}\\,px on held-out", SUPP)
@@ -271,7 +278,7 @@ def main() -> int:
         check(f"Table S-probes {k}", cell in body, cell)
     says("Table VI R2", f"{pm('clip+unet128'):.4f} vs.~{pm('clip+rand128'):.4f} random ctrl")
     fw = sum(a > b for a, b in zip(pr["clip+unet128"]["inst"]["folds"], pr["clip+rand128"]["inst"]["folds"]))
-    says("Table VI R2 folds", f"({fw}/5 folds;")
+    says("Table VI R2 folds", f"random ctrl ({fw}/5 folds)")
     r4 = max(abs(pm(a, t) - pm(b, t)) for a, b in (("clip+comp_dense16", "clip+raw16"), ("clip+gated16", "clip+raw16"),
              ("clip+flow84comp", "clip+flow84"), ("clip+flow84rel", "clip+flow84"), ("clip+comp_dense16", "clip"),
              ("clip+gated16", "clip"), ("clip+flow84comp", "clip"), ("clip+flow84rel", "clip")) for t in ("inst", "verb", "trip"))
@@ -299,25 +306,25 @@ def main() -> int:
     vals = {k: [v["mean"] for lv in st["motion_recognition"].values() for p in lv["accuracy"].values() for v in p[k].values()]
             for k in ("raw", "chained", "oracle") if all(k in p for lv in st["motion_recognition"].values() for p in lv["accuracy"].values())}
     rng = lambda k: f"{min(vals[k])*100:.1f}--{max(vals[k])*100:.1f}\\%"
-    for name in ("Abstract", "E4 text"):
-        says(f"{name} 6-class accuracy", f"{rng('raw')} {'raw ' if name != 'Abstract' else ''}to {rng('chained')}")
+    n6 = MAIN.count(f"{rng('raw')} to {rng('chained')}")
+    check("6-class accuracy in abstract, introduction, and E4", n6 == 3, f"n={n6}")
 
     # ---------------------------------------------------------------- E5 / E6
     r50, cnx, swn = (load(p) for p in ("official_rn50/m1_confound_raft_15runs.json", "official_convnext/m1_confound_raft.json",
                                        "official_swin/m1_confound_raft.json"))
     q = lambda d, i: d["by_quintile"][i]["inst"]["ap"]
-    says("E5 predictions", f"{r50['n']:,}".replace(",", "{,}"))
-    says("E5 R50 Q1/Q5", f"from {q(r50,0):.3f} (Q1) to {q(r50,4):.3f} (Q5)")
-    says("E5 CNX/Swin Q1/Q5", f"({q(cnx,0):.3f} to {q(cnx,4):.3f}) and \\textbf{{9.5~pp}} ({q(swn,0):.3f} to {q(swn,4):.3f})")
-    says("E5 within-video", f"\\textbf{{{r50['within_video']['inst']['videos_worse']}/50}} videos "
-         f"(${r50['within_video']['inst']['mean_diff_top_minus_bottom']:.3f}$")
+    says("E5 R50 Q1/Q5", f"{(q(r50,0)-q(r50,4))*100:.1f}~pp for ResNet-50 ({q(r50,0):.3f} to {q(r50,4):.3f})")
+    says("E5 CNX/Swin Q1/Q5", f"{(q(cnx,0)-q(cnx,4))*100:.1f}~pp for ConvNeXt-T ({q(cnx,0):.3f} to {q(cnx,4):.3f}), and "
+         f"{(q(swn,0)-q(swn,4))*100:.1f}~pp for Swin-T ({q(swn,0):.3f} to {q(swn,4):.3f})")
+    wv = r50["within_video"]["inst"]
+    says("E5 within-video", f"within {wv['videos_worse']} of 50 videos (mean difference ${wv['mean_diff_top_minus_bottom']:.3f}$")
     bb = load("sim_blur/blur_budget.json")
     says("E6 dose", f"from {bb['dose_i']['0']:.1f}\\% to {bb['dose_i']['24']:.1f}\\%")
-    says("E6 sharpness/blur", f"retain {bb['within_video_sharpness_ratio']*100:.1f}\\% of median Q1 sharpness")
-    says("E6 equivalent blur", f"equivalent of {bb['equivalent_blur_px']:.2f}~px")
+    says("E6 sharpness/blur", f"keep {bb['within_video_sharpness_ratio']*100:.1f}\\% of the median sharpness of calm frames")
+    says("E6 equivalent blur", f"equivalent of {bb['equivalent_blur_px']:.2f}~px of blur")
     bm = load("sim_blur/blur_mixture.json")
     cost, (blo, bhi) = bm["blur_cost_ap_points"], bm["bootstrap_95"]
-    says("E6 blur budget", f"\\textbf{{{cost:.1f}~pp}} (CI {blo:.1f}--{bhi:.1f}), i.e., \\textbf{{$\\sim${cost / 10:.0%}}}".replace("%", "\\%"))
+    says("E6 blur budget", f"blur accounts for {cost:.1f}~pp (CI {blo:.1f}--{bhi:.1f}) of the 10.0-pp loss, about {cost / 10:.0%}".replace("%", "\\%"))
     label = f"= {bb['equivalent_blur_px']:.2f} px ({cost:.1f} AP, CI {blo:.1f}\u2013{bhi:.1f})"
     check("E6 blur budget in video", label in (ROOT / "submission/gen_clips_part2.py").read_text(encoding="utf-8"), label)
 
@@ -330,18 +337,20 @@ def main() -> int:
             want += [f"{e[i]['sigma2_obs_mse']:.4f}", f"{e[i]['V_prev_mse']:.4f}", f"{e[i]['a_star_opt_gain']:.3f}"]
         table_cells(f"Table VII Q{i+1}", row(f"Q{i+1} (", "\\label{tab:prop3}")[2:], want)
     rat = lambda k, e=pe[0]: e[4][k] / e[0][k]
-    says("Hazard ratios", f"rises \\textbf{{${rat('step_any_transition_rate'):.2f}\\times$}} and the transition hazard "
-         f"$\\delta^2(m)$ \\textbf{{${rat('delta2_trans_mse'):.2f}\\times$}}")
+    says("Hazard ratio", f"transition hazard grows ${rat('delta2_trans_mse'):.2f}\\times$")
+    says("Flip ratio", f"rises ${rat('step_any_transition_rate'):.2f}\\times$")
+    nr = [rat("sigma2_obs_mse", e) for e in pe]
+    says("Noise ratios", f"only {min(nr):.2f}--{max(nr):.2f}$\\times$")
     fs = mb["fusion_summary"]
     pc = lambda k, t="i": f"{fs[k][t]['mean']*100:.2f}"
-    says("E8 R50 EMA", f"{pc('r50_single')}\\to{pc('r50_ema')}\\%")
-    says("E8 CNX EMA", f"${pc('convnext_ema')}\\%$")
-    says("E8 Swin EMA", f"${pc('swin_ema')}\\%$")
+    says("E8 R50 EMA", f"({pc('r50_single')} to {pc('r50_ema')}\\%")
+    says("E8 CNX EMA", f"(to {pc('convnext_ema')}\\%)")
+    says("E8 Swin EMA", f"(to {pc('swin_ema')}\\%)")
     rab = load("fusion_and_hazard/reviewer_ablation.json")
     t = rab["equal_budget_M3_tests"]
-    says("E9 equal-budget tests", f"$+{t['online_i']['diff']*100:.2f}$~pp online ($p={t['online_i']['p']:.4f}$), "
-         f"$+{t['offline_i']['diff']*100:.2f}$~pp offline ($p={t['offline_i']['p']:.4f}$), and "
-         f"$+{t['online_v']['diff']*100:.2f}$~pp online verb AP ($p={t['online_v']['p']:.4f}$)")
+    says("E9 equal-budget tests", f"{t['online_i']['diff']*100:.2f}~pp in online instrument AP ($p={t['online_i']['p']:.4f}$), "
+         f"{t['offline_i']['diff']*100:.2f}~pp in offline instrument AP ($p={t['offline_i']['p']:.4f}$), and "
+         f"{t['online_v']['diff']*100:.2f}~pp in online verb AP ($p={t['online_v']['p']:.4f}$)")
     un = load("fusion_and_hazard/unified_m3_m5_ablation.json")
     sub, sq = rab["subsets_cholect50"], rab["subsets_q5_i"]
     for lab, key in (("ResNet-50 (1 seed)", "r50_1seed"), ("3\\times ResNet-50", "r50_3seed_homog_M3"), ("ConvNeXt-T (1 seed)", "cnx_1seed"),
@@ -354,8 +363,8 @@ def main() -> int:
         want = ap(d, ("i", "v", "t", "ivt"), sd=False, n=2) + [f"{sq[key + '__offline']['mean']*100:.2f}"]
         table_cells(f"Table VIII {lab}", row(lab_tex, "\\label{tab:ablation_main}")[2:7], want)
     m5 = un["M5"]
-    for lab, key in (("Single-frame fused", "single_frame"), ("Motion-disc.", "motion_disc_S2minus_m30"), ("Causal median", "causal_median"),
-                     ("Causal boxcar", "causal_boxcar"), ("Causal EMA $S_1$", "causal_ema_S1"), ("Hazard boost", "prop3_hazard_boost_S2plus_fix"),
+    for lab, key in (("Single-frame fused", "single_frame"), ("Motion-disc.\\ EMA", "motion_disc_S2minus_m30"), ("Causal median", "causal_median"),
+                     ("Causal boxcar", "causal_boxcar"), ("Causal EMA (Ours)", "causal_ema_S1"), ("Hazard boost", "prop3_hazard_boost_S2plus_fix"),
                      ("Offline Gaussian", "offline_gaussian"), ("bi-EMA (Ours)", "offline_bi_ema")):
         d = m5["temporal_filters_cholect50"][key]
         want = ap(d, ("i", "v"), sd=False, n=2) + [f"{m5['temporal_filters_q5_' + s][key]['mean']*100:.2f}" for s in ("all", "trans", "stat")]
@@ -365,30 +374,57 @@ def main() -> int:
         table_cells(f"Table VIII operator {lab}", row(lab, "\\emph{Fusion operators")[2:6],
                     ap(m5["ops_cholect50"][key], ("i", "v", "t", "ivt"), sd=False, n=2))
     cal = m5["calibration_brier_ece"]
-    says("Q5 verb ECE", f"0.0298 for R50 to {cal['verb']['off']['Q5']['ece']:.4f}")
+    says("Q5 verb ECE", f"0.0298 for ResNet-50 to {cal['verb']['off']['Q5']['ece']:.4f}")
     gs = m5["gain_sensitivity"]["off_i"]
     band = [gs[k]["mean"] * 100 for k in gs if 0.2 <= float(k) <= 0.5]
-    says("Gain range", f"overall AP varies by {max(band) - min(band):.1f}~pp over $a\\in[0.20,0.50]$")
+    says("Gain range", f"AP varies by {max(band) - min(band):.1f}~pp for $a\\in[0.20,0.50]$")
 
     trs, atf = load("fusion_and_hazard/temporal_relational_sota.json"), load("fusion_and_hazard/action_triplet_full.json")
+    leads: list[float] = []
     for ds, lab_t, ncol in (("cholect50", "tab:sota", 11), ("cholect45", "tab:sota_t45", 10)):
         six, u2, u3, u5 = trs[f"{ds}_6metrics"], un["M2"][ds], un["M3"][ds], un["M5"][ds]
-        rows = {"\\textbf{MAF-Lite Online}": u2["online_prob_only"], "\\textbf{MAF Online}": u3["simplex_online_prob_only"],
-                "\\textbf{MAF-Full Online}": atf[f"{ds}_6metrics"]["fused3_online_hcal"], "\\textbf{MAF-Full On.+RTAD}": six["blend_online"],
-                "\\textbf{MAF-Lite Offline}": u2["offline_prob_only"], "\\textbf{MAF Offline}": u3["simplex_offline_prob_only"],
-                "\\textbf{MAF-Full Offline}": atf[f"{ds}_6metrics"]["fused3_offline_hcal"],
-                "\\textbf{MAF-Full MS}": rab["multiscale_bi_ema_hcal"][ds], "\\textbf{MAF-Full Off.+RTAD}": six["blend_offline"]}
+        rows = {"\\textbf{MAF-Lite Online}": u2["online_prob_only"], "\\textbf{MAF-Full Online}": atf[f"{ds}_6metrics"]["fused3_online_hcal"],
+                "\\textbf{MAF-Lite Offline}": u2["offline_prob_only"], "\\textbf{MAF-Full Offline}": atf[f"{ds}_6metrics"]["fused3_offline_hcal"],
+                "\\textbf{MAF-Full MS}": rab["multiscale_bi_ema_hcal"][ds]}
+        rows.update({f"\\textbf{{{n} {m.capitalize()}}}": s4_ap(st, m, ds) for n, st in (("MAF-B", "NEW"), ("MAF-XL", "MIX3"))
+                     for m in ("online", "offline")})
         for lab, d in rows.items():
-            table_cells(f"Table {'X' if ds == 'cholect50' else 'XI'} {lab[8:-1]}", row(lab, f"\\label{{{lab_t}}}")[4:10], ap(d))
-        dec = {"Causal GRU": six["causal_gru"], "BiGRU": six["bigru"], "Bi-Transformer": six["bi_transformer"], "RTAD (standalone)": six["rtad_offline"],
-               "MAF-Full+RTAD": six["blend_online"], "MAF-Full MS (": rab["multiscale_bi_ema_hcal"][ds]}
-        for lab, d in dec.items():
-            got = row(lab, "\\label{tab:neural_main}")[2:]
-            table_cells(f"Table IX {lab} {ds}", got[:3] if ds == "cholect50" else got[3:], ap(d, ("i", "v", "ivt"), sd=False, n=2))
+            table_cells(f"Table {'IX' if ds == 'cholect50' else 'X'} {lab[8:-1]}", row(lab, f"\\label{{{lab_t}}}")[4:10], ap(d))
+        # rows moved to Supplementary Table S11
+        moved = {"\\textbf{MAF Online}": u3["simplex_online_prob_only"], "\\textbf{MAF-Full On.+RTAD}": six["blend_online"],
+                 "\\textbf{MAF Offline}": u3["simplex_offline_prob_only"], "\\textbf{MAF-Full Off.+RTAD}": six["blend_offline"]}
+        mark = "\\label{tab:sota_more}" if ds == "cholect50" else "CholecT45 & \\textbf{MAF Online}"
+        for lab, d in moved.items():
+            table_cells(f"Table S11 {ds} {lab[8:-1]}", row(lab, mark, SUPP)[4:10], ap(d))
+        # Table S9 (decoders and MAF variants) and the headline lead over the best decoder of the same mode
+        iv = lambda d: d["ivt"]["mean"] * 100
+        on = max(iv(six["causal_gru"]), iv(six["rtad_causal"]))
+        off = max(iv(six[k]) for k in ("bigru", "bi_transformer", "rtad_offline"))
+        f5 = atf[f"{ds}_6metrics"]
+        leads += [iv(d) - on for d in (u2["online_prob_only"], u3["simplex_online_prob_only"], f5["fused3_online_hcal"])]
+        leads += [iv(d) - off for d in (u2["offline_prob_only"], u3["simplex_offline_prob_only"], f5["fused3_offline_hcal"])]
+        mv = lambda n, m, mode: f"\\textbf{{{n} (\\texttt{{{m}}})}} & {mode}"
+        s9 = [("Causal GRU (2-layer)", six["causal_gru"]), ("BiGRU (2-layer)", six["bigru"]), ("Bi-Transformer (2-layer", six["bi_transformer"]),
+              ("RTAD (standalone) & Online", six["rtad_causal"]), ("RTAD (standalone) & Offline", six["rtad_offline"]),
+              (mv("MAF-Full", "M5", "Online"), f5["fused3_online_hcal"]), (mv("MAF-Full", "M5", "Offline"), f5["fused3_offline_hcal"]),
+              (mv("MAF-Lite", "M2", "Online"), u2["online_prob_only"]), (mv("MAF-Lite", "M2", "Offline"), u2["offline_prob_only"]),
+              (mv("MAF", "M3", "Online"), u3["simplex_online_prob_only"]), (mv("MAF", "M3", "Offline"), u3["simplex_offline_prob_only"]),
+              (mv("MAF-Full + RTAD", "M5+R", "Online"), six["blend_online"]), (mv("MAF-Full + RTAD", "M5+R", "Offline"), six["blend_offline"]),
+              (mv("MAF-Full MS", "M5s", "Offline"), rab["multiscale_bi_ema_hcal"][ds])]
+        for lab, d in s9:
+            k = SUPP.index(lab, SUPP.index("\\label{tab:neural_eff}"))
+            nums = re.findall(r"\d+\.\d+", SUPP[SUPP.index("&", k):SUPP.index("\\\\", k)])
+            got = nums[0 if ds == "cholect50" else 8:][:8]
+            want = [f"{d[m][q] * 100:.2f}" for m in ("i", "v", "it", "ivt") for q in ("mean", "sd")]
+            table_cells(f"Table S9 {lab[:44]} {ds}", got, want)
+    rngs = f"by {min(leads):.1f}--{max(leads):.1f}~pp in triplet AP"
+    check("Lead over the best decoder of the same mode (introduction, E9)", MAIN.count(rngs) == 2, f"{rngs}: n={MAIN.count(rngs)}")
 
     # headline counts: best MAF variant vs. best prior method, parsed from the two tables themselves
     cols = ["I", "V", "T", "IV", "IT", "IVT"]
     gaps = {"online": {}, "offline": {}}
+    best_prior: dict = {}
+    best_ours: dict = {}
     for tag, lab_t in (("T50", "tab:sota"), ("T45", "tab:sota_t45")):
         i = MAIN.index(f"\\label{{{lab_t}}}")
         best: dict = {}
@@ -402,6 +438,9 @@ def main() -> int:
                 v = [float(x) for x in re.findall(r"\d+\.\d+", re.sub(r"\\sd\{[^}]*\}", "", cells[4 + k]))]
                 best[who, mode, name] = max(v + [best.get((who, mode, name), 0.0)])
         for name in cols:
+            best_ours[tag, "online", name], best_ours[tag, "offline", name] = best["ours", "online", name], best["ours", "offline", name]
+            best_prior[tag, "online", name] = best["prior", "online", name]
+            best_prior[tag, "offline", name] = max(best["prior", "online", name], best["prior", "offline", name])
             gaps["online"][tag, name] = round(best["ours", "online", name] - best["prior", "online", name], 1)
             gaps["offline"][tag, name] = round(best["ours", "offline", name] - max(best["prior", "online", name], best["prior", "offline", name]), 1)
         # bold = best value within each MAF block (ties at the printed precision)
@@ -413,9 +452,96 @@ def main() -> int:
                 bold = ["\\textbf" in c[4 + k] for c in bl]
                 check(f"Bold in {lab_t} {blk} {name}", bold == [x == max(v) for x in v], "" if bold == [x == max(v) for x in v] else str(v))
     neg = {k: sorted(-x for x in g.values() if x < 0) for k, g in gaps.items()}
-    check("Online: MAF trails on 6 of 12 metrics by 0.4-1.5 pp", (len(neg["online"]), neg["online"][0], neg["online"][-1]) == (6, 0.4, 1.5), str(gaps["online"]))
-    check("Offline: MAF trails on 5 of 12 metrics by 0.4-1.7 pp", (len(neg["offline"]), neg["offline"][0], neg["offline"][-1]) == (5, 0.4, 1.7), str(gaps["offline"]))
-    says("Offline trailing range in text", f"by {neg['offline'][0]}--{neg['offline'][-1]}~pp")
+    check("Online: MAF trails only T on CholecT50, by 0.6 pp", [k for k, x in gaps["online"].items() if x < 0] == [("T50", "T")]
+          and neg["online"] == [0.6], str(gaps["online"]))
+    check("Offline: MAF leads on all 12 values", not neg["offline"], str(gaps["offline"]))
+    n_lead = sum(x > 0 for g in gaps.values() for x in g.values())
+    says("Abstract: leads on 23 of 24", f"it leads on {n_lead} of 24 tabulated APs")
+    check("Intro, conclusion: 23 of 24", MAIN.count(f"leads on {n_lead} of 24 tabulated values") == 2)
+    says("E10 trailing value", f"MAF trails only in $\\mathrm{{AP}}_T$ on CholecT50 ({best_ours['T50', 'online', 'T']:.1f}\\% vs.~{best_prior['T50', 'online', 'T']:.1f}\\%)")
+    says("Discussion: trails on one of 24", f"MAF trails the best tabulated prior on one of 24 values, online target AP on CholecT50, by {neg['online'][0]}~pp")
+    # headline instrument and triplet values: best MAF row per dataset and mode
+    top = {}
+    for tag, lab_t in (("T50", "tab:sota"), ("T45", "tab:sota_t45")):
+        for st, mode in (("MIX3", "online"), ("MIX3", "offline"), ("NEW", "online"), ("NEW", "offline")):
+            top[tag, st, mode] = s4_ap(st, mode, tag.lower())
+    f1 = lambda d, c: f"{d[c]['mean'] * 100:.1f}"
+    hi = {m: f"({f1(top['T50', 'MIX3', m], 'i')}\\%/{f1(top['T45', 'MIX3', m], 'i')}\\%)" for m in ("online", "offline")}
+    check("Headline instrument AP in abstract, intro, conclusion", all(MAIN.count(hi[m]) == 3 for m in hi), str(hi))
+    says("Abstract online triplet AP", f"online triplet AP ({f1(top['T50', 'NEW', 'online'], 'ivt')}\\%/{f1(top['T45', 'NEW', 'online'], 'ivt')}\\%)")
+    # error reductions against the best prior instrument AP
+    red = lambda tag, m: round(100 * (1 - (100 - best_ours[tag, m, "I"]) / (100 - best_prior[tag, m, "I"])))
+    r_on, r_off = [red(t, "online") for t in ("T50", "T45")], [red(t, "offline") for t in ("T50", "T45")]
+    says("E10 online error reduction", f"is thus {r_on[0]}\\% and {r_on[1]}\\% lower")
+    says("E10 offline error reduction", f"({r_off[0]}\\% and {r_off[1]}\\% less error)")
+    # MAF-B alone against the best prior
+    nb = sum(round(float(f1(top[tag, "NEW", m], c.lower())) - best_prior[tag, m, c], 1) > 0
+             for tag in ("T50", "T45") for m in ("online", "offline") for c in cols)
+    says("MAF-B alone leads on 22 of 24", f"MAF-B alone leads on {nb} of the 24 values")
+    # paired tests against M5 (same pipeline, s4_eval.py OLD = the paper's M5)
+    from scipy import stats
+    pv, up, gi, sig = [], True, [], 0
+    for st in ("NEW", "MIX3"):
+        for tag in ("t50", "t45"):
+            for m in ("online", "offline"):
+                a_, o_ = s4_ap(st, m, tag), s4_ap("OLD", m, tag)
+                pv.append(stats.ttest_rel(a_["ivt"]["folds"], o_["ivt"]["folds"]).pvalue)
+                up &= bool((a_["ivt"]["folds"] > o_["ivt"]["folds"]).all())
+                gi.append(100 * (a_["i"]["mean"] - o_["i"]["mean"]))
+                sig += stats.ttest_rel(a_["i"]["folds"], o_["i"]["folds"]).pvalue < 0.05
+    check("Base variants raise triplet AP on every fold in all 8 comparisons", up)
+    p_hi = int(max(pv) * 1000 + 1) / 1000
+    says("Triplet p bound", f"($p<{p_hi:.3f}$, paired $t$ test)")
+    says("Instrument gains vs M5", f"their instrument gains of {min(gi):.1f}--{max(gi):.1f}~pp are significant in {['zero','one','two','three','four'][sig]}, all online")
+    import numpy as np
+    nw, old = s4_ap("NEW", "online", "t50"), s4_ap("OLD", "online", "t50")
+    sg = lambda st: {c: 100 * float(np.mean([S4[k][st]["single"]["t50"][c] for k in S4])) for c in ("i", "ivt")}
+    sn, so = sg("NEW"), sg("OLD")
+    says("Flow-free stages on Base and Tiny encoders",
+         f"rise by {100 * nw['i']['mean'] - sn['i']:.1f} and {100 * nw['ivt']['mean'] - sn['ivt']:.1f}~pp (\\texttt{{M5}}: "
+         f"{100 * old['i']['mean'] - so['i']:.1f} and {100 * old['ivt']['mean'] - so['ivt']:.1f}~pp)")
+    m2 = un["M2"]["cholect50"]["online_prob_only"]
+    d_i = round(float(f1(nw, "i")) - round(m2["i"]["mean"] * 100, 1), 1)
+    d_t = round(float(f1(nw, "ivt")) - round(m2["ivt"]["mean"] * 100, 1), 1)
+    says("MAF-B over MAF-Lite", f"MAF-B adds {d_i}~pp instrument AP and {d_t}~pp triplet AP to MAF-Lite")
+    # Table III: parameters and speed from one benchmark session (channels-last, bf16, batch 1)
+    bl = load("s4/bench_latency_cl.json")
+    enc = {"R": "resnet50", "C": "convnext_tiny", "S": "swin_t", "CB": "timm:convnext_base", "SB": "timm:swin_base_patch4_window7_224"}
+    var = {"M2": "C S", "M3": "R C S", "M5": "R R R C S", "M2B": "CB SB", "M7": "R R R C S CB SB"}
+    fps = {v: 1000 / sum(bl[enc[e]]["lat_ms_med"] for e in es.split()) for v, es in var.items()}
+    for v, es in var.items():
+        prm = sum(bl[enc[e]]["params_M"] for e in es.split())
+        cells = row(f"(\\texttt{{{v}}})", "\\label{tab:ours_guide}")
+        table_cells(f"Table III {v}", cells[2:4], [f"{prm:.1f}M", f"{fps[v]:.1f}"])
+    says("Intro speeds", f"\\textbf{{MAF-Lite}} (two encoders, {fps['M2']:.1f}~FPS), \\textbf{{MAF}} (three, {fps['M3']:.1f}~FPS), and "
+         f"\\textbf{{MAF-Full}} (five checkpoints, {fps['M5']:.1f}~FPS), and two with Base encoders, \\textbf{{MAF-B}} ({fps['M2B']:.1f}~FPS) and "
+         f"\\textbf{{MAF-XL}} ({fps['M7']:.1f}~FPS)")
+    says("Abstract speed range", f"at {fps['M7']:.1f}--{fps['M2B']:.1f} frames/s")
+    # cover letter: every SOTA margin and the trajectory rows must match the tables and JSON files
+    letter = (ROOT / "docs/cover_letter_tcsvt.md").read_text(encoding="utf-8").replace("\u2212", "-")
+    line = lambda start: next(ln for ln in letter.splitlines() if ln.startswith("| " + start))
+    for mode in ("online", "offline"):
+        for tag, ds in (("T50", "CholecT50"), ("T45", "CholecT45")):
+            check(f"Cover letter I {ds} {mode}", f"{gaps[mode][tag, 'I']:+.1f} points" in line(f"Instrument AP, {ds}, {mode}"))
+        want = f"{gaps[mode]['T50', 'IVT']:+.1f} / {gaps[mode]['T45', 'IVT']:+.1f} points"
+        check(f"Cover letter IVT {mode}", want in line(f"Triplet AP, CholecT50 / CholecT45, {mode}"), want)
+    for start, d in (("5-s camera path", cam), ("5-s tool path", tool)):
+        check(f"Cover letter {start}", f"{d['baseline_err_px']:.2f} px" in line(start) and f"{s20(d)['err_px']:.2f} px" in line(start)
+              and f"-{s20(d)['skill'] * 100:.1f}%" in line(start))
+    lite_ok, lite_gap = True, []
+    for m, mode in (("online_prob_only", "online"), ("offline_prob_only", "offline")):
+        for d, tag in (("cholect50", "T50"), ("cholect45", "T45")):
+            lite_ok &= round(un["M2"][d][m]["i"]["mean"] * 100, 1) >= best_prior[tag, mode, "I"]
+            if mode == "online":
+                lite_gap.append(round(best_prior[tag, mode, "IVT"] - round(un["M2"][d][m]["ivt"]["mean"] * 100, 1), 1))
+    check("MAF-Lite at or above the best prior instrument AP in all four cases", lite_ok)
+    says("MAF-Lite online triplet gap", f"trails in online triplet AP by {min(lite_gap)}--{max(lite_gap)}~pp")
+    for st, m, rng in (("errors", "online", r_on), ("errors", "offline", r_off)):
+        for tag, ds in (("T50", "CholecT50"), ("T45", "CholecT45")):
+            check(f"Cover letter error reduction {ds} {m}", f"({rng[0 if tag == 'T50' else 1]}% less error)" in line(f"Instrument AP, {ds}, {m}"))
+    check("Cover letter 23 of 24", f"{n_lead} of 24 lead" in letter)
+    check("Cover letter speeds", f"{fps['M2B']:.1f} frames per second" in letter and f"{fps['M7']:.1f} frames per second" in letter
+          and f"{fps['M5']:.1f}–{fps['M2']:.1f} frames per second" in letter)
 
     # ---------------------------------------------------------------- compiled PDFs
     try:

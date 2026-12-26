@@ -17,8 +17,8 @@ import figstyle as fs
 
 SUB = [("r50_1seed", "R50"), ("r50_3seed_homog_M3", "3$\\times$R50 ($M$=3)"), ("cnx_1seed", "CNX-T"), ("swin_1seed", "Swin-T"),
        ("pair_cnx_swin", "MAF-Lite (M2)"), ("hetero_M3_1each", "MAF (M3)"), ("full_M5_3r50_cnx_swin", "MAF-Full (M5)")]
-FILT = [("single_frame", "single frame"), ("motion_disc_S2minus_m30", "motion-disc. $S_2^-$"), ("causal_median", "causal median"),
-        ("causal_boxcar", "causal boxcar"), ("causal_ema_S1", "causal EMA $S_1$"), ("prop3_hazard_boost_S2plus_fix", "hazard boost $S_2^+$"),
+FILT = [("single_frame", "single frame"), ("motion_disc_S2minus_m30", "motion-discounted"), ("causal_median", "causal median"),
+        ("causal_boxcar", "causal boxcar"), ("causal_ema_S1", "causal EMA"), ("prop3_hazard_boost_S2plus_fix", "hazard boost"),
         ("offline_gaussian", "offline Gaussian"), ("offline_bi_ema", "offline bi-EMA")]
 CAL = [("r50_s0", "R50"), ("cnx_s0", "CNX-T"), ("swin_s0", "Swin-T"), ("f3_s0", "M5, 1-f"), ("f3_on", "M5 online"), ("f3_off", "M5 offline")]
 

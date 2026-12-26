@@ -6,7 +6,7 @@
 (d) Paired instrument-AP differences (5 folds, 95% Student-t interval) with fold or video wins.
 The benchmark comparison is in Tables X/XI and Fig. 7 of the paper and is not repeated here.
 Data: results/fusion_and_hazard/multibackbone_summary.json, results/official_convnext/bins_raft.json;
-rows R3-R6 and S2- of (d) are the values of supplementary Tables `audit` and `paired`.
+rows R3-R6 and S2- of (d) are the values of supplementary Tables `audit` and `stats`.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ STREAMS = [("resnet50_15runs", "R50", "-^", fs.GRAY_D), ("convnext_tiny_5runs", 
            ("swin_t_5runs", "Swin-T", "-s", fs.ALT)]
 # label, mean, half-width of the 95% interval, wins, p (from the supplementary tables)
 AUDIT = [("R5$^{\\prime\\prime}$: strongest ego pretraining", -11.8, 2.5, "0/5 folds", "p<.001"), ("R6: motion augmentation", -2.8, 2.4, "0/5 folds", "p=.029"),
-         ("R3: sim. ego initialization", -0.5, 1.1, "1/5 folds", "p=.25"), ("$S_2^-$: motion-discounted EMA vs. $S_1$", -0.14, 0.13, "9/50 videos", "p=2e-4"),
+         ("R3: sim. ego initialization", 0.2, 0.9, "2/5 folds", "p=.52"), ("R50: discounted vs. constant EMA", -0.14, 0.13, "9/50 videos", "p=2e-4"),
          ("R4: motion-gated TCN", -0.10, 0.07, "0/5 folds", "p=.020")]
 FUSION = [("fused3_offline_vs_online_i", "M5: offline vs. online"), ("fused3_online_vs_r50_3seed_ema", "M5 online vs. 3×R50 + EMA"),
           ("convnext_ema_vs_single", "CNX-T: EMA vs. single frame"), ("swin_ema_vs_single", "Swin-T: EMA vs. single frame"),
