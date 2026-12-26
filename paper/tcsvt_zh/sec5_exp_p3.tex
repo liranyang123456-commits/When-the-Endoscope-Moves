@@ -1,0 +1,236 @@
+%==============================================================================
+% E8--E10: temporal filtering, fusion, and state of the art. Discussion, conclusion.
+%==============================================================================
+
+\subsection{E8：滤波器是否应降低对快速运动帧的信任？}\label{sec:e8}
+
+\emph{目的与设置。}命题~3 指出，答案取决于随运动增大时噪声与标签变化哪一个增长更快。我们在 25 次单编码器运行上测量这两者，并在相同分数上比较恒定 EMA、运动折减 EMA~\eqref{eq:mema} 与不滤波。
+
+\begin{table*}[!t]
+\centering
+\caption{E8：CholecT50 上按运动分组的噪声与过渡风险，以及式~\eqref{eq:optgain} 的最优因果增益 $a_t^*$。Flip：1~s 内任一器械发生变化。从 Q1 到 Q5，风险 $\delta^2$ 增长 $5.54\times$，而噪声 $\sigma^2$ 仅增长 1.48--1.64$\times$，因此每个编码器的最优增益均上升。}
+\label{tab:prop3}
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{3.0pt}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccccccccc}
+\toprule
+ & & & & \multicolumn{3}{c}{ResNet-50（15 次运行）} & \multicolumn{3}{c}{ConvNeXt-T（5 折）} & \multicolumn{3}{c}{Swin-T（5 折）}\\
+\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
+五分位组 & 光流中位数 & Flip (\%) & $\delta^2(m)$ & $\sigma^2(m)\downarrow$ & $V_{t-1}(m)\downarrow$ & $a_t^*$ & $\sigma^2(m)\downarrow$ & $V_{t-1}(m)\downarrow$ & $a_t^*$ & $\sigma^2(m)\downarrow$ & $V_{t-1}(m)\downarrow$ & $a_t^*$\\
+\midrule
+Q1 ($<$12.3~px) & 8.5~px & 2.64 & 0.0045 & 0.0262 & 0.0228 & \textbf{0.511} & 0.0207 & 0.0182 & \textbf{0.523} & 0.0209 & 0.0177 & \textbf{0.515}\\
+Q2 (12.3--20.4) & 16.1~px & 3.61 & 0.0063 & 0.0283 & 0.0246 & \textbf{0.522} & 0.0221 & 0.0196 & \textbf{0.540} & 0.0233 & 0.0199 & \textbf{0.529}\\
+Q3 (20.4--32.5) & 25.7~px & 5.61 & 0.0096 & 0.0297 & 0.0258 & \textbf{0.544} & 0.0243 & 0.0209 & \textbf{0.556} & 0.0250 & 0.0211 & \textbf{0.552}\\
+Q4 (32.5--58.3) & 42.4~px & 8.58 & 0.0152 & 0.0334 & 0.0294 & \textbf{0.572} & 0.0276 & 0.0245 & \textbf{0.590} & 0.0285 & 0.0244 & \textbf{0.581}\\
+Q5 ($>$58.3~px) & 89.5~px & 14.07 & 0.0248 & 0.0387 & 0.0328 & \textbf{0.599} & 0.0334 & 0.0286 & \textbf{0.615} & 0.0343 & 0.0290 & \textbf{0.611}\\
+\midrule
+Q5/Q1 & $10.6\times$ & $5.32\times$ & $5.54\times$ & $1.48\times$ & $1.44\times$ & $+0.088$ & $1.62\times$ & $1.57\times$ & $+0.092$ & $1.64\times$ & $1.64\times$ & $+0.097$\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\emph{结果。}从 Q1 到 Q5，过渡风险增长 $5.54\times$，而单帧的平方误差仅增长 1.48--1.64$\times$（表~\ref{tab:prop3}）。因此，三种编码器的最优增益均从 0.51--0.52 升至 0.60--0.62。滤波器的表现与此一致。恒定 EMA 使 ResNet-50 的器械 AP 提高 3.49~pp（从 89.00 到 92.49\%，5/5 折，$p=1.29\times10^{-5}$），使 ConvNeXt-T 提高 2.37~pp（至 94.73\%），使 Swin-T 提高 2.53~pp（至 94.34\%）。运动折减相对恒定 EMA 的提升从未超过 0.02~pp，且在 ResNet-50（$-0.14$~pp，$p=0.045$）和 Swin-T（$-0.12$~pp，$p=3.0\times10^{-4}$）上更差，尽管验证集选出的尺度为 90--200~px，已几乎使折减失效。当尺度取 30~px、确实对快速运动帧进行折减时，存在器械变化的快速运动帧上的 AP 相对恒定 EMA 下降 17.6--20.0~pp（补充材料图~S8c）。
+
+\emph{结论。}在腹腔镜手术中，快速运动更强地预示着可能的器械变化，而非帧不可靠。滤波器在此时不应放慢响应。
+
+\subsection{E9：MAF 的哪些部分起作用？}\label{sec:e9}
+
+\emph{目的与设置。}我们依次考察 MAF 的各个环节：编码器多样性、融合规则、时间滤波器、可学习解码器与校准（表~\ref{tab:ablation_main}，补充材料表~S8 与~S9）。所有变体使用相同的编码器分数和验证视频。
+
+\begin{table*}[!t]
+\centering
+\caption{E9：MAF 在 CholecT50 上的消融（官方 5 折，参数在验证视频上调优）。AP 单位为 \%（$\uparrow$）。Q5：快速运动帧（$>$58.3~px/s），分为过渡帧（Trans.）与静止帧（Stat.）。除另有标注外，Brier 与 ECE（$\downarrow$）均在 Q5 上计算。(A) 包含 \texttt{hCal}；(B) 使用不含 \texttt{hCal} 的 \texttt{M5} 分数。各区块最优值加粗。}
+\label{tab:ablation_main}
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{2.6pt}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc@{\hspace{1.0em}}llccccc}
+\toprule
+\multicolumn{7}{c}{\textbf{(A) 编码器子集与融合算子（离线）}} & \multicolumn{7}{c}{\textbf{(B) 相同融合分数上的时间滤波器，以及 Q5 上的校准}}\\
+\cmidrule(lr){1-7}\cmidrule(lr){8-14}
+配置 & $M$ & $\mathrm{AP}_I$ & $\mathrm{AP}_V$ & $\mathrm{AP}_T$ & $\mathrm{AP}_{IVT}$ & Q5 $I$ & 滤波器 & 模式 & $\mathrm{AP}_I$ & $\mathrm{AP}_V$ & Q5 全部 & Q5 过渡 & Q5 静止\\
+\midrule
+ResNet-50（1 个种子） & 1 & 93.89 & 66.60 & 45.68 & 34.87 & 88.11 & 单帧融合 & 1-f & 93.34 & 68.45 & 86.97 & \textbf{84.22} & 87.63\\
+3$\times$ResNet-50（同构） & 3 & 94.62 & 68.00 & 47.96 & 34.71 & 90.21 & 运动折减 EMA ($m_0{=}30$) & 在线 & 91.80 & 68.10 & 78.17 & 54.84 & 83.28\\
+ConvNeXt-T（1 个种子） & 1 & 95.42 & 71.24 & 51.79 & 38.36 & 91.30 & 因果中值 & 在线 & 92.73 & 68.62 & 85.22 & 59.33 & 90.57\\
+Swin-T（1 个种子） & 1 & 95.29 & 70.74 & 49.84 & 40.02 & 90.63 & 因果均值窗 & 在线 & 94.98 & 69.91 & 89.58 & 71.25 & 92.43\\
+MAF-Lite (\texttt{M2}, C+S) & 2 & 95.88 & 71.77 & 52.87 & \textbf{40.38} & 91.44 & 因果 EMA（本文） & 在线 & 95.31 & 70.70 & 90.05 & 76.65 & 92.45\\
+MAF (\texttt{M3}, R+C+S) & 3 & 95.92 & \textbf{72.05} & 52.09 & 38.96 & \textbf{91.47} & 风险提升（测试） & 在线 & 95.35 & 70.32 & 90.09 & 81.86 & 91.71\\
+MAF-Full (\texttt{M5}) & 5 & \textbf{95.93} & 71.87 & \textbf{52.99} & 39.61 & 91.45 & 离线高斯 & 离线 & 95.78 & \textbf{71.98} & 91.25 & 81.74 & 93.05\\
+ & & & & & & & 双向 EMA（本文） & 离线 & \textbf{96.10} & \textbf{71.98} & \textbf{91.91} & 84.03 & \textbf{93.39}\\
+\cmidrule(lr){1-7}\cmidrule(lr){8-14}
+\multicolumn{7}{l}{\emph{MAF-Full (\texttt{M5}) 上的融合算子}} & 识别器 & 模式 & $I$ Brier & $I$ ECE & $V$ Brier & $V$ ECE & 全部帧 $I$ Brier\\
+均匀概率平均 & -- & \textbf{96.02} & \textbf{72.45} & 52.84 & 39.37 & -- & ResNet-50 & 1-f & 0.0389 & 0.0207 & 0.0508 & 0.0298 & 0.0314\\
+几何 logit 池化 & -- & 95.92 & 71.63 & 53.29 & \textbf{40.26} & -- & ConvNeXt-T & 1-f & 0.0334 & 0.0175 & 0.0466 & 0.0277 & 0.0256\\
+温度校准 & temp. & 95.97 & 72.07 & \textbf{53.70} & 39.05 & -- & Swin-T & 1-f & 0.0343 & 0.0208 & 0.0476 & 0.0312 & 0.0264\\
+最大池化 & -- & 95.43 & 71.50 & 51.09 & 37.57 & -- & MAF（融合） & 1-f & 0.0300 & \textbf{0.0080} & 0.0423 & 0.0152 & 0.0229\\
+秩平均 & -- & 94.04 & 69.22 & 51.19 & 34.25 & -- & MAF-Online & 在线 & 0.0283 & 0.0146 & 0.0393 & 0.0055 & \textbf{0.0212}\\
+单纯形权重（默认） & $\mathbf{w}$ & 95.93 & 71.87 & 52.99 & 39.61 & -- & MAF-Offline & 离线 & \textbf{0.0279} & 0.0231 & \textbf{0.0389} & \textbf{0.0051} & 0.0214\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\emph{编码器多样性。}两个编码器族的残差相关系数为 0.78--0.82，且 43.6\% 的错误仅由三个族中的一个产生（补充材料图~S5）。命题~2 的条件得到满足。在各用三个模型的情况下，MAF (\texttt{M3}) 在全部五折上均优于三个 ResNet-50 种子：在线器械 AP 高 1.41~pp（$p=0.0083$），离线器械 AP 高 1.30~pp（$p=0.0303$），在线动作 AP 高 4.37~pp（$p=0.0064$）。相对最优单编码器的增益较小。在使用相同 EMA 时，\texttt{M5} 比 ConvNeXt-T 和 Swin-T 分别高 0.48 和 0.87~pp，该差异按视频检验显著（$p\le0.021$），按五折检验则不显著（$p=0.085$ 和 0.074）。
+
+\emph{融合规则。}单纯形权重、均匀平均、温度缩放与 logit 池化在器械 AP 上的差异不足 0.2~pp；最大池化与秩平均更差。编码器的多样性比加权方式更重要。
+
+\emph{时间滤波器。}在存在器械变化的快速运动帧上，运动折减得分 54.84\%，恒定 EMA 为 76.65\%，风险提升增益为 81.86\%，顺序与命题~3 的预测一致。未平滑的分数在此处达到 84.22\%，因此每种因果滤波器都要在过渡处为其平滑性付出代价。在全部帧上，双向 EMA 最优（96.10\%，Q5 上为 91.91\%），且对增益不敏感：当 $a\in[0.20,0.50]$ 时 AP 变化 0.3~pp。
+
+\emph{可学习解码器。}我们在相同的编码器输出上训练了 MS-TCN、因果 GRU、BiGRU、Bi-Transformer 以及图解码器 RTAD。它们在 CholecT50 上的最优值为器械 AP 94.1\% 与三元组 AP 35.3\%，而离线 MAF-Lite 为 95.9\% 与 40.4\%。在两个数据集和两种模式下，\texttt{M2}、\texttt{M3} 与 \texttt{M5} 的三元组 AP 均比同模式下最优解码器高 2.9--5.4~pp（补充材料表~S9）。
+
+\emph{校准。}在快速运动帧上，融合与平滑使动作分数的 ECE 从 ResNet-50 的 0.0298 降至 0.0051。对于器械，不平滑时 ECE 最低（0.0080，离线为 0.0231），因为平滑会使器械变化附近的分数变得模糊。
+
+\emph{示例。}图~\ref{fig:qualitative} 回到本文开篇的序列。以 0.5 为阈值，单帧 ResNet-50 和运动折减 EMA 对 \texttt{scissors} 存在与否的判断在 62\% 的帧上正确，在线 MAF 为 82\%，离线为 87\%。其余错误位于片段开头，以及器械撤出或重新插入后 2~s 以内。
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_qualitative.pdf}
+\caption{E9：\texttt{VID02}（第~1 折的测试视频）中包含快速相机运动（红色，$>$58.3~px/s）的 45~s 片段。(a)~RAFT 光流。(b)~\texttt{scissors} 与 (c)~\texttt{cut} 的概率。MAF (\texttt{M3}) 弥补了大部分单帧漏检，但在器械变化处响应滞后。}
+\label{fig:qualitative}
+\end{figure}
+
+\emph{结论。}多样的编码器加上简单的恒定增益或零相位滤波器带来了大部分增益。在相同分数上训练的可学习解码器无法与之匹敌。
+
+\subsection{E10：与现有最优方法的比较}\label{sec:e10}
+
+\emph{目的与设置。}表~\ref{tab:sota} 与~\ref{tab:sota_t45} 将 MAF 与已发表方法进行比较，图~\ref{fig:sota_gap} 给出其图示。我们遵循四条规则以保证比较公平。只对官方 5 折上的结果排名。在线方法只与在线方法比较，模式依据各方法的推理方式确定：DiffTriplet 报告的是因果模型~\cite{difftriplet2024}，TRCoRSurg 使用过去帧的记忆~\cite{li2026trcorsurg}，SelfD 与 CurConMix 对单帧进行分类。已有方法的数值取自原论文，未重新运行。所有指标均予列出，包括 MAF 落后的指标。
+
+\begin{table*}[!t]
+\centering
+\caption{E10：\textbf{CholecT50} 上的比较，官方 5 折交叉验证，按视频平均的 AP（\%，$\uparrow$），各折均值{\fontsize{6}{7}\selectfont$\pm$SD}。在线：不使用未来帧（单帧：只用当前帧）；离线：使用整段视频。其他划分上的结果仅为完整起见列出，不参与排名。加粗：各 MAF 区块内的最优值，以及超过所有 MAF 行的已有方法最优值。Q5 $I$：快速运动帧上的器械 AP。CB、SB：ConvNeXt-B、Swin-B。\texttt{M3}、\texttt{M5+R} 及 logit 池化各行：见补充材料表~S11。}
+\label{tab:sota}
+\renewcommand{\arraystretch}{0.82}
+\setlength{\tabcolsep}{2.4pt}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llclccccccc}
+\toprule
+方法 & 骨干网络 & $M$ & 模式 & $\mathrm{AP}_I$ & $\mathrm{AP}_V$ & $\mathrm{AP}_T$ & $\mathrm{AP}_{IV}$ & $\mathrm{AP}_{IT}$ & $\mathrm{AP}_{IVT}$ & Q5 $I$\\
+\midrule
+\multicolumn{11}{l}{\emph{已有方法}}\\
+Tripnet~\cite{cholectriplet2021,nwoye2022splits} & R18 & -- & 在线（单帧） & 89.1\sd{1.7} & 58.8\sd{3.1} & 38.4\sd{1.3} & 32.7\sd{2.4} & 29.0\sd{0.8} & 25.3\sd{2.4} & --\\
+Attention Tripnet~\cite{nwoye2022splits} & R18 & -- & 在线（单帧） & 88.7\sd{1.3} & 61.1\sd{2.0} & 40.7\sd{3.2} & 33.1\sd{2.7} & 30.3\sd{1.6} & 27.2\sd{2.9} & --\\
+Rendezvous~\cite{rendezvous2022,nwoye2022splits} & R18 & -- & 在线（单帧） & 89.4\sd{2.0} & 60.4\sd{2.8} & 40.3\sd{2.2} & 34.5\sd{2.8} & 31.8\sd{1.0} & 29.4\sd{2.5} & --\\
+DiffTriplet (RDV)~\cite{difftriplet2024} & R18 & -- & 在线（因果） & 92.6\sd{1.7} & 66.2\sd{2.1} & 45.0\sd{2.1} & 42.5\sd{4.3} & 42.4\sd{1.3} & 35.1\sd{2.7} & --\\
+DiffTriplet (RDV)~\cite{difftriplet2024} & R18 & -- & 离线（扩散） & 94.0\sd{1.1} & 68.2\sd{2.2} & 46.3\sd{3.0} & 44.9\sd{4.8} & 44.7\sd{2.1} & 37.2\sd{3.7} & --\\
+DiffTriplet (SDSwin)~\cite{difftriplet2024} & SDSwin & -- & 在线（因果） & 95.3\sd{1.4} & 70.9\sd{0.8} & 53.1\sd{2.6} & 46.4\sd{4.1} & 48.2\sd{1.8} & 40.3\sd{2.5} & --\\
+\midrule
+\multicolumn{11}{l}{\emph{CholecT50 其他划分上的已有方法（不可直接比较，不参与排名）}}\\
+Forest GCN~\cite{xi2022forestgcn} & R18+GCN & -- & RDV 划分 & 93.1 & 60.1 & 40.2 & 36.2 & 37.5 & 36.7 & --\\
+Chain-of-Look~\cite{xi2023chainoflook} & ViT+Prompt & -- & RDV 划分 & 94.1 & 62.5 & 41.9 & 41.7 & 39.5 & 38.2 & --\\
+MoeCo-T~\cite{moeco2026} & Swin-T & -- & RDV 划分 & 93.7 & 66.2 & 50.4 & 44.1 & 44.1 & 39.5 & --\\
+MoeCo-B~\cite{moeco2026} & Swin-B & -- & RDV 划分 & 95.1 & 69.5 & 49.7 & 48.7 & 46.2 & 40.5 & --\\
+MT4MTL-KD~\cite{mt4mtlkd2024} & Multi-Tchr & -- & 挑战赛划分 & 86.8 & 57.5 & 46.3 & -- & -- & 37.2 & --\\
+Triplet Correlations~\cite{zou2025correlations} & Trans.+GCN & -- & 挑战赛划分 & -- & -- & -- & -- & -- & 42.5 & --\\
+\midrule
+\multicolumn{11}{l}{\emph{本文方法，在线}}\\
+ResNet-50（1-f，15 次运行） & R50 & 1 & 在线（单帧） & 89.0\sd{1.9} & 61.1\sd{1.4} & 41.0\sd{2.3} & 34.7\sd{3.1} & 32.5\sd{1.0} & 25.3\sd{1.9} & 80.7\\
+ConvNeXt-T $+$ EMA & CNX-T & 1 & 在线（因果） & 94.7\sd{1.5} & 69.0\sd{1.4} & 49.9\sd{4.4} & 41.5\sd{4.0} & 42.3\sd{2.7} & 34.0\sd{4.0} & 89.6\\
+Swin-T $+$ EMA & Swin-T & 1 & 在线（因果） & 94.3\sd{2.0} & 68.8\sd{1.9} & 48.4\sd{2.2} & 43.2\sd{4.6} & 42.3\sd{1.7} & 35.1\sd{1.3} & 88.5\\
+\textbf{MAF-Lite Online} & CNX+Swin & \texttt{M2} & 在线（因果） & 95.3\sd{1.5} & 70.6\sd{1.4} & 51.5\sd{4.6} & 45.8\sd{4.6} & 46.4\sd{3.0} & 39.0\sd{3.6} & \textbf{90.0}\\
+\textbf{MAF-Full Online} & 3R+C+S & \texttt{M5} & 在线（因果） & 95.2\sd{1.3} & 70.7\sd{2.3} & 51.4\sd{4.8} & 45.5\sd{4.5} & 45.8\sd{3.4} & 38.3\sd{4.1} & 89.9\\
+\textbf{MAF-B Online} & CB+SB & \texttt{M2B} & 在线（因果） & 96.1\sd{1.1} & 71.6\sd{1.0} & 52.0\sd{2.9} & \textbf{48.4}\sd{4.4} & \textbf{48.5}\sd{3.4} & \textbf{42.0}\sd{4.8} & --\\
+\textbf{MAF-XL Online} & M5+CB+SB & \texttt{M7} & 在线（因果） & \textbf{96.2}\sd{0.9} & \textbf{72.8}\sd{1.8} & \textbf{52.5}\sd{3.8} & 47.3\sd{4.6} & 47.7\sd{3.4} & 41.1\sd{5.4} & --\\
+\midrule
+\multicolumn{11}{l}{\emph{本文方法，离线}}\\
+\textbf{MAF-Lite Offline} & CNX+Swin & \texttt{M2} & 离线 & 95.9\sd{1.5} & 71.8\sd{1.3} & 52.9\sd{4.7} & 46.6\sd{5.0} & 47.8\sd{3.2} & 40.4\sd{3.6} & 91.4\\
+\textbf{MAF-Full Offline} & 3R+C+S & \texttt{M5} & 离线 & 95.9\sd{1.4} & 71.9\sd{1.8} & 53.0\sd{5.1} & 46.3\sd{4.9} & 47.5\sd{3.5} & 39.6\sd{4.2} & 91.4\\
+\textbf{MAF-Full MS} & 3R+C+S & \texttt{M5s} & 离线 & 96.0\sd{1.4} & 72.1\sd{2.3} & 53.1\sd{4.9} & 46.5\sd{4.4} & 47.4\sd{3.0} & 39.9\sd{3.5} & \textbf{91.7}\\
+\textbf{MAF-B Offline} & CB+SB & \texttt{M2B} & 离线 & 96.4\sd{1.0} & 72.8\sd{1.8} & 53.2\sd{4.0} & \textbf{48.8}\sd{4.7} & \textbf{49.7}\sd{3.5} & \textbf{42.8}\sd{4.2} & --\\
+\textbf{MAF-XL Offline} & M5+CB+SB & \texttt{M7} & 离线 & \textbf{96.6}\sd{0.8} & \textbf{73.2}\sd{2.6} & \textbf{53.8}\sd{4.5} & 48.0\sd{4.2} & 49.0\sd{3.7} & 41.9\sd{4.9} & --\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\caption{E10：\textbf{CholecT45} 上的比较，官方 5 折交叉验证；记号同表~\ref{tab:sota}。T/B/L：Swin 规模；Ens：集成。$^*$各分项 AP 取自~\cite{curconmixplus2026}；其摘要报告使用带状因果掩码。$^\dagger$模式按~\cite{curconmixplus2026} 中的标注。$^\ddagger$作者未说明骨干网络。\texttt{M3} 与 \texttt{M5+R}：见补充材料表~S11。}
+\label{tab:sota_t45}
+\renewcommand{\arraystretch}{0.82}
+\setlength{\tabcolsep}{2.8pt}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llclcccccc}
+\toprule
+方法 & 骨干网络 & $M$ & 模式 & $\mathrm{AP}_I$ & $\mathrm{AP}_V$ & $\mathrm{AP}_T$ & $\mathrm{AP}_{IV}$ & $\mathrm{AP}_{IT}$ & $\mathrm{AP}_{IVT}$\\
+\midrule
+\multicolumn{10}{l}{\emph{已有方法}}\\
+Tripnet~\cite{cholectriplet2021,nwoye2022splits} & R18 & -- & 在线（单帧） & 89.9\sd{1.0} & 59.9\sd{0.9} & 37.4\sd{1.5} & 31.8\sd{4.1} & 27.1\sd{2.8} & 24.4\sd{4.7}\\
+Rendezvous~\cite{rendezvous2022,nwoye2022splits} & R18 & -- & 在线（单帧） & 89.3\sd{2.1} & 62.0\sd{1.3} & 40.0\sd{1.4} & 34.0\sd{3.3} & 30.8\sd{2.1} & 29.4\sd{2.8}\\
+RiT~\cite{rit2023} & R18+Temp & -- & 在线（因果） & 88.6\sd{2.6} & 64.0\sd{2.5} & 43.4\sd{1.4} & 38.3\sd{3.5} & 36.9\sd{1.0} & 29.7\sd{2.6}\\
+TDN (TripDis)~\cite{tdn2023} & R18+Dis & -- & 在线（因果） & 91.2\sd{1.9} & 65.3\sd{2.8} & 43.7\sd{1.6} & -- & -- & 33.8\sd{2.5}\\
+SelfD~\cite{selfd2023} & Swin-B$\times$2+L & -- & 在线（单帧，集成） & -- & -- & -- & -- & -- & 38.5\\
+MT4MTL-KD~\cite{mt4mtlkd2024} & Res18+SwinL & -- & 离线（KD） & 93.9\sd{2.0} & 73.8\sd{2.0} & 52.1\sd{5.2} & 46.5\sd{3.4} & 46.2\sd{2.3} & 38.9\sd{1.6}\\
+TERL-T~\cite{terl2024} & Swin-T & -- & 离线 & 93.1 & 71.1 & 48.9 & 44.9 & 41.9 & 35.7\\
+TERL-B~\cite{terl2024} & Swin-B & -- & 离线 & 93.5 & 72.8 & 51.3 & 47.0 & 45.7 & 38.9\\
+TERL-Ens~\cite{terl2024} & Swin-T+B & -- & 离线 & 94.5 & 74.0 & 52.9 & 47.6 & 46.3 & 40.4\\
+CurConMix-T~\cite{curconmix2025} & Swin-T & -- & 在线（单帧） & 90.4 & 67.8 & 48.3 & 43.3 & 43.3 & 37.7\\
+CurConMix-B~\cite{curconmix2025} & Swin-B & -- & 在线（单帧） & 90.9 & 68.3 & 49.8 & 45.2 & 45.1 & 39.1\\
+CurConMix-Ens~\cite{curconmix2025} & Swin 集成 & -- & 在线（单帧） & 91.7 & 69.5 & 51.3 & 46.3 & 47.1 & 40.7\\
+DiffTriplet (SDSwin)~\cite{difftriplet2024} & SDSwin & -- & 在线（因果） & 95.1\sd{1.6} & 71.1\sd{1.3} & 51.7\sd{3.3} & 46.2\sd{3.9} & 47.4\sd{2.4} & 40.2\sd{1.9}\\
+MEJO-B~\cite{zhang2025mejo} & Swin-B+FPN & -- & 离线（MLLM） & 93.9\sd{2.2} & 72.9\sd{1.8} & 51.6\sd{5.7} & 47.8\sd{6.4} & 46.3\sd{1.8} & 41.2\sd{2.6}\\
+Triplet Correlations~\cite{zou2025correlations} & Swin-B+Attn & -- & 序列\smash{$^*$} & 93.5\sd{1.9} & 71.6\sd{1.0} & 49.8\sd{1.9} & 48.5\sd{4.5} & 48.2\sd{3.0} & 41.5\sd{2.8}\\
+TRCoRSurg~\cite{li2026trcorsurg} & 多尺度\smash{$^\ddagger$} & -- & 在线（记忆） & 95.7\sd{1.7} & 73.6\sd{1.8} & 51.1\sd{2.6} & -- & -- & 40.9\sd{2.8}\\
+MoeCo-T~\cite{moeco2026} & Swin-T & -- & 离线（MoE） & 93.8 & 72.1 & 51.1 & 47.5 & 46.6 & 40.5\\
+MoeCo-B~\cite{moeco2026} & Swin-B & -- & 离线（MoE） & 94.5 & 72.9 & 51.5 & 48.4 & 46.6 & 41.7\\
+MoeCo-Ens~\cite{moeco2026} & Swin-T+B & -- & 离线（MoE） & 94.7 & 72.5 & 52.3 & 47.8 & 47.7 & 42.6\\
+CurConMix-B+\smash{$^\dagger$}~\cite{curconmixplus2026} & Swin-B+MRTT & -- & 离线（时序） & 93.4 & 73.1 & 51.5 & 47.6 & 47.6 & 41.7\\
+CurConMix-L+\smash{$^\dagger$}~\cite{curconmixplus2026} & Swin-L+MRTT & -- & 离线（时序） & 93.3 & 72.1 & 49.7 & 47.7 & 48.5 & 42.2\\
+CurConMix-Ens+\smash{$^\dagger$}~\cite{curconmixplus2026} & Swin-B+L+MRTT & -- & 离线（集成） & 94.1\sd{1.9} & 73.9\sd{1.3} & 52.0\sd{3.0} & 49.2\sd{4.3} & 49.6\sd{1.5} & 43.4\sd{2.2}\\
+\midrule
+\multicolumn{10}{l}{\emph{本文方法，在线}}\\
+\textbf{MAF-Lite Online} & CNX+Swin & \texttt{M2} & 在线（因果） & 95.8\sd{1.5} & 71.9\sd{1.3} & 51.9\sd{4.5} & 46.7\sd{4.6} & 47.5\sd{2.9} & 40.1\sd{2.7}\\
+\textbf{MAF-Full Online} & 3R+C+S & \texttt{M5} & 在线（因果） & 95.8\sd{1.2} & 71.8\sd{1.5} & 51.9\sd{4.6} & 46.4\sd{4.6} & 46.8\sd{3.2} & 39.4\sd{3.1}\\
+\textbf{MAF-B Online} & CB+SB & \texttt{M2B} & 在线（因果） & 96.2\sd{1.6} & 73.1\sd{1.5} & 52.6\sd{2.4} & \textbf{49.4}\sd{4.6} & \textbf{49.8}\sd{2.9} & \textbf{43.4}\sd{4.1}\\
+\textbf{MAF-XL Online} & M5+CB+SB & \texttt{M7} & 在线（因果） & \textbf{96.3}\sd{1.4} & \textbf{73.9}\sd{1.2} & \textbf{53.0}\sd{3.3} & 47.9\sd{5.2} & 48.5\sd{3.0} & 42.1\sd{4.6}\\
+\midrule
+\multicolumn{10}{l}{\emph{本文方法，离线}}\\
+\textbf{MAF-Lite Offline} & CNX+Swin & \texttt{M2} & 离线 & 96.4\sd{1.2} & 73.3\sd{1.3} & 53.3\sd{4.7} & 47.5\sd{5.2} & 49.1\sd{3.0} & 41.7\sd{2.5}\\
+\textbf{MAF-Full Offline} & 3R+C+S & \texttt{M5} & 离线 & 96.5\sd{1.2} & 73.2\sd{1.1} & 53.6\sd{4.9} & 47.2\sd{5.3} & 48.8\sd{3.3} & 41.0\sd{3.3}\\
+\textbf{MAF-Full MS} & 3R+C+S & \texttt{M5s} & 离线 & 96.6\sd{1.1} & 73.3\sd{1.7} & 53.6\sd{4.6} & 47.1\sd{4.8} & 48.6\sd{3.2} & 41.0\sd{2.8}\\
+\textbf{MAF-B Offline} & CB+SB & \texttt{M2B} & 离线 & 96.5\sd{1.5} & 74.2\sd{1.7} & 53.9\sd{3.3} & \textbf{49.9}\sd{4.9} & \textbf{51.2}\sd{2.9} & \textbf{44.6}\sd{3.4}\\
+\textbf{MAF-XL Offline} & M5+CB+SB & \texttt{M7} & 离线 & \textbf{96.8}\sd{1.2} & \textbf{74.3}\sd{2.4} & \textbf{54.1}\sd{3.7} & 48.7\sd{4.8} & 50.2\sd{3.8} & 43.2\sd{4.4}\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_sota_gap.pdf}
+\caption{E10：官方 5 折上的图示比较。(a)、~(b)~表~\ref{tab:sota} 与~\ref{tab:sota_t45} 中同时报告两项指标的各方法的器械 AP 与三元组 AP（实心：在线；空心：离线）。(c)、~(d)~各指标上最优 MAF 变体减去最优已有方法（pp）。在线柱只与在线方法比较；离线柱与任一模式下的最优已有方法比较。右侧给出已有方法的最优值及对应方法（SDSwin：DiffTriplet-SDSwin；TRCoR：TRCoRSurg；TERL、CCM、CCM+：TERL、CurConMix 与 CurConMix+ 的集成）。}
+\label{fig:sota_gap}
+\end{figure*}
+
+\emph{在线。}在主要指标器械 AP 上，MAF-XL 在 CholecT50 上达到 96.2\%，在 CholecT45 上达到 96.3\%。已有方法的最优值分别为 95.3\%（DiffTriplet-SDSwin）和 95.7\%（TRCoRSurg）；因此剩余误差 $100-\mathrm{AP}_I$ 分别降低 19\% 和 14\%。这些优势小于各折标准差（0.9--1.6~pp）；只有 MAF-XL 在 CholecT50 上的优势相对已发表均值显著（补充材料表~S15）。三元组 AP 为 42.0\% 和 43.4\%（MAF-B），对比 40.3\% 和 40.9\%。在十二个在线数值中，MAF 仅在 CholecT50 的 $\mathrm{AP}_T$ 上落后（52.5\% 对~53.1\%）。
+
+\emph{离线。}MAF 在全部十二个数值上领先。器械 AP 为 96.6\% 和 96.8\%（MAF-XL），对比 95.3\% 和 95.7\%（误差分别减少 28\% 和 26\%）。三元组 AP 为 42.8\% 和 44.6\%（MAF-B），对比 40.3\% 和 43.4\%（CurConMix-Ens+，一个 Swin-B/L 集成）。
+
+\emph{增益来自何处。}Base 各行改变的是编码器，而非方法：融合、滤波器与 \texttt{hCal} 均与 Tiny 变体相同，同样在验证视频上调优。在 CholecT50 在线设置下，MAF-B 相对 MAF-Lite 使器械 AP 提高 0.8~pp，三元组 AP 提高 3.0~pp。不依赖光流的各环节仍带来相近的增益：从单帧融合分数到 MAF-B Online，器械 AP 与三元组 AP 分别提高 1.4 和 5.2~pp（\texttt{M5}：1.9 和 4.7~pp）。与 \texttt{M5} 相比，两个 Base 变体在全部八组数据集--模式比较中均在每一折上提高了三元组 AP（$p<0.032$，配对 $t$ 检验）；其 0.1--1.0~pp 的器械 AP 增益在其中三组中显著，且均为在线设置。代价是模型规模（表~\ref{tab:ours_guide}）。补充材料第~S-IV~节在 Base 编码器上重复了 E9，结论相同；仅在第~2--5 折上，MAF 在 24 个数值中的 21 个上领先。
+
+\emph{变体选择。}MAF-XL 在 $\mathrm{AP}_I$、$\mathrm{AP}_V$ 与 $\mathrm{AP}_T$ 上最优，MAF-B 在二元组与三元组 AP 上最优；图~\ref{fig:sota_gap}(c)、~(d) 对每项指标取二者中较优者。仅 MAF-B 一个变体就在 24 个数值中的 22 个上领先。使用 Tiny 编码器时，MAF-Lite 在全部四种情形下的器械 AP 均不低于已有方法的最优值，但在线三元组 AP 落后 0.8--1.3~pp。
+
+\emph{预印本。}2026 年 8 月和 11 月发布的两篇预印本不参与排名。在线设置下，SPIRIT-TS~\cite{spirit2026} 在 CholecT45 上报告器械 AP 96.0\%、三元组 AP 43.7\%（MAF-B：96.2\%、43.4\%），在~\cite{stride2026} 复现的 CholecT50 结果中为 94.6\% 和 41.3\%（96.1\%、42.0\%）。离线设置下，STRIDE~\cite{stride2026} 报告 93.4\%/93.2\% 和 43.0\%/45.1\%（96.4\%/96.5\%、42.8\%/44.6\%）。MAF 的器械 AP 高出 0.2--3.3~pp，三元组 AP 相差在 0.5~pp 以内。
+
+%==============================================================================
+\section{讨论}\label{sec:discussion}
+%==============================================================================
+
+\emph{结果对实践的意义。}两种情形需要不同的工具。对于 20~Hz 及以上的原始视频，只要内镜运动快于器官漂移（在我们的录像中为 6.3--13.2~px/s），即可在 CPU 上去除相机运动。对于 1-fps 帧则无法做到，此时更值得把精力投入多样且强大的编码器与分数滤波。在降低快速运动帧的权重之前，应先测量运动与标签变化之间的关联；这只需要标签和光流。
+
+\emph{MAF 的不足之处。}在 24 个数值中，MAF 仅在一个数值上落后于表中已有方法的最优值，即 CholecT50 上的在线目标 AP，差 0.6~pp；在三元组 AP 上，MAF 在四个数值中的三个上落后于预印本 0.2--0.5~pp。分数平均并未建模器械与其动作和目标之间的关联，而领先方法使用了显式关系建模~\cite{zou2025correlations,li2026trcorsurg,curconmixplus2026}。关系型三元组预测头和手术领域预训练~\cite{surgmotion2026} 均可与 MAF 结合。
+
+\emph{局限性。}CholecT50 来自单一中心和单一术式。其 1-fps 标签无法用于在临床视频上检验 MAF-Track 对识别的作用，因此这一收益仅在仿真片段上得到展示。仿真器渲染的是具有二维（2-D）形变的平面组织，而非软体解剖结构。多中心数据~\cite{multibypass140} 以及以视频帧率密集标注的录像可弥补这些不足。
+
+%==============================================================================
+\section{结论}\label{sec:conclusion}
+%==============================================================================
+
+我们研究了内镜运动时会出现什么问题，以及如何修复。答案取决于采样率。在视频帧率下，链式单应变换可以去除相机运动：MAF-Track 在机器人手术视频上将 5-s 相机轨迹误差降低 66.5\%，并使仿真动作准确率接近使用真实相机运动时的水平。在 1~fps 下，快速运动使器械 AP 损失 8.5--10.0~pp，其中模糊约占 7\%，且没有任何运动融合路线能够挽回这一损失。降低快速运动帧的权重是有害的，因为器械变化在这些帧上的频率高出 $5.32\times$。MAF 转而在不使用光流的情况下融合并滤波多样编码器的分数。使用 Base 编码器时，MAF 在 CholecT50 和 CholecT45 上的器械 AP 在所有比较方法中最高，在线为 96.2\%/96.3\%，离线为 96.6\%/96.8\%，并在表中 24 个数值中的 23 个上领先。
+
+%==============================================================================
+\section*{致谢}
+%==============================================================================
+作者声明，不存在可能影响本文所报告工作的竞争性经济利益或个人关系。在撰写稿件期间，作者通过编程助手使用了生成式 AI 系统 Claude（Anthropic）和 Gemini（Google），用于起草和编辑所有章节及补充材料中的文字，以及编写和编辑用于分析、验证、绘图、图版排版和打包的脚本。补充视频~S1 的旁白由神经网络文本转语音服务合成。所有图中均不含 AI 生成的图像。作者审阅并编辑了上述全部内容，并对所发表的工作承担全部责任。代码、Simulator~v3、SimTraj-Bench 及 JSON 结果汇总公开于 \url{https://github.com/liranyang123456-commits/When-the-Endoscope-Moves}。CholecT50/CholecT45 与 StereoMIS 可从各自的维护方按 CC~BY-NC-SA~4.0 许可公开获取。

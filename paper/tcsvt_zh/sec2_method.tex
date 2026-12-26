@@ -1,0 +1,195 @@
+%==============================================================================
+\section{运动感知融合（MAF）}\label{sec:method}
+%==============================================================================
+
+运动腹腔镜记录的每一帧混合了三种运动：相机运动、器械运动和组织运动。我们的目标是在存在第一种运动的情况下仍能可靠地识别器械与动作。方法源于一个问题：利用现有的帧，能否足够准确地估计相机运动并将其去除？第~\ref{sec:method-problem}~节推导了相应条件。条件成立时（情形~I，$f_s\ge20$~Hz），第~\ref{sec:method-track}~节通过串联短时变换去除相机运动。条件不成立时（情形~II，1~fps），第~\ref{sec:method-rec}--\ref{sec:method-hcal}~节将运动保留在图像中，转而使预测对其具有鲁棒性，分为三个阶段：分数融合、时间滤波和三元组校准（图~\ref{fig:architecture}）。补充材料表~S1 列出了全部符号。
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_architecture.pdf}
+\caption{面向 1-fps 识别的 MAF。每帧 $448^2$ RGB 图像分别经过 ResNet-50、ConvNeXt-T 和 Swin-T（MAF-Lite 仅用后两者），每个编码器带有四个任务头（$I$：6 类，$V$：10 类，$T$：15 类，$IVT$：100 类）。$N_{\mathrm{f}}$ 帧的分数（$N_{\mathrm{f}}\times131$）在单纯形上融合，经因果 EMA（在线）或零相位双向 EMA（离线）滤波，再由 \texttt{hCal} 校准。曲线为 \texttt{VID02} 上的实测分数。MAF-Track 与两种诊断滤波器见补充材料图~S11。}
+\label{fig:architecture}
+\end{figure*}
+
+%------------------------------------------------------------------------------
+\subsection{相机运动何时可以去除？}\label{sec:method-problem}
+%------------------------------------------------------------------------------
+
+\emph{问题。}解耦方法~\cite{wang2013idt,huber2023,bian2023,surgtap2026}在两帧之间拟合一个单应矩阵 $\hat H$ 并减去其变换。这一做法假定背景是刚性的、近似平面的，并且占据视野的大部分。而在腹腔内，深度起伏会产生视差，器械遮挡背景，呼吸或牵拉会使整个器官移动。相机运动从两方面损害识别。其一，它通过透视变化和孔径边缘 $\partial\Om$ 处的裁剪改变图像本身（机制 M1，视图退化）。其二，它可能成为捷径：当内镜随动作而操控时，模型学到的是操控方式而非动作本身，换一位操作者便会失效（机制 M2，策略捷径）。
+
+\emph{思路。}我们将相机引起的光流写成单应变换加视差项之和，并对后者给出上界。随后讨论鲁棒拟合在何种条件下返回的是相机的单应变换而非其他。结论包括两个与帧率无关的条件和一个与帧率有关的条件；最后一个条件区分了两种情形。
+
+\emph{光流分解。}设 $K=\bigl[\begin{smallmatrix}A & \mathbf{c}\\ \mathbf{0}^\top & 1\end{smallmatrix}\bigr]$ 为相机内参，其中 $A=\mathrm{diag}(f_x,f_y)$，$f_{\max}=\max(f_x,f_y)$，主点为 $\mathbf{c}$。从第 $t-1$ 帧到第 $t$ 帧，相机运动为 $(R,\mathbf{b})\in\mathrm{SE}(3)$，其中 $\mathbf{b}=(\mathbf{b}_{1:2}^\top,b_3)^\top$。深度为 $Z(x)=X_3>0$ 的 3-D 点 $X$ 移动到深度为 $Z'(x)=X'_3>0$ 的 $X'=RX+\mathbf{b}$。令 $\pi(\mathbf{z})=(z_1/z_3,z_2/z_3)^\top$（$z_3>0$），则像素 $x\in\Om$ 的齐次坐标为 $\tilde{x}=Z(x)^{-1}KX$。我们用平面 $\mathbf{n}^\top X=d_0$（$d_0>0$，$\|\mathbf{n}\|_2=1$）近似背景，其深度为 $Z_{\mathrm{pl}}(x)=d_0/(\mathbf{n}^\top K^{-1}\tilde{x})>0$，并称 $\Delta\xi(x)=Z(x)^{-1}-Z_{\mathrm{pl}}(x)^{-1}$ 为逆深度起伏。于是
+\begin{equation}\label{eq:se3-proj}
+  \frac{1}{Z(x)} K X' = H\tilde{x} + \Delta\xi(x)\,K\mathbf{b}, \quad
+  H = K\!\left(R + \frac{\mathbf{b}\mathbf{n}^\top}{d_0}\right)\!K^{-1},
+\end{equation}
+其中 $H$ 属于 $3\times3$ 单应矩阵构成的群 $\mathcal{H}$（8 个自由度，DOF）。作用 $\pi$ 后，相机引起的光流 $F_{\mathrm{cam}}(x)=\pi(KX')-x$ 分解为平面变换 $W_H(x)=\pi(H\tilde{x})-x$ 与视差 $S_{\mathrm{par}}(x)=\pi(H\tilde{x}+\Delta\xi(x)K\mathbf{b})-\pi(H\tilde{x})$。令 $x'=\pi(H\tilde{x})$。平移后向量的第三个坐标为 $Z'(x)/Z(x)$，故 $S_{\mathrm{par}}(x)=\frac{Z(x)}{Z'(x)}\Delta\xi(x)\bigl(A\mathbf{b}_{1:2}+b_3(\mathbf{c}-x')\bigr)$，由 Cauchy--Schwarz 不等式得
+\begin{equation}\label{eq:parallax-bound}
+  \|S_{\mathrm{par}}(x)\|_2 \le \frac{Z(x)}{Z'(x)}\,|\Delta\xi(x)|\,\|\mathbf{b}\|_2\,\sqrt{f_{\max}^2 + \|x'-\mathbf{c}\|_2^2}.
+\end{equation}
+当 $f_x=f_y$、$\mathbf{b}_{1:2}$ 与 $b_3(\mathbf{c}-x')$ 同向且 $(\|\mathbf{b}_{1:2}\|_2,|b_3|)$ 与 $(f_{\max},\|x'-\mathbf{c}\|_2)$ 成比例时，该上界可以取到。对于纯旋转（$\mathbf{b}=\mathbf{0}$）和平面场景（$\Delta\xi=0$），视差为零。
+
+在内部像素网格 $\mathcal{G}\subset\Om$ 上，观测光流为
+\begin{equation}\label{eq:mixture}
+  F(x) = W_H(x) + S(x) + \varepsilon(x),
+\end{equation}
+其中 $S(x)$ 包含视差、器械运动与组织形变，$\varepsilon(x)$ 为独立的零均值噪声，协方差为 $\sigma_\varepsilon^2 I_2$。仅随相机运动的像素构成静止集，其所占比例称为静止比：
+\begin{equation}\label{eq:staticset}
+  \Rset = \{x\in\Om : S(x)=\mathbf{0}\}, \qquad \alpha = |\Rset|/|\Om|.
+\end{equation}
+
+\emph{条件~1：足够的刚性支撑区域。}若 $S$ 不受约束，任意 $H'\in\mathcal{H}$ 都可通过令 $S'=F-W_{H'}$ 来解释 $F$，因此只有 $\Rset$ 携带相机信息。先假设 $\Rset$ 已知。在 $H_{33}=1$ 且无噪声时，其中任意三点不共线的四个点即可确定 $H$ 的参数 $\mathbf{h}\in\mathbb{R}^8$。存在噪声时，令 $n_{\Rset}=|\Rset\cap\mathcal{G}|$，并令 $J_{\Rset}=\partial W_H/\partial\mathbf{h}\in\mathbb{R}^{2n_{\Rset}\times 8}$ 为真实参数处的变换雅可比矩阵，取 Hartley 归一化坐标且列满秩。记 $x'_i=\pi(H\tilde{x}_i)$、$u_{i,3}=(H\tilde{x}_i)_3$，则其对应像素 $x_i$ 的分块为 $u_{i,3}^{-1}\bigl[\begin{smallmatrix}\tilde{x}_i^\top & \mathbf{0}^\top & -x'_{i,1}x_i^\top\\ \mathbf{0}^\top & \tilde{x}_i^\top & -x'_{i,2}x_i^\top\end{smallmatrix}\bigr]$。在一阶近似下，最小二乘（Gauss--Markov）协方差为 $\mathrm{Cov}(\hat{\mathbf{h}})\approx\sigma_\varepsilon^2(J_{\Rset}^\top J_{\Rset})^{-1}$。记 $\lambda_{\min}$ 与 $\lambda_{\max}$ 为 $J_{\Rset}^\top J_{\Rset}$ 的最小与最大特征值，$\kappa=\sqrt{\lambda_{\max}/\lambda_{\min}}$ 为 $J_{\Rset}$ 的条件数，则
+\begin{equation}\label{eq:gm-bound}
+  \frac{\sigma_\varepsilon^2}{\lambda_{\min}}
+  \le \mathrm{tr}\bigl(\mathrm{Cov}(\hat{\mathbf{h}})\bigr)
+  \le \frac{8\,\sigma_\varepsilon^2}{\lambda_{\min}}
+  = \frac{8\,\sigma_\varepsilon^2\,\kappa^2}{\lambda_{\max}}.
+\end{equation}
+在分布范围不变时，静止像素减少会使所有特征值按 $n_{\Rset}$ 成比例下降，方差则按 $1/n_{\Rset}$ 增大。静止像素若局限于一小块区域，即使数量很多也会使 $\kappa$ 增大。实际中 $\Rset$ 未知，因此 \eqref{eq:gm-bound} 描述的是最好情况。
+
+\emph{条件~2：相机运动必须在一致性估计中占优。}鲁棒估计器并不知道 $\Rset$；它返回内点最多的单应矩阵 $\hat{H}=\arg\max_{H'\in\mathcal{H}}\sum_{x\in\mathcal{G}}\ind{\|F(x)-W_{H'}(x)\|_2\le\epsilon_{\mathrm{in}}}$，其中 $\ind{\cdot}$ 为示性函数，$\epsilon_{\mathrm{in}}$ 为内点阈值。我们用平均端点误差 $\mathrm{err}(\hat{H})=|\mathcal{G}|^{-1}\sum_{x\in\mathcal{G}}\|W_{\hat{H}}(x)-W_H(x)\|_2$ 衡量其误差，于是不作任何校正（$\hat H=I_3$，即单位阵）的代价为 $\mathrm{err}(I_3)\approx v_{\mathrm{cam}}\Delta t$，其中 $v_{\mathrm{cam}}$ 为图像速度，$\Delta t=1/f_s$ 为帧间隔。现设组织区域 $\mathcal{M}_{\mathrm{tis}}$ 相对刚性场景以速度 $v_{\mathrm{tis}}$ 整体漂移，$H_{\mathcal{M}}$ 为拟合该区域的单应矩阵，且 $\mathrm{err}(H_{\mathcal{M}})\approx v_{\mathrm{tis}}\Delta t$。
+
+\emph{命题~1（速度主导）。}若漂移区域赢得一致性投票，即 $\hat{H}=H_{\mathcal{M}}$（当其包含的网格点多于剩余静止集且两种运动之差超过 $\epsilon_{\mathrm{in}}$ 时即会发生），则在一阶近似下、忽略噪声与视差，有
+\begin{equation}\label{eq:vel-dom}
+  \mathrm{err}(\hat{H}) < \mathrm{err}(I_3) \quad\Longleftrightarrow\quad v_{\mathrm{cam}} > v_{\mathrm{tis}}.
+\end{equation}
+\emph{证明。}左式比较的是 $v_{\mathrm{tis}}\Delta t$ 与 $v_{\mathrm{cam}}\Delta t$。$\square$
+
+反之，若静止集获胜，则在噪声和视差范围内，补偿在任何速度下都有益。由于 $\Delta t$ 被约去，\eqref{eq:vel-dom} 在任何帧率下都成立。一旦计入噪声、视差~\eqref{eq:parallax-bound}与弱支撑~\eqref{eq:gm-bound}，它是必要条件而非充分条件。
+
+\emph{条件~3：帧间足够接近以便匹配。}稀疏跟踪器只能在搜索半径 $r_{\max}$ 内找到对应点，因此每一步须满足 $v_{\mathrm{cam}}/f_s<r_{\max}$。这是唯一能通过提高帧率来弥补的条件。在 1~fps 下，快速平移违反条件~3，缓慢运动违反条件~2，且没有可供串联的中间帧。由此产生两种情形。
+
+%------------------------------------------------------------------------------
+\subsection{情形 I：视频帧率下的链式单应变换（MAF-Track）}\label{sec:method-track}
+%------------------------------------------------------------------------------
+
+\emph{问题。}在快速平移时，跨越 1~s 的单个单应变换会丢失对应点（条件~3）。视频帧率下的稠密深度光流能保持对应关系，但需要 GPU。
+
+\emph{思路。}MAF-Track 将时间间隔拆分为若干短步。例如，300~px/s 的平移在 20~Hz 下每步仅使图像移动 15~px，处于经典稀疏跟踪器的能力范围内。它在 CPU 上为每一步估计一个门控单应变换并将其串联，从而可在第一帧的组织坐标系中表示器械轨迹。
+
+\emph{细节。}在每一步 $s$：(1)~用腐蚀后的圆形孔径 $\Om$ 去除静态的图像边缘。(2)~在 $\Om$ 内用金字塔 Lucas--Kanade~\cite{lucas1981} 跟踪 Shi--Tomasi 角点，并用 RANSAC~\cite{fischler1981} 以 3-px 阈值拟合 8-DOF 单应矩阵。(3)~若拟合结果 $\hat{H}_s$ 至少有 20 个内点且内点率高于 0.30，则接受之；否则令 $\hat{H}_s=I_3$。该门控用于防范~\eqref{eq:gm-bound}所描述的弱支撑。(4)~将接受的各步串联为 $\hat{H}_{t\leftarrow 0}=\hat{H}_t\cdots\hat{H}_1$ 并求逆：
+\begin{equation}\label{eq:inv-chain}
+  \hat{H}_{0\leftarrow t} = (\hat{H}_{t\leftarrow 0})^{-1} = \hat{H}_1^{-1}\hat{H}_2^{-1}\cdots\hat{H}_t^{-1}.
+\end{equation}
+(5)~将齐次坐标为 $\tilde{u}_t^{\mathrm{cam}}$ 的器械点 $u_t^{\mathrm{cam}}\in\Om$ 映射到组织坐标系：
+\begin{equation}\label{eq:traj-comp}
+  \hat{u}_t^{\mathrm{tis}} = \pi\!\left(\hat{H}_{0\leftarrow t}\,\tilde{u}_t^{\mathrm{cam}}\right).
+\end{equation}
+
+\emph{误差增长。}设 $H_{0\leftarrow t}$ 为真实链，$u_t^{\mathrm{tis}}=\pi(H_{0\leftarrow t}\tilde{u}_t^{\mathrm{cam}})$。归一化 $(H)_{33}=1$，令 $R_{\Om}$ 为 $\Om$ 及稳定后区域上像素半径的上界，并设两个映射后向量的第三个坐标均不小于 $\underline{\lambda}_0>0$。在此凸集上 $\pi$ 是 Lipschitz 连续的，常数为 $L_\pi=\underline{\lambda}_0^{-1}\sqrt{1+R_{\Om}^2}$，因此记 $\|\cdot\|_F$ 为 Frobenius 范数，有
+\begin{equation}\label{eq:traj-bound}
+  \|\hat{u}_t^{\mathrm{tis}} - u_t^{\mathrm{tis}}\|_2 \le L_\pi\,\|\hat{H}_{0\leftarrow t} - H_{0\leftarrow t}\|_F\,\|\tilde{u}_t^{\mathrm{cam}}\|_2 .
+\end{equation}
+在一阶近似下，轨迹误差是各步残差之和 $\sum_{s=1}^t J_s\boldsymbol{\epsilon}_s$，对于小步长，链雅可比矩阵满足 $\|J_s\|\approx1$。大小为 $\sigma_{\mathrm{step}}$（均方根）的独立零均值残差累加后约为 $\sqrt{t}\,\sigma_{\mathrm{step}}$，而未补偿误差按 $t\,v_{\mathrm{cam}}/f_s$ 增长。因此串联在快速运动中收益最大。当相机停留在漂移组织上方时，\eqref{eq:vel-dom} 不成立，每一步都会在同一方向上引入约 $v_{\mathrm{tis}}/f_s$ 的偏差。此时误差线性增长，因此我们预期串联在平稳时段会产生漂移。
+
+%------------------------------------------------------------------------------
+\subsection{情形 II，阶段 1：融合以不同方式出错的编码器}\label{sec:method-rec}
+%------------------------------------------------------------------------------
+
+\emph{问题。}在 1~fps 下，相机运动保留在图像中，单个编码器会因此产生系统性错误（M1）。若将 1-fps 光流作为第二输入，则会引入第~\ref{sec:method-problem}~节所述的变换误差以及捷径 M2。
+
+\emph{思路。}我们不使用光流。每一帧由具有不同归纳偏置的网络编码，即残差 CNN、大核 CNN 和窗口 Transformer，并以在验证视频上拟合的权重对其概率加权平均。平均的收益取决于各编码器错误的差异程度，下面对此加以精确表述。
+
+\emph{编码器。}编码器为 ResNet-50~\cite{he2016}（23.78M 参数，2048 维嵌入）、ConvNeXt-T~\cite{liu2022convnext}（27.92M，768 维）和 Swin-T~\cite{liu2021swin}（27.62M，768 维）。MAF-Lite（\texttt{M2}）使用后两者；MAF（\texttt{M3}）使用全部三者；MAF-Full（\texttt{M5}）使用三个 ResNet-50 随机种子及另外两者。MAF-B（\texttt{M2B}）以 ConvNeXt-B（87.70M，1024 维）和 Swin-B（86.88M，1024 维）替代 Tiny 组合，MAF-XL（\texttt{M7}）则将三个 \texttt{M5} 网络族的等权平均作为一路，与这两者融合。编码器 $k\in\{1,\dots,M\}$ 具有四个线性头，其 logit 为 $\ell_t^{(k,\tau)}\in\mathbb{R}^{C_\tau}$，概率为 $p_t^{(k,\tau)}=\sigma_{\mathrm{sig}}(\ell_t^{(k,\tau)})$，其中 $\sigma_{\mathrm{sig}}(z)=(1+e^{-z})^{-1}$，任务 $\tau\in\{I,V,T,\mathrm{IVT}\}$ 分别有 $C_\tau=6$、10、15 和 100 类。每个编码器在训练帧 $\mathcal{T}$ 上以二元交叉熵单独训练，标签为 $y_{t,c}^{(\tau)}\in\{0,1\}$：
+\begin{equation}\label{eq:bce}
+\begin{aligned}
+  \mathcal{L}_{\mathrm{BCE}}^{(k)} = -\frac{1}{|\mathcal{T}|}\sum_{t\in\mathcal{T}}\sum_{\tau}\frac{1}{C_\tau}\sum_{c=1}^{C_\tau}\Bigl[&y_{t,c}^{(\tau)}\log p_{t,c}^{(k,\tau)} \\
+  &+ (1{-}y_{t,c}^{(\tau)})\log(1{-}p_{t,c}^{(k,\tau)})\Bigr].
+\end{aligned}
+\end{equation}
+
+\emph{融合。}对某一任务的某一类（省略下标），融合概率为
+\begin{equation}\label{eq:fusion}
+  p_t^{(\mathbf{w})} = \sum_{k=1}^{M} w_k\,p_t^{(k)}, \qquad \mathbf{w}\in\Delta^{M-1},
+\end{equation}
+其中单纯形 $\Delta^{M-1}$ 包含所有满足 $w_k\ge0$ 且 $\sum_k w_k=1$ 的 $\mathbf{w}$。每个任务有一个权重向量，在验证视频上拟合。logit 融合值 $\sigma_{\mathrm{sig}}(\sum_k w_k\ell_t^{(k)})$ 保留供校准阶段使用。
+
+\emph{平均何时有益？}令 $\eta_t^{(k)}=p_t^{(k)}-y_t$ 为编码器 $k$ 的残差，$m_t$ 为第 $t$ 帧的运动（其光流幅值中位数，仅用于分析）。记 $\sigma_k^2(m)=\E[(\eta_t^{(k)})^2\mid m_t{=}m]>0$ 为运动 $m$ 下的均方误差（MSE），$\Sigma_{kl}(m)=\E[\eta_t^{(k)}\eta_t^{(l)}\mid m_t{=}m]=\rho_{kl}(m)\sigma_k(m)\sigma_l(m)$，其中 $\rho_{kl}$ 为非中心化相关系数，因为残差不一定是零均值的。融合分数的 MSE 为 $\sigma_{\mathbf{w}}^2(m)=\mathbf{w}^\top\Sigma(m)\mathbf{w}$。将编码器排序，使 $\sigma_1$ 最小。
+
+\emph{命题~2（融合增益）。}若对某个 $k$ 有 $\rho_{1k}(m)<\sigma_1(m)/\sigma_k(m)$，则 $m$ 处的最优权重给出的 MSE 严格低于任一单个编码器。若所有编码器的 MSE 均为 $\bar\sigma^2$、平均两两相关系数为 $\bar\rho$，则均匀平均给出
+\begin{equation}\label{eq:ens-var}
+  \sigma_{\mathrm{avg}}^2 = \bar\sigma^2\Bigl(\tfrac{1}{M}+\tfrac{M-1}{M}\bar\rho\Bigr).
+\end{equation}
+\emph{证明。}将权重 $\epsilon$ 从编码器 1 移至 $k$，在 $\epsilon=0$ 处 MSE 的变化率为 $2(\rho_{1k}\sigma_1\sigma_k-\sigma_1^2)<0$。令 $w_k=1/M$ 展开 $\mathbf{w}^\top\Sigma\mathbf{w}$ 即得~\eqref{eq:ens-var}。$\square$
+
+同一网络的第二个随机种子基本重复其错误（$\rho$ 接近 1），而另一网络族重复的错误较少。该命题针对的是 MSE 而非 AP，因此第~\ref{sec:e9}~节同时测量相关系数与 AP。
+
+%------------------------------------------------------------------------------
+\subsection{情形 II，阶段 2：标签随运动变化时的滤波}\label{sec:method-filter}
+%------------------------------------------------------------------------------
+
+\emph{问题。}逐帧分数在相机扫视时会闪烁，因此必须在时间上平滑。学习型序列模型在此能学到的东西很少：编码器几乎拟合了其训练视频（0.965--0.999 AP），训练分数中残留的真实错误很少。运动折减平滑还有另一缺陷：它在快速运动帧上减慢滤波器，而器械恰恰在这些帧中进出视野。
+
+\emph{思路。}我们将滤波器增益视为两种误差之间的权衡：帧噪声要求低增益，标签变化要求高增益。推导表明了随着运动增大应以哪一方为主。MAF 随后采用与该结论相符的最简单滤波器，即在验证视频上调定的常数增益，测试时无需光流。
+
+\emph{滤波器。}所有因果滤波器的形式为
+\begin{equation}\label{eq:ema}
+  q_t = (1-a_t)\,q_{t-1} + a_t\,p_t^{(\mathbf{w})}, \qquad q_0 = p_0^{(\mathbf{w})}.
+\end{equation}
+在线 MAF 使用常数增益 $a_t=a\in(0,1]$（EMA）。两种依赖运动的增益用作实验检验。折减增益遵循常见建议~\cite{bai2025inffus,zhang2026inffus}，
+\begin{equation}\label{eq:mema}
+  a_t = \frac{a}{1+(m_t/m_0)^2},
+\end{equation}
+其中运动尺度 $m_0>0$。提升增益则相反：$a_t=\min(1,a+\Delta a\,\ind{m_t>m_{\mathrm{hi}}})$，其中 $\Delta a=0.25$，阈值 $m_{\mathrm{hi}}$ 在验证视频上选取；第~\ref{sec:e9}~节中也使用其平滑形式 $a+\Delta a\,(m_t/m_{\mathrm{hi}})^2/(1+(m_t/m_{\mathrm{hi}})^2)$。
+
+\emph{最优增益。}令 $e_t=p_t^{(\mathbf{w})}-y_t$ 为帧误差，其条件 MSE 为 $\sigma_{\mathbf{w}}^2(m)$；令 $V_{t-1}(m)=\E[(q_{t-1}-y_{t-1})^2\mid m_t{=}m]$ 为前一滤波状态的 MSE；并令
+\begin{equation}\label{eq:hazard}
+  \delta^2(m)=\E[(y_t-y_{t-1})^2\mid m_t{=}m]=\Pr(y_t\neq y_{t-1}\mid m_t{=}m)
+\end{equation}
+为标签变化风险（hazard）；由于 $y_t\in\{0,1\}$，两个表达式相等。滤波误差为 $q_t-y_t=(1-a_t)[(q_{t-1}-y_{t-1})-(y_t-y_{t-1})]+a_te_t$。
+
+\emph{假设~A。}给定 $m_t=m$，三项 $e_t$、$q_{t-1}-y_{t-1}$ 与 $y_t-y_{t-1}$ 两两正交，即任意两项乘积的期望为零。
+
+\emph{命题~3（风险--噪声增益）。}在假设~A 下，一步后的 MSE 为 $J(a_t;m)=(1-a_t)^2(V_{t-1}+\delta^2)+a_t^2\sigma_{\mathbf{w}}^2$。它关于 $a_t$ 严格凸，极小点为
+\begin{equation}\label{eq:optgain}
+  a_t^*(m) = \frac{V_{t-1}(m)+\delta^2(m)}{V_{t-1}(m)+\delta^2(m)+\sigma_{\mathbf{w}}^2(m)},
+\end{equation}
+任何其他增益带来的额外代价为
+\begin{equation}\label{eq:excess-mse}
+  J(a_t;m) - J(a_t^*;m) = \bigl(V_{t-1}+\delta^2+\sigma_{\mathbf{w}}^2\bigr)(a_t - a_t^*)^2.
+\end{equation}
+\emph{证明。}对滤波误差取平方并求期望，假设~A 消去所有交叉项，剩下 $J$。令 $\partial J/\partial a_t=0$ 得~\eqref{eq:optgain}，配方得~\eqref{eq:excess-mse}。$\square$
+
+只有当噪声 $\sigma_{\mathbf{w}}^2(m)$ 的增长快于 $V_{t-1}(m)+\delta^2(m)$ 时，最优增益才随运动下降。若风险使该和的增长快于噪声，最优增益反而随运动\emph{上升}，而~\eqref{eq:mema}会将其推向错误方向。第~\ref{sec:e8}~节测量了这三个量。过渡帧也更难分类，因此假设~A 在真实视频中只近似成立，\eqref{eq:optgain} 只用于指示增益的变化方向，而非给出调定值。
+
+\emph{离线滤波器。}因果 EMA 平均滞后 $(1-a)/a$ 帧。当整段视频可用时，我们通过对前向与后向两遍结果取平均来消除滞后（双向 EMA）：
+\begin{equation}\label{eq:biema}
+  q_t^{\mathrm{bi}}(a) = \tfrac{1}{2}\bigl(q_t^{\mathrm{fwd}}(a) + q_t^{\mathrm{bwd}}(a)\bigr),
+\end{equation}
+其中 $q^{\mathrm{fwd}}$ 为常数增益下的~\eqref{eq:ema}，$q_t^{\mathrm{bwd}}=(1-a)q_{t+1}^{\mathrm{bwd}}+a\,p_t^{(\mathbf{w})}$ 从最后一帧开始。远离视频两端时，其冲激响应为偶函数，$h_0^{\mathrm{bi}}=a$，且当 $|s|\ge1$ 时 $h_s^{\mathrm{bi}}=\frac{a}{2}(1-a)^{|s|}$，因此具有单位增益和零相位。
+
+\emph{命题~4（噪声方差）。}对于方差为 $\sigma^2$ 的独立同分布帧误差，在远离视频两端处，
+\begin{equation}\label{eq:biema-var}
+  \mathrm{Var}\Bigl(\sum_{s} h_s^{\mathrm{bi}} e_{t-s}\Bigr) = \sigma^2\,\frac{a(1+2a-a^2)}{2(2-a)} < \sigma^2\,\frac{a}{2-a}
+\end{equation}
+对 $a<1$ 成立，其中右端为因果 EMA 的方差。
+
+\emph{证明。}方差为 $\sigma^2\sum_s (h_s^{\mathrm{bi}})^2=\sigma^2\bigl[a^2+\tfrac{a(1-a)^2}{2(2-a)}\bigr]$，等于左端；它比右端小 $\sigma^2 a(1-a)^2/(2(2-a))>0$。$\square$
+
+因此，在相同增益下，双向 EMA 既消除了滞后又降低了噪声；真实误差在时间上相关，故实际降幅较小。为同时跟踪长时阶段与短时动作，MAF-Full~MS 混合了一个慢速与一个快速双向 EMA，
+\begin{equation}\label{eq:ms-biema}
+  q_t^{\mathrm{ms}} = \beta_{\mathrm{ms}}\,q_t^{\mathrm{bi}}(a_{\mathrm{slow}}) + (1-\beta_{\mathrm{ms}})\,q_t^{\mathrm{bi}}(a_{\mathrm{fast}}),
+\end{equation}
+其中 $0<a_{\mathrm{slow}}<a_{\mathrm{fast}}<1$ 与 $\beta_{\mathrm{ms}}\in[0,1]$ 在验证视频上调定。
+
+%------------------------------------------------------------------------------
+\subsection{情形 II，阶段 3：由组成部分校准三元组}\label{sec:method-hcal}
+%------------------------------------------------------------------------------
+
+\emph{问题。}100 个三元组类别中多数是稀有类，因此直接的三元组头较弱。器械、动作和目标头每类所见的正样本多得多，也更可靠，但扁平的三元组分数忽略了它们。
+
+\emph{思路。}层次校准（\texttt{hCal}）以加权几何平均将直接的三元组证据与三个组成部分的分数结合起来。这样，只有组成部分得分高时，三元组才会得分高。
+
+\emph{细节。}三元组 $j$ 由器械 $i(j)$、动作 $v(j)$ 和目标 $r(j)$ 组成。令 $q_{t,i(j)}^{I}$、$q_{t,v(j)}^{V}$、$q_{t,r(j)}^{T}$ 和 $q_{t,j}^{\mathrm{IVT}}$ 为滤波后的概率，$q_{t,j}^{\mathrm{IVT,log}}$ 为融合三元组 logit 经同一滤波器后的 sigmoid 值。校准分数为
+\begin{equation}\label{eq:hcal}
+\begin{aligned}
+  s_{t,j}^{\mathrm{hcal}} = \mu_j &\bigl(\zeta q_{t,j}^{\mathrm{IVT}}+(1{-}\zeta)q_{t,j}^{\mathrm{IVT,log}}\bigr)^{g_0} \\
+  &\times\Bigl[\bigl(q_{t,i(j)}^{I}\bigr)^{\omega_I}\!\bigl(q_{t,v(j)}^{V}\bigr)^{\omega_V}\!\bigl(q_{t,r(j)}^{T}\bigr)^{\omega_T}\Bigr]^{1-g_0}\!,
+\end{aligned}
+\end{equation}
+其中 $\zeta,g_0\in[0,1]$ 与 $(\omega_I,\omega_V,\omega_T)\in\Delta^2$ 在验证视频上调定。对于训练划分中从未出现的三元组，因子 $\mu_j$ 取 0.5，否则取 1。作为每类的常数，它不改变类别 $j$ 的 AP；它仅在三元组之间相互比较时起作用，如下文的配对分数。可选变体 \textbf{+RTAD} 混入一个小型图注意力网络（关系三元组注意力解码器）的输出 $s_{t,j}^{\mathrm{RTAD}}$，在该网络中共享某一组成部分的三元组互为邻居：
+\begin{equation}\label{eq:rtad-blend}
+  s_{t,j}^{\mathrm{blend}} = (1-\beta_{\mathrm{rtad}})\,s_{t,j}^{\mathrm{hcal}} + \beta_{\mathrm{rtad}}\,s_{t,j}^{\mathrm{RTAD}}, \quad \beta_{\mathrm{rtad}}\in[0,1].
+\end{equation}
+器械--动作配对（$IV$）的分数为包含该配对的所有三元组上 $s_{t,j}$ 的最大值，器械--目标配对（$IT$）同理。

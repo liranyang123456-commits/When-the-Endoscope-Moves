@@ -1,0 +1,111 @@
+%==============================================================================
+\section{实验}\label{sec:experiments}
+%==============================================================================
+
+实验按标题的论证展开。E1--E4 确定\emph{解耦边界}：相机运动在何处可以去除、在何处不能。E5--E7 测量剩余运动在 1~fps 下给\emph{动作识别}带来的代价，以及运动输入是否有帮助。E8--E10 检验\emph{时间滤波}与分数融合，并将 MAF 与现有最优方法比较。下面先介绍实验环境、数据和评价指标。
+
+\subsection{实验环境与训练}\label{sec:env}
+\emph{硬件。}识别模型、光流和延迟测试在一块 NVIDIA A100-PCIE-40GB GPU 上运行，最多使用 96 个 CPU 线程和 91~GiB 内存。仿真器实验和 5-s StereoMIS 轨迹在一台配备 RTX~2080~Ti 的工作站上运行。
+
+\emph{软件。}A100 节点使用 Ubuntu、Python~3.10.12、PyTorch~2.6.0（CUDA~12.4）、\texttt{torchvision}~0.21.0、OpenCV~4.11.0、NumPy~2.2.6 和 SciPy~1.15.2；工作站使用 PyTorch~2.2.0 和 OpenCV~5.1.0（E3 使用 4.10.0）。稠密光流用 RAFT-large~\cite{teed2020raft}在 $320\times240$ 分辨率下计算（113 对/s），并用 Farneback 方法~\cite{farneback2003}作对比。
+
+\emph{训练。}ResNet-50（3 个种子）、ConvNeXt-T 和 Swin-T 以 ImageNet-1K 权重初始化，并在 5 折中的每一折上微调，共 $15+5+5=25$ 次训练。输入为 $448\times448$ 的 RGB 图像，优化器为 AdamW，学习率 $10^{-4}$，训练 5 个 epoch，损失见式~\eqref{eq:bce}。保留验证集动作 AP 最佳的检查点；若改按器械 AP 选择，器械 AP 变化 $-0.04$ 个百分点。ConvNeXt-B 和 Swin-B（10 次训练）从 ImageNet-22K 权重开始，训练 8 个 epoch（批大小 32，权重衰减 0.05，一个预热 epoch 后余弦衰减，随机缩放裁剪，$\pm10^\circ$ 旋转，翻转，颜色抖动，随机深度 0.3，权重 EMA 0.9995）。其检查点按 $I$、$V$、$T$ 和 IVT 的平均验证 AP 最大化来选择，该准则在第~1~折的预实验中确定，而我们当时已看到其测试结果；第~2--5~折随后原样运行。之后的所有参数（融合权重、滤波增益、运动尺度、\texttt{hCal} 指数、RTAD 权重）均在每折的 5 个验证视频上选择。没有任何参数在测试视频上选择。
+
+\subsection{数据集}\label{sec:datasets}
+没有单一数据集能同时提供三元组标注、相机位姿和精确的刚性掩码，因此我们结合三种数据来源（表~\ref{tab:datasets}）。
+
+\begin{table*}[!t]
+\centering
+\caption{数据集、规模、标注及其在 E1--E10 中的用途。}
+\label{tab:datasets}
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{3.0pt}
+\scriptsize
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{3.7cm}}
+\toprule
+数据集 & 内容与标注 & 使用规模 & 用途\\
+\midrule
+CholecT50 / CholecT45~\cite{rendezvous2022,nwoye2022splits} &
+人体腹腔镜胆囊切除术，1~fps；6 类器械、10 类动作、15 类目标、100 类三元组 &
+50 个视频（CholecT45 为其中 45 个视频的子集），100{,}863 帧，100{,}801 个 1-s 帧对；官方 5 折（CholecT50 上训练/验证/测试为 35/5/10 个视频） &
+运动统计（E1）；识别、审查、融合及与现有最优方法比较（E5--E10）\\
+\midrule
+StereoMIS~\cite{hayoz2023stereomis} &
+活体猪 da~Vinci~Xi 立体视频，26--60~fps，$1280\times1024$；6-DoF 相机运动学，二值器械掩码 &
+来自 3 头动物的 10 段同步序列：4 种间隔下的 3{,}096 个帧对，774 条 20-Hz 的 1-s 链，180 个 5-s 窗口（63 个含器械） &
+带真值的真实相机与器械轨迹（E2）\\
+\midrule
+Simulator~v3 / SimTraj-Bench（本文） &
+基于 StereoMIS 组织渲染的 2.5-D 场景；精确静止集 $\Rset$、相机变换、器械轨迹、6 种器械动作 &
+3 种组织抖动水平下各 3{,}072 个帧对，另有 6{,}144 个视差对照；每种相机策略 12{,}000/3{,}000 个训练/测试帧对；900 个 20 帧的轨迹片段（每仿真秒 4 帧）；每种策略和水平 180/90 个训练/测试片段（5 次抽样） &
+刚性支撑区域（E3）；策略偏移与六类动作识别（E4）\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\emph{CholecT50 和 CholecT45} 是三元组识别的标准临床基准。我们使用官方 5 折划分~\cite{nwoye2022splits}。在运动统计中，帧被缩放到 480~px 高，并用腐蚀后的视场孔径 $\Om$ 掩码。RAFT 给出每个 1-s 帧对的光流幅值中位数 $m_t$；剔除 12 次分辨率跳变和没有有效内部区域的帧对后，剩余 97{,}766 个帧对。
+
+\emph{StereoMIS} 提供真实的相机运动。相机光流 $F_{\mathrm{cam}}$ 由运动学数据和立体深度计算。由于运动学与视频并非完全同步，我们估计每段序列的时钟偏移并做光度检验；一段序列（\texttt{P2\_6}）和另一段序列（\texttt{P2\_7}）的前 90~s 未通过检验，在计算任何误差之前即被排除（补充材料第~S-I~节）。每个单应误差均为 20 次 RANSAC 抽样的平均值。
+
+\emph{Simulator~v3 和 SimTraj-Bench} 由本文构建。带关节的器械在取自 StereoMIS 的组织上执行六种动作之一（\texttt{sweep}、\texttt{grasp-cycle}、\texttt{pull}、\texttt{dissect-oscillate}、\texttt{insert}、\texttt{withdraw}），训练背景来自一头动物，测试背景来自另外两头。相机步长服从对数正态分布，其水平 $L1$--$L3$ 对应 CholecT50 中视野内有器械时运动的第 25、50 和 75 百分位（在 480-px 高度下为 13.8、24.6 和 45.8~px/s）。仿真器可控制静止比例 $\alpha$、组织抖动、器械视差以及相机策略（与器械\emph{无关}、\emph{跟随}器械或与器械\emph{反向}运动）。
+
+\subsection{评价指标与统计检验}\label{sec:metrics}
+表~\ref{tab:metrics}列出了各项指标及其含义。器械 AP（$\mathrm{AP}_I$）是主要识别指标；动作、目标、二元组和三元组 AP 为次要指标。除标注为合并计算（pooled）的结果外，所有识别结果均采用 \texttt{ivtmetrics} 的官方按视频平均的 AP。相机与轨迹估计用技能分数（skill）评价，即其消除的未补偿误差所占比例：
+\begin{equation}\label{eq:skill}
+  \mathrm{Skill}(\hat{H}) = 1 - \mathrm{err}(\hat{H})/\mathrm{err}(I_3).
+\end{equation}
+被拒绝的拟合按不补偿（$\hat H=I_3$）计，因此失败不会被掩盖。
+
+\begin{table}[!t]
+\centering
+\caption{评价指标及其含义。}
+\label{tab:metrics}
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{2.8pt}
+\scriptsize
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.05cm}>{\raggedright\arraybackslash}p{4.85cm}>{\raggedright\arraybackslash}p{0.95cm}}
+\toprule
+指标 & 含义 & 使用于\\
+\midrule
+按视频平均的 AP（\%）$\uparrow$ & 按类别和视频计算精确率--召回率曲线下面积，先对视频平均，再对类别平均（$I$、$V$、$T$、$IV$、$IT$、$IVT$）~\cite{nwoye2022splits} & E5--E10\\
+合并 AP $\uparrow$ & 在全部测试帧上合并计算的同一面积 & E5, E7\\
+ROC-AUC $\uparrow$ & 排序质量，与类别频率无关 & E5\\
+Brier, ECE $\downarrow$ & 概率的平方误差；置信度与准确率之差（15 个分箱） & E9\\
+一致区域占比 $c_\tau$ & 视野中与某一单应变换相差在 $\tau$~px 以内的比例 & E1, E2\\
+静止比例 $\alpha$ & 视野中真实刚性区域的比例，式~\eqref{eq:staticset} & E3\\
+技能分数 $\uparrow$ & 被消除的运动误差比例，式~\eqref{eq:skill}；1：完美，0：无增益，$<0$：有害 & E2--E4\\
+ATE, FDE（px）$\downarrow$ & 与真实轨迹的平均距离和终点距离 & E2, E4\\
+动作准确率（\%）$\uparrow$ & 20 帧片段上的六类准确率（随机水平：16.7） & E4\\
+风险 $\delta^2(m)$ & 1~s 内标签发生变化的概率，式~\eqref{eq:hazard} & E8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+同一台手术的帧彼此相关，因此我们从不把它们当作独立样本。折级对比使用双侧配对 $t$ 检验（$n=5$），视频级对比使用符号翻转置换检验（$n=50$，$2\times10^4$ 次抽样），置信区间（CI，95\%）由对视频的自助法（bootstrap）得到。在 E7 中，一条运动融合路线只有同时满足以下条件才算通过：器械 AP 相对其对照的提升达到 $p<0.05$，至少在五折中的四折上胜出，在各视频上符号一致，并且超过仅用外观的模型。
+
+\subsection{对比的 MAF 变体}\label{sec:roadmap}
+表~\ref{tab:ours_guide}列出了各识别变体及其规模和实测速度。\texttt{M3} 用于等模型数的对比，\texttt{M5} 用于消融实验。\texttt{M2B} 将 \texttt{M2} 的 Tiny 编码器替换为 Base 编码器，\texttt{M7} 则在 \texttt{M5} 的基础上加入这些 Base 编码器。所有变体均参与与现有最优方法的比较。
+
+\begin{table}[!t]
+\centering
+\caption{用于 1-fps 识别的 MAF 变体。FPS：编码器顺序运行，批大小 1，\texttt{bf16}，Channels-Last，$448^2$，单块 A100，全部在同一会话中测得。R：ResNet-50；C：ConvNeXt-T；S：Swin-T；CB、SB：ConvNeXt-B、Swin-B。}
+\label{tab:ours_guide}
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{1.6pt}
+\scriptsize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llccl}
+\toprule
+变体 & 编码器 & 参数量 & FPS & 滤波与校准\\
+\midrule
+MAF-Lite (\texttt{M2}) & C+S & 55.5M & \textbf{54.3} & EMA 或双向 EMA，\texttt{hCal}\\
+MAF (\texttt{M3}) & R+C+S & 79.3M & 40.2 & EMA 或双向 EMA，\texttt{hCal}\\
+MAF-Full (\texttt{M5}) & 3R+C+S & 126.9M & 26.4 & EMA 或双向 EMA，\texttt{hCal}\\
+MAF-Full MS (\texttt{M5s}) & 3R+C+S & 126.9M & 26.4 & 2 尺度双向 EMA \eqref{eq:ms-biema}，\texttt{hCal}\\
+MAF-Full+RTAD (\texttt{M5+R}) & 3R+C+S & 126.9M & $\sim$26.3 & \texttt{M5}，RTAD 融合 \eqref{eq:rtad-blend}\\
+MAF-B (\texttt{M2B}) & CB+SB & 174.6M & 30.7 & EMA 或双向 EMA，\texttt{hCal}\\
+MAF-XL (\texttt{M7}) & \texttt{M5}+CB+SB & 301.5M & 14.2 & 同 \texttt{M2B}，3 路\\
+\bottomrule
+\end{tabular}}
+
+\end{table}

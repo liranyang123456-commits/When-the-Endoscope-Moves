@@ -1,0 +1,44 @@
+%==============================================================================
+\section{引言}\label{sec:intro}
+%==============================================================================
+
+在CholecT50 数据集的一例胆囊切除术中，术者用剪刀切割后将其撤出，七秒后再次送入（图~\ref{fig:qualitative}）。器械交换期间腹腔镜在移动：视野扫过腹腔，器械从图像的圆形边缘滑过，组织还随患者呼吸不断移位。在这 45~s 内，标准的单帧网络仅在 62\% 的帧上正确识别出剪刀。这一失败影响很大，因为手术流程分析、技能评估和决策支持显示都始于同一个问题：当前视野中有哪些器械~\cite{twinanda2017endonet,li2025stsanet}？该问题的答案还用于 \texttt{<instrument, verb, target>} 动作三元组的识别~\cite{cholectriplet2021,rendezvous2022}和器械运动分析~\cite{jin2018tool}。
+
+这类时刻很容易被忽略，因为基准测试把平稳的解剖操作与快速的相机扫视合在一起，只报告一个平均精度（AP）~\cite{rendezvous2022,nwoye2022splits}。若按表观运动对 CholecT50 测试帧排序，三种标准编码器在运动最快的五分之一帧上的器械 AP 比最平稳的五分之一低 8.5--10.0 个百分点（pp）。本文提出两个问题：\emph{内窥镜运动时出了什么问题？什么方法能加以修复？}
+
+常用的补救办法有两种。第一种是去除相机运动：在帧间拟合背景单应变换或位姿变换~\cite{huber2023,remote2025}，将其从光流中减去~\cite{wang2013idt}，再把剩余部分输入识别器~\cite{bian2023,surgtap2026}。第二种是降低对快速运动帧的信任，在时间融合中减小其权重~\cite{bai2025inffus,zhang2026inffus}。两者都依赖一个可以检验的假设。
+
+第一种办法假设相邻帧能够匹配，且视野的大部分是刚性的。公开的三元组基准每秒只提供一帧。在这段时间内，CholecT50 上的图像位移中位数在帧高 480~px 时为 25.7~px，标准的基于特征的单应估计在 61.3\% 的帧对上被拒绝。即使镜头静止，猪手术录像中的器官每秒漂移的中位数也达 6.3~px，且漂移足够一致，容易被误认为相机运动。第二种办法假设快速运动帧主要是噪声帧。然而实际上，镜头常常\emph{恰在}更换器械时移动。从 CholecT50 最平稳到最快的五分之一，一秒内有器械进入或离开的概率上升 $5.32\times$，而单帧预测的平方误差仅上升 1.48--1.64$\times$。因此，在快速运动帧上反应更慢的滤波器，恰恰在标签变化时反应迟缓。
+
+这些观察提示应按采样率进行划分（图~\ref{fig:framework}），我们据此提出\textbf{运动感知融合（MAF）}。在\textbf{情形~I}中，可获得 20~Hz 及以上的原始视频。每一步位移足够小，可以跟踪，因此 \textbf{MAF-Track} 在 CPU 上链接门控的单应变换，并在稳定后的组织坐标系中表示相机与器械的轨迹。在\textbf{情形~II}中，只有 1-fps 的帧，帧间变换不可靠。此时 MAF 不使用光流。它融合来自不同家族、错误模式各异的编码器分数，用恒定增益（在线）或零相位滤波器（离线）进行滤波，并用更可靠的分量分数校准三元组分数。我们报告三种采用 Tiny 编码器的变体：\textbf{MAF-Lite}（两个编码器，54.3~FPS）、\textbf{MAF}（三个，40.2~FPS）和 \textbf{MAF-Full}（五个检查点，26.4~FPS），以及两种采用 Base 编码器的变体：\textbf{MAF-B}（30.7~FPS）和 \textbf{MAF-XL}（14.2~FPS）。
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_framework.pdf}
+\caption{运动感知融合（MAF）概览，基于真实帧和实测数据绘制。\textbf{1}~证据：StereoMIS（器械掩码为青色）、Simulator~v3/SimTraj-Bench（精确静止集 $\Rset$ 为绿色）以及 1-fps 的 CholecT50/T45。\textbf{2A}~在视频帧率下，帧对混合了相机变换、器官漂移和器械运动，MAF-Track 链接单应变换；拼接图是其在一段 5-s StereoMIS 片段（\texttt{P2\_1}）上的输出，并给出相机轨迹和三个帧轮廓。有效变换率针对相机运动 $\ge$2~px 的帧对。\textbf{2B}~在 1~fps 下，器械更换频率从 Q1（平稳）到 Q5（快速）增加 $5.32\times$，因此 MAF 融合并滤波来自不同家族编码器的分数。\textbf{3}~输出：5-s 轨迹误差的降低、一帧选定的高运动帧（\texttt{VID25}）上的分数，以及最佳在线/离线器械 AP。}
+\label{fig:framework}
+\end{figure*}
+
+本文的贡献按摘要顺序如下。
+\begin{enumerate}
+\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
+  \item \textbf{关于何时能去除相机运动、滤波器应如何响应相机运动的理论}（第~\ref{sec:method-problem}、\ref{sec:method-track}、\ref{sec:method-filter}~节）。我们把相机引起的光流分解为单应项和视差项，并给出后者的界。随后证明：只有刚性区域足够大且分布良好时，单应变换才能恢复相机运动；当漂移器官主导拟合时，还要求相机运动快于器官。两个条件都与帧率无关，帧率只通过跟踪器的搜索半径起作用。最后，我们推导因果分数滤波器的误差最优增益，并证明当标签变化比帧噪声增长更快时，增益必须随运动\emph{增大}。
+  \item \textbf{MAF-Track 与具有精确真值的仿真器}（第~\ref{sec:method-track}、\ref{sec:e2}--\ref{sec:e4}~节）。MAF-Track 既不需要 GPU，也不需要深度光流。在机器人 StereoMIS 视频上，它将 5-s 相机轨迹误差和器械轨迹误差分别降低 66.5\% 和 59.0--72.8\%。Simulator~v3 和 SimTraj-Bench 提供了临床视频所缺乏的信息：精确的刚性区域、真实的器械轨迹和可控的相机策略。在 SimTraj-Bench 上，补偿将六类动作识别准确率从 39.3--54.7\% 提高到 78.1--96.9\%。
+  \item \textbf{对 1~fps 下相机运动代价的实测分析}（第~\ref{sec:e1}、\ref{sec:e5}--\ref{sec:e7}~节）。我们在 100{,}801 个 CholecT50 帧对上测量运动，并测量 25 个训练好的识别器的性能损失。匹配对照表明，该损失中只有约 7\% 来自曝光模糊。随后我们在 1~fps 下测试了六种加入运动信息的方式，每种都与等容量对照比较。没有一种有帮助，其中一种使器械 AP 降低 11.8~pp。
+  \item \textbf{面向 1-fps 识别的无光流融合}（第~\ref{sec:method-rec}--\ref{sec:method-hcal}、\ref{sec:e8}--\ref{sec:e10}~节）。在模型数均为三个时，混合编码器家族在全部五折上都优于三个 ResNet-50 种子（$p\le 0.031$）。在相同的编码器输出上，MAF 的三元组 AP 比五种训练好的时间或图解码器中的最佳者高 2.9--5.4~pp。采用 Base 编码器和相同流程时，MAF 在 CholecT50/CholecT45 官方折上的器械 AP 在所有对比方法中最高，在线为 96.2\%/96.3\%，离线为 96.6\%/96.8\%，并在 24 个列表数值中的 23 个上领先。第~\ref{sec:e10}~节报告唯一的例外和两篇预印本。
+\end{enumerate}
+
+第~\ref{sec:related}~节回顾相关工作，第~\ref{sec:method}~节阐述方法，第~\ref{sec:experiments}~节报告十项实验。第~\ref{sec:discussion}~节和第~\ref{sec:conclusion}~节讨论结果并总结全文。扩展表格和一段带解说的视频见补充材料。
+
+%==============================================================================
+\section{相关工作}\label{sec:related}
+%==============================================================================
+
+\subsection{手术器械与动作三元组识别}
+早期深度模型在 Cholec80 上联合识别器械与手术阶段~\cite{twinanda2017endonet}，或按区域检测器械~\cite{jin2018tool}。Nwoye~\emph{等}~\cite{cholectriplet2021,rendezvous2022,nwoye2022splits}提出了含 100 个三元组类别的 CholecT45 和 CholecT50、Rendezvous 模型，以及官方的 5 折按视频平均 AP 评测协议。后续的单帧与时间模型采用了森林图卷积~\cite{xi2022forestgcn}、时间注意力（RiT）~\cite{rit2023}、三元组解耦（TDN）~\cite{tdn2023}、自蒸馏集成（SelfD）~\cite{selfd2023}、chain-of-look 提示~\cite{xi2023chainoflook}、多教师蒸馏（MT4MTL-KD）~\cite{mt4mtlkd2024}、尾部增强学习（TERL）~\cite{terl2024}以及课程对比 mixup（CurConMix、CurConMix+）~\cite{curconmix2025,curconmixplus2026}。另一些方法对序列或分量间关系建模：扩散解码（DiffTriplet）~\cite{difftriplet2024}、相关图~\cite{zou2025correlations}、混合专家（MoeCo）~\cite{moeco2026}、时间--关系协同推理（TRCoRSurg）~\cite{li2026trcorsurg}、多模态语言模型引导的优化（MEJO）~\cite{zhang2025mejo}，以及两篇近期预印本 SPIRIT~\cite{spirit2026} 和 STRIDE~\cite{stride2026}。相关的视频级模型涉及在线阶段识别（CMANet）~\cite{fan2026cmanet}、多任务机器人场景理解（UniSurg）~\cite{shen2026unisurg}、零样本三元组组合~\cite{hu2026czstr}、大规模手术预训练~\cite{surgmotion2026}和多中心评估~\cite{multibypass140}。这些研究把平稳与快速片段合并为一个分数，因此据我们所知，相机运动的代价以及在线与离线融合在相机运动下的表现仍未被测量。
+
+\subsection{退化视频下的多模态与时间融合}
+手术视频的融合方法聚合空间与时间特征用于阶段识别~\cite{li2025stsanet}，或使用对抗式多模态图抵御受损输入~\cite{bai2025inffus}。一篇关于低质量多模态融合的综述~\cite{zhang2026inffus}建议按可靠性估计降低退化输入的权重。当退化与标签无关时，这一建议成立。在腹腔镜手术中二者相互关联，因为相机恰在器械更换时移动。我们量化了这种关联，并推导其对最优滤波增益的影响。
+
+\subsection{内窥镜自运动估计与补偿}
+已有工作用深度单应回归~\cite{huber2023}、在 da~Vinci~Xi 录像上的立体位姿跟踪（StereoMIS）~\cite{hayoz2023stereomis}以及多模态镜头跟踪（REMOTE）~\cite{remote2025}估计腹腔镜相机运动。通用视频稳像方法拟合自适应网格~\cite{zhao2021meshstab}或借助陀螺仪~\cite{liu2022deepois}，并假设背景基本刚性，而腹腔组织不满足这一点。AutoLaparo~\cite{autolaparo2022}按片段标注相机操作，但既不提供像素级的静止信息，也不提供三元组。为将器械运动与相机运动分离，已有工作将器械与组织解耦~\cite{bian2023}，或在跟踪前减去 3-D 相机运动（SurgTAP-3D）~\cite{surgtap2026}，与通用动作识别中的相机光流抵消~\cite{wang2013idt}类似。我们补充了此类补偿成立的条件，并在 1~fps 的临床视频、26--60~Hz 的机器人视频和仿真数据上加以检验。在条件不成立时，我们转而融合多样编码器的分数~\cite{he2016,liu2022convnext,liu2021swin}。

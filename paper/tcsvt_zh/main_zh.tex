@@ -1,0 +1,110 @@
+% -----------------------------------------------------------------------------
+% Ego-Motion Decoupling Boundaries and Dual-Regime Temporal Filtering
+% for Surgical Video Action Recognition
+% Target journal: IEEE Transactions on Circuits and Systems for Video Technology
+% Single-anonymous peer review; double-column IEEEtran journal template.
+% 中文译本（供作者内部阅读）。Build: xelatex main_zh && bibtex main_zh && xelatex main_zh && xelatex main_zh
+% -----------------------------------------------------------------------------
+\documentclass[journal]{IEEEtran}
+\usepackage[UTF8,scheme=plain,fontset=windows]{ctex}
+\setmainfont{Times New Roman}
+\linespread{1.08}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage{stfloats}
+\usepackage{xurl}
+\usepackage{cite}
+\usepackage{siunitx}
+\sisetup{detect-all}
+\usepackage{microtype}
+\usepackage{flushend}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\graphicspath{{figs/}{../figs/}}
+
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{2pt}
+\setlength{\aboverulesep}{0.6pt}
+\setlength{\belowrulesep}{0.6pt}
+\setlength{\cmidrulesep}{0.4pt}
+\setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{2pt plus 1pt}
+\setlength{\belowdisplayshortskip}{3pt plus 1pt}
+\setlength{\jot}{1.5pt}
+\makeatletter
+\def\IEEEbibitemsep{0pt plus 0.5pt}
+\makeatother
+
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{6}
+\setcounter{dbltopnumber}{3}
+
+\newcommand{\Rset}{\mathcal{R}}
+\newcommand{\Om}{\Omega}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ind}[1]{\mathbf{1}\!\left[#1\right]}
+
+% fold SD in the SOTA tables (6 pt instead of \tiny)
+\newcommand{\sd}[1]{{\fontsize{6}{7}\selectfont$\pm$#1}}
+
+% 中文的自动标签名
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\refname}{参考文献}
+\renewcommand{\IEEEkeywordsname}{关键词}
+\renewcommand{\appendixname}{附录}
+\begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
+
+\title{面向手术视频动作识别的自运动解耦边界与双情形时间滤波}
+
+\author{Ranyang~Li$^{*}$,~Nan~Wei,~Zhipeng~Lin,~Xiaodong~Guo,~Wufeng~Liu,~and~Chao~Fan% <-this % stops a space
+\thanks{本工作部分得到国家自然科学基金（62402163）、虚拟现实技术与系统国家重点实验室开放课题（VRLAB2023C03）、河南工业大学高层次人才基金（2022BS076、2022BS075）、河南工业大学拓新团队培育项目（2024TXTD18）和河南工业大学青年骨干教师培育计划的资助。（通信作者：Ranyang~Li。）}% <-this % stops a space
+\thanks{Ranyang~Li、Xiaodong~Guo、Wufeng~Liu、Chao~Fan，河南工业大学人工智能与大数据学院，郑州~450001（e-mail: lry@haut.edu.cn）。}% <-this % stops a space
+\thanks{Nan~Wei，河南省人民医院（郑州大学人民医院），郑州~450003。}% <-this % stops a space
+\thanks{Zhipeng~Lin，北京航空航天大学虚拟现实技术与系统国家重点实验室，北京~100191。}% <-this % stops a space
+\thanks{本研究仅使用公开、已去标识化的临床手术视频（CholecT50/CholecT45）和公开的猪模型机器人手术序列（StereoMIS，CC~BY-NC-SA~4.0），未开展新的人体或动物实验。}% <-this % stops a space
+\thanks{本文附有作者提供的可下载补充材料，包括含扩展表格与图的 PDF 和一段带旁白的视频。本中文版为作者内部阅读用的译本，以英文版为准。}}
+
+\markboth{IEEE Transactions on Circuits and Systems for Video Technology}%
+{Li 等：自运动解耦边界与双情形时间滤波}
+
+\maketitle
+
+\begin{abstract}
+腹腔镜很少保持静止，因此每一帧视频都混合了相机运动与器械、组织的运动。现有手术视频方法通常采用两种对策：减去帧间拟合的单应变换，或在时间平滑时降低快速运动帧的权重。本文给出这两种对策各自成立的条件。我们给出单应变换残留的深度视差上界，推导单应变换能够恢复相机运动的条件，并在噪声和标签变化都随运动变化时推导时间滤波器的最优增益。分析区分出两种情形，运动感知融合（MAF）对二者分别处理。在视频帧率（$\ge$20~Hz）下，MAF-Track 在 CPU 上链接经门控的单应变换：在机器人手术视频上，它将 5~s 相机轨迹误差降低 66.5\%，将器械轨迹误差降低 59.0--72.8\%；在仿真片段上，它将六类动作识别准确率从 39.3--54.7\% 提高到 78.1--96.9\%。在临床基准的 1~fps 帧率下，快速运动使器械平均精度（AP）下降 8.5--10.0 个百分点，六种运动融合路线都无法弥补这一损失，而且器械更换的频率提高到 5.3 倍，因此减慢滤波器反而有害。此时 MAF 不使用光流：它融合多种编码器的分数，以恒定增益或零相位滤波器进行平滑，并对动作三元组进行校准。在 CholecT50/CholecT45 的官方折上，其器械 AP 在在线（96.2\%/96.3\%）和离线（96.6\%/96.8\%）两种设置下均超过所有对比方法，速度为 14.2--30.7 帧/秒，并在表中 24 项 AP 中的 23 项领先，其中包括在线三元组 AP（42.0\%/43.4\%）。
+\end{abstract}
+
+\begin{IEEEkeywords}
+手术视频分析，相机自运动，视频稳定，时间滤波，实时视频识别，手术动作三元组识别，多骨干网络分数融合。
+\end{IEEEkeywords}
+
+\input{sec1_intro}
+\input{sec2_method}
+\input{sec3_exp_setup}
+\input{sec4_exp_p12}
+\input{sec5_exp_p3}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs_tcsvt}
+
+\end{document}
