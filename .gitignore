@@ -142,3 +142,7 @@ submission/clips/
 results/s4/*
 !results/s4/s4_eval.json
 !results/s4/bench_latency_cl.json
+# S5 (robustness of the Base variants): summaries and per-fold JSON
+!results/s5/
+results/s5/*
+!results/s5/*.json

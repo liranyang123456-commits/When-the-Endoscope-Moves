@@ -543,13 +543,32 @@ def main() -> int:
     check("Cover letter speeds", f"{fps['M2B']:.1f} frames per second" in letter and f"{fps['M7']:.1f} frames per second" in letter
           and f"{fps['M5']:.1f}–{fps['M2']:.1f} frames per second" in letter)
 
+    # ---------------------------------------------------------------- Supplementary Sec. S-IV (Base robustness, S5)
+    s5 = load("s5/s5_summary.json")
+    n21 = sum(x > 0 for r in s5["C_folds_2_5"].values() for x in r["margin"])
+    says("Folds 2-5: leads on N of 24 (main)", f"on Folds~2--5 alone, MAF leads on {n21} of 24 values")
+    says("Folds 2-5: leads on N of 24 (supp.)", f"still leads the best prior 5-fold mean on {n21} of 24 values", SUPP)
+    lad, fil = s5["D_base_ladder"] if "D_base_ladder" in s5 else s5["D_base_ablation"]["ladder"], s5["D_base_ablation"]["filters"]
+    g1 = lad["online_simplex_filter"]["t50"]["ivt"] - lad["online_swinB_filter"]["t50"]["ivt"]
+    g2 = lad["online_simplex_filter_hcal"]["t50"]["ivt"] - lad["online_simplex_filter"]["t50"]["ivt"]
+    says("Ladder gains (supp.)", f"Simplex fusion adds {g1:.1f}~pp and \\texttt{{hCal}} another {g2:.1f}~pp", SUPP)
+    says("Filter Q5 transition (supp.)", f"({fil['motion_discounted_ema']['q5_trans']:.1f}\\% vs.~{fil['causal_ema']['q5_trans']:.1f}\\%", SUPP)
+    sig = sorted(k for k, r in s5["A_tests"].items() if k.endswith("_i") and r["p_vs_prior"] < 0.05)
+    check("Instrument AP significant vs prior only for MAF-XL T50 on/off and MAF-B T50 off",
+          sig == ["t50_offline_MIX3_i", "t50_offline_NEW_i", "t50_online_MIX3_i"], str(sig))
+    check("Triplet gain over M5 significant in all eight cases",
+          all(r["p_vs_m5"] < 0.05 for k, r in s5["A_tests"].items() if k.endswith("_ivt")))
+    eq = [x for r in s5["E_equal_backbone_t45"] for x in r["diff"] if x is not None]
+    says("Equal-backbone range (supp.)", f"on every reported metric, by {min(eq):.1f}--{max(eq):.1f}~pp", SUPP)
+    check("Equal-backbone: MAF-B above every Swin-B method", min(eq) > 0)
+
     # ---------------------------------------------------------------- compiled PDFs
     try:
         import pymupdf
     except ImportError:
         print("[SKIP] PDF checks: pymupdf is not installed")
     else:
-        for name, limit in (("main_tcsvt.pdf", 14), ("supplementary_tcsvt.pdf", 12)):
+        for name, limit in (("main_tcsvt.pdf", 14), ("supplementary_tcsvt.pdf", 13)):
             doc = pymupdf.open(str(P / name))
             text = "\n".join(p.get_text("text") for p in doc)
             check(f"{name} pages <= {limit}", len(doc) <= limit, f"pages={len(doc)}")
