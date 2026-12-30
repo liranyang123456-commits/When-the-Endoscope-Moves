@@ -1,0 +1,24 @@
+{
+ "median_step_px_sim": 12.314160823822021,
+ "level_scale": {
+  "1": 0.560601662356382,
+  "2": 1.0,
+  "3": 3.292687413936451,
+  "4": 8.031561173663926
+ },
+ "log_sigma": 0.888564601225654,
+ "rot_deg_per_px": 0.05055195211003857,
+ "logz_per_px": 0.001038476586184547,
+ "source": "per-pair median apparent motion (dense flow, endoscope view) on frames with an instrument in view; px converted to 240-px image height",
+ "real_share4_quantiles": {
+  "p5": 0.17755998780711568,
+  "p25": 0.3152844125973106,
+  "p50": 0.4370245139475909,
+  "p75": 0.582569759031558,
+  "p90": 0.7204204263445082,
+  "p95": 0.8014274661508705,
+  "p99": 0.9228263377166199,
+  "mean": 0.4562071055915058,
+  "n": 89696
+ }
+}

@@ -1,0 +1,92 @@
+{
+ "1": {
+  "clean_video_ap_from_logits": 0.8729702110206734,
+  "clean_video_ap_sim": 0.8729702110206734,
+  "bursts": {
+   "12": {
+    "share": 0.25188399177894494,
+    "share_sim": 0.25188399177894494,
+    "S0_clean_on_burst_frames": 0.8586302064321422,
+    "S1_clean_on_burst_frames": 0.9016015627617228
+   },
+   "24": {
+    "share": 0.25188399177894494,
+    "share_sim": 0.25188399177894494,
+    "S0_clean_on_burst_frames": 0.8586302064321422,
+    "S1_clean_on_burst_frames": 0.9016015627617228
+   }
+  }
+ },
+ "2": {
+  "clean_video_ap_from_logits": 0.8726637442138147,
+  "clean_video_ap_sim": 0.8726637442138147,
+  "bursts": {
+   "12": {
+    "share": 0.25176715176715175,
+    "share_sim": 0.25176715176715175,
+    "S0_clean_on_burst_frames": 0.8404224339475433,
+    "S1_clean_on_burst_frames": 0.8928814563610143
+   },
+   "24": {
+    "share": 0.25176715176715175,
+    "share_sim": 0.25176715176715175,
+    "S0_clean_on_burst_frames": 0.8404224339475433,
+    "S1_clean_on_burst_frames": 0.884336858630494
+   }
+  }
+ },
+ "3": {
+  "clean_video_ap_from_logits": 0.9204629267327634,
+  "clean_video_ap_sim": 0.9204629267327634,
+  "bursts": {
+   "12": {
+    "share": 0.25183205051389596,
+    "share_sim": 0.25183205051389596,
+    "S0_clean_on_burst_frames": 0.8857229720999021,
+    "S1_clean_on_burst_frames": 0.9204022717085555
+   },
+   "24": {
+    "share": 0.25183205051389596,
+    "share_sim": 0.25183205051389596,
+    "S0_clean_on_burst_frames": 0.8857229720999021,
+    "S1_clean_on_burst_frames": 0.9154189575351258
+   }
+  }
+ },
+ "4": {
+  "clean_video_ap_from_logits": 0.9096561592450875,
+  "clean_video_ap_sim": 0.9096561592450875,
+  "bursts": {
+   "12": {
+    "share": 0.25189710304013746,
+    "share_sim": 0.25189710304013746,
+    "S0_clean_on_burst_frames": 0.8939375289714923,
+    "S1_clean_on_burst_frames": 0.9188947350135139
+   },
+   "24": {
+    "share": 0.25189710304013746,
+    "share_sim": 0.25189710304013746,
+    "S0_clean_on_burst_frames": 0.8939375289714923,
+    "S1_clean_on_burst_frames": 0.9188947350135139
+   }
+  }
+ },
+ "5": {
+  "clean_video_ap_from_logits": 0.8833548187412087,
+  "clean_video_ap_sim": 0.8833548187412087,
+  "bursts": {
+   "12": {
+    "share": 0.25225436233751025,
+    "share_sim": 0.25225436233751025,
+    "S0_clean_on_burst_frames": 0.8687052736132642,
+    "S1_clean_on_burst_frames": 0.9027521718878684
+   },
+   "24": {
+    "share": 0.25225436233751025,
+    "share_sim": 0.25225436233751025,
+    "S0_clean_on_burst_frames": 0.8687052736132642,
+    "S1_clean_on_burst_frames": 0.9027521718878684
+   }
+  }
+ }
+}
